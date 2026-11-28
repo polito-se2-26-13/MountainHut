@@ -156,7 +156,8 @@ def reservationHikerCreate_to_reservationCreate(reservation:ReservationHikerCrea
         party_size=reservation.party_size,
         contact_name=reservation.contact_name,
         user_id=user_id,
-        contact_email=reservation.contact_email,
+        # without one, the email of the account; a temporary hiker may have none
+        contact_email=reservation.contact_email or (reservation.user_info.email if reservation.user_info else None),
         contact_phone=reservation.contact_phone,
         special_requirements=reservation.special_requirements
     )

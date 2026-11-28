@@ -15,6 +15,8 @@ controller=ReservationController()
 async def create_reservation(reservation:ReservationCreate,background_tasks:BackgroundTasks,user=Depends(authenticate_user([UserType.HIKER]))):
      # from the token and not from the body, otherwise anyone could book in someone else's name
      reservation.user_id=user.id
+     # the confirmation goes to the account when the hiker does not choose another address (MH-03)
+     reservation.contact_email=reservation.contact_email or user.email
      return await controller.create_reservation(reservation,background_tasks)
 
 @router.post("/for-hiker",

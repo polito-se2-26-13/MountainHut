@@ -37,6 +37,9 @@ def generate_password(length: int = 12) -> str:
 
 def confirm_by_mail(res,background_tasks:BackgroundTasks|None,changed:bool=False):
     """Mail of a new or a changed booking, with its details as they are now (MH-03, PO issue #41)"""
+    # a temporary hiker booked without an email (PO #5) gets no mail
+    if res.contact_email is None:
+        return
     if res.hiker is None:
         name= res.contact_name
     else:
