@@ -155,7 +155,7 @@ class ReservationController():
             # PO issue #43: until 48 hours before the old slot, and before the new one too
             validate_change_deadline(current.slot)
             if changes.slot_id!=current.slot_id:
-                validate_change_deadline(await self._check_slot_for_booking(changes.slot_id,user_id))
+                validate_change_deadline(await self._check_slot_for_booking(True,changes.slot_id,user_id))
             elif current.slot.status!=SlotStatus.OPEN:
                 raise ConflictError("time slot is not open")
             await self.repo.transaction_update_reservation(current.id,changes.slot_id,changes.party_size,changes.special_requirements)
