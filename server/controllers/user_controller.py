@@ -56,6 +56,9 @@ class UserController():
          resp.append(userDAO_to_searchResponse(l))
       return resp
    
+   async def get_user(self, user_id:int)->UserDAO|None:
+      return await self.repo.get_user(user_id)
+
    async def delete_user(self, user_id:int)->bool:
       return await self.repo.delete_user(user_id)
    

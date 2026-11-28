@@ -41,8 +41,8 @@ class ReservationHikerCreate(BaseModel):
         info = self.user_info
         if self.hiker_type == HikerType.NEW and not (info and info.email and info.firstName and info.lastName and info.phone):
             raise ValueError("a new hiker needs email, first name, last name and phone")
-        if self.hiker_type == HikerType.PRESENT and not (info and info.email):
-            raise ValueError("an existing hiker needs the email of the account")
+        if self.hiker_type == HikerType.PRESENT and not (info and info.id):
+            raise ValueError("an existing hiker needs the id chosen in the search")
         return self
 
 class ReservationUpdate(BaseModel):

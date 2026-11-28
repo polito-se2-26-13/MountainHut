@@ -18,7 +18,7 @@ from server.service.email_service import information_email, send_booking_confirm
 from server.controllers.user_controller import UserController
 from server.models.enum.hiker_type import HikerType
 from fastapi import BackgroundTasks
-from server.models.DTO.user_dto import UserCreateDTO, UserDetailReservationDTO, UserResponseDTO, UserSearchResponse
+from server.models.DTO.user_dto import UserCreateDTO, UserDetailReservationDTO, UserResponseDTO
 import asyncio
 import time
 import secrets
@@ -77,10 +77,13 @@ class ReservationController():
             user= (userRes.id, newUser)
 
         elif type== HikerType.PRESENT:
-            findUser:UserSearchResponse=await userController.find_user(name=None,mail=user_info.email,phone=None)
-            if findUser is None:
-                raise NotFoundError("account not found")
-            user=(findUser[0].id,None)
+            # the hiker the employee picked in the search, not a new search on a piece of the email
+            found=await userController.get_user(user_info.id)
+            if found is None or found.role!=UserType.HIKER:
+                raise NotFoundError("hiker not found")
+            # the confirmation goes to the email of the account when no other one is given
+            user_info.email=found.email
+            user=(found.id,None)
 
         elif type== HikerType.TEMPORARY:
             user=(None,None)
