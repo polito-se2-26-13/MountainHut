@@ -249,8 +249,7 @@ function EmployeeSlotConfigPage() {
               Copy table selection
             </Button>
           </div>
-          {tables.length ? <fieldset className="table-list">
-            <legend className="sr-only">Defined tables</legend>
+          {tables.length ? <fieldset className="table-list" aria-label="Defined tables">
             {tables.map(table => {
               const id = String(table.id);
               const selected = selectedTableIds.includes(id);
