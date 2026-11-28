@@ -14,6 +14,11 @@ function slotLabel(slot) {
   return slot.startTime + '–' + slot.endTime + mealType;
 }
 
+// times are "HH:MM", so comparing the strings compares the times
+function overlaps(a, b) {
+  return a.startTime < b.endTime && a.endTime > b.startTime;
+}
+
 function keepEnterInField(event) {
   if (event.key === 'Enter' && event.target.closest('.ant-picker')) event.preventDefault();
 }
@@ -35,32 +40,51 @@ function EmployeeSlotConfigPage() {
   const [newTimeForm] = Form.useForm();
   const [newTableForm] = Form.useForm();
 
+  // service times and tables are the same on every date: load them once,
+  // so a new time or table not saved yet is not lost when the date changes
+  useEffect(() => {
+    if (!session?.isAuthenticated || !staffRoles.has(session.userProfile.role)) return undefined;
+    let active = true;
+    Promise.all([
+      apiRequest('/slots/times', { headers: { Authorization: `Bearer ${session.token}` } }),
+      apiRequest('/slots/tables', { headers: { Authorization: `Bearer ${session.token}` } }),
+    ]).then(([times, physicalTables]) => {
+      if (!active) return;
+      setTimeSlots(Array.isArray(times) ? times : []);
+      setTables(Array.isArray(physicalTables) ? physicalTables : []);
+    }).catch(error => {
+      if (active) notify(error.message || 'Could not load service times and tables.');
+    });
+    return () => { active = false; };
+  }, [session, notify]);
+
+  // only the slots already saved change with the date
   useEffect(() => {
     if (!session?.isAuthenticated || !staffRoles.has(session.userProfile.role)) return undefined;
     let active = true;
     queueMicrotask(() => { if (active) setIsLoading(true); });
-    Promise.all([
-      apiRequest('/slots/times', { headers: { Authorization: `Bearer ${session.token}` } }),
-      apiRequest('/slots/tables', { headers: { Authorization: `Bearer ${session.token}` } }),
-      apiRequest(`/slots?date=${encodeURIComponent(slotDate)}`, { headers: { Authorization: `Bearer ${session.token}` } }),
-    ]).then(([times, physicalTables, savedSlots]) => {
+    apiRequest(`/slots?date=${encodeURIComponent(slotDate)}`, { headers: { Authorization: `Bearer ${session.token}` } }).then(savedSlots => {
       if (!active) return;
-      setTimeSlots(Array.isArray(times) ? times : []);
-      setTables(Array.isArray(physicalTables) ? physicalTables : []);
       setCopySourceOptions(normalizeSlots(savedSlots));
       setSelectedSourceSlotId('');
       setSelectedTableIds([]);
       setSelectedTimeId('');
     }).catch(error => {
-      if (active) notify(error.message || 'Could not load service times and tables.');
+      if (active) notify(error.message || 'Could not load the slots saved on this date.');
     }).finally(() => { if (active) setIsLoading(false); });
     return () => { active = false; };
   }, [session, slotDate, notify]);
 
-  const availableTimeSlots = useMemo(
-    () => timeSlots.filter(slot => !slot.date || slot.date === slotDate),
-    [timeSlots, slotDate]
-  );
+  // /slots/times lists every saved slot of every date, but a service time is reused on any date:
+  // keep one entry per start, end and meal
+  const availableTimeSlots = useMemo(() => {
+    const byTime = new Map();
+    for (const slot of timeSlots) {
+      const key = `${slot.startTime}-${slot.endTime}-${slot.mealType ?? ''}`;
+      if (!byTime.has(key)) byTime.set(key, slot);
+    }
+    return [...byTime.values()].sort((a, b) => a.startTime.localeCompare(b.startTime));
+  }, [timeSlots]);
   const selectedTables = tables.filter(table => selectedTableIds.includes(String(table.id)));
   const totalCapacity = selectedTables.reduce((total, table) => total + Number(table.capacity ?? table.seats ?? 0), 0);
 
@@ -75,6 +99,10 @@ function EmployeeSlotConfigPage() {
       mealType: values.mealType,
       isDraft: true,
     };
+    if (copySourceOptions.some(saved => overlaps(draftSlot, saved))) {
+      newTimeForm.setFields([{ name: 'startTime', errors: ['This time overlaps a slot already saved on this date.'] }]);
+      return;
+    }
     setTimeSlots(current => [...current, draftSlot]);
     setSelectedTimeId(String(draftSlot.id));
     setNewTimeOpen(false);
@@ -113,7 +141,7 @@ function EmployeeSlotConfigPage() {
   }
 
   async function handleSubmit() {
-    const selectedTime = availableTimeSlots.find(slot => String(slot.id) === String(selectedTimeId));
+    const selectedTime = timeSlots.find(slot => String(slot.id) === String(selectedTimeId));
     if (!selectedTime) { notify('Choose a defined service time first.'); return; }
     if (!selectedTables.length) { notify('Select at least one table for this time slot.'); return; }
     setIsSaving(true);
@@ -136,6 +164,8 @@ function EmployeeSlotConfigPage() {
       notify('Time slot and table configuration saved.', 'success');
       const savedSlots = await apiRequest(`/slots?date=${encodeURIComponent(slotDate)}`, { headers: { Authorization: `Bearer ${session.token}` } });
       setCopySourceOptions(normalizeSlots(savedSlots));
+      // the saved time is now greyed out, so it does not stay selected
+      setSelectedTimeId('');
     } catch (error) { notify(error.message || 'Could not save this time slot.'); }
     finally { setIsSaving(false); }
   }
@@ -152,7 +182,13 @@ function EmployeeSlotConfigPage() {
           <div className="section-heading"><div><span className="section-step">01</span><h2 id="slot-details-title">Service time</h2></div><p>Choose a saved service time or define a new one.</p></div>
           <div className="slot-form-grid">
             <label className="form-field"><span>Date <span className="required-mark">*</span></span><DatePicker className="mh-control" format="YYYY-MM-DD" value={slotDate ? dayjs(slotDate) : null} onChange={date => setSlotDate(date ? date.format('YYYY-MM-DD') : '')} allowClear={false} /></label>
-            <label className="form-field"><span>Defined service time <span className="required-mark">*</span></span><Select className="mh-control" value={selectedTimeId || undefined} placeholder={isLoading ? 'Loading service times…' : 'Choose a service time'} onChange={setSelectedTimeId} loading={isLoading} options={availableTimeSlots.map(slot => ({ value: String(slot.id), label: slotLabel(slot) }))} /></label>
+            <label className="form-field"><span>Defined service time <span className="required-mark">*</span></span><Select className="mh-control" value={selectedTimeId || undefined} placeholder={isLoading ? 'Loading service times…' : 'Choose a service time'} onChange={setSelectedTimeId} loading={isLoading} options={availableTimeSlots.map(slot => ({
+              value: String(slot.id),
+              label: slotLabel(slot),
+              // greyed out when it overlaps a slot already saved on this date: the backend refuses it,
+              // and the same times would only save that slot again (changing a slot is MH-19)
+              disabled: copySourceOptions.some(saved => overlaps(slot, saved)),
+            }))} /></label>
             <div className="form-field slot-definition-action"><span aria-hidden="true">&nbsp;</span><Button className="add-table-button define-slot-button" htmlType="button" onClick={() => setNewTimeOpen(true)}>+ Define a new slot</Button></div>
           </div>
         </section>
