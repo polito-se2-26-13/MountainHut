@@ -201,7 +201,8 @@ async def test_api_booking_endpoint_flow(client):
 
 
 async def test_confirmation_email_follows_the_product_owner(test_db, monkeypatch):
-    """MH-03 and issue #24: the name of the hiker who booked and the details, no table numbers."""
+    """MH-03 and issue #24: the name of the hiker who booked and the details, no table numbers;
+    the name written in the form is shown too, as the name of the booking."""
     sent = []
     monkeypatch.setattr(
         "server.controllers.reservation_controller.send_booking_confirmation_email",
@@ -220,8 +221,8 @@ async def test_confirmation_email_follows_the_product_owner(test_db, monkeypatch
 
     assert sent[0].contact_email == "other@example.com"
     for body in (format_booking_email_text(sent[0]), format_booking_email_html(sent[0])):
-        assert "Alice Walker"  in body
-        assert "Somebody Else" in body
+        assert "Alice Walker" in body  # the hiker of the account, who booked
+        assert "Somebody Else" in body  # the name written in the form
         assert res.booking_reference in body
         assert (date.today() + timedelta(days=7)).strftime("%d/%m/%Y") in body
         assert "12:30-13:30" in body
@@ -264,7 +265,7 @@ async def test_two_bookings_at_the_same_moment_cannot_take_more_seats_than_the_s
 def test_html_typed_by_the_user_reaches_the_mail_as_text():
     mail = ReservationMailDTO(
         hiker_name="<b>Alice</b>",
-        booking_name="Somebody Else",
+        booking_name="<i>Somebody</i>",
         booking_reference="MH-1",
         contact_email="alice@example.com",
         date_str="01/12/2026",
@@ -276,6 +277,7 @@ def test_html_typed_by_the_user_reaches_the_mail_as_text():
     html = format_booking_email_html(mail)
 
     assert "<b>Alice</b>" not in html and "&lt;b&gt;Alice&lt;/b&gt;" in html
+    assert "<i>Somebody</i>" not in html and "&lt;i&gt;Somebody&lt;/i&gt;" in html
     assert "<a href" not in html and "&lt;a href" in html
 
 

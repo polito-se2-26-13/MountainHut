@@ -186,7 +186,8 @@ def format_booking_email_html(reservation: ReservationMailDTO) -> str:
     date_str = reservation.date_str
     time_slot = reservation.time_slot
     party_size = reservation.party_size
-    booking_name=reservation.booking_name
+    # typed in the booking form, so as text like the name above, not as HTML
+    booking_name=escape(reservation.booking_name)
     special_reqs = "<br>".join(
         f'<strong style="color: #c2410c;">Allergy: {escape(r.description)}</strong>' if r.has_allergy else escape(r.description)
         for r in reservation.special_reqs
