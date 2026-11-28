@@ -1,12 +1,11 @@
 from typing import Optional
 from fastapi import BackgroundTasks
-from fastapi.responses import JSONResponse
-from server.config.config import LINK_RECOVETY_PASSWORD
+from server.config.config import LINK_RECOVERY_PASSWORD
 from server.models.DAO.user import UserDAO
 from server.models.DTO.user_dto import ChangePasswordEmail, EmailUserDTO, ResponseResetPassword, SetPasswordDTO, UserCreateDTO, UserResponseDTO, UserLoginDTO, UserLoginResponse, UserSearchResponse
 from server.repositories.user_repository import UserRepository
 from server.service.email_service import send_reset_password_to_user_email
-from server.service.mapper_service import userdao_to_responsedto, loging_response, userdao_to_userdto,userdao_to_userdto_detail,userDAO_to_searchResponse
+from server.service.mapper_service import userdao_to_responsedto, login_response, userdao_to_userdto,userdao_to_userdto_detail,userDAO_to_searchResponse
 from server.service.auth_service import generate_token
 from server.utils.security import hash_password, verify_password
 from server.models.error.conflict_error import ConflictError
@@ -40,16 +39,11 @@ class UserController():
       userDto=userdao_to_userdto(users)
       if(verify_password(userLog.password,userDto.password)):
          if users.first_login:
-            return JSONResponse(
-               content={
-                  "token":generate_token_forgot_password(userDto.email)
-               },
-               status_code=204,
-               headers={"Location": "/recovery-password/setPassword"}
-            )
+            # a 204 cannot carry the token, so it is a normal answer that asks for the password change
+            return login_response(generate_token_forgot_password(userDto.email),userdao_to_userdto_detail(users),True)
          else:
             await self.repo.set_must_be_change(users.id,False)
-            return loging_response(generate_token(userDto),userdao_to_userdto_detail(users))
+            return login_response(generate_token(userDto),userdao_to_userdto_detail(users))
       else:
          raise UnauthorizedError("email or password wrong")
 
@@ -73,7 +67,7 @@ class UserController():
             await self.repo.set_must_be_change(user.id,True)
             content=ChangePasswordEmail(
                email=user.email,
-               link=LINK_RECOVETY_PASSWORD+jwt
+               link=LINK_RECOVERY_PASSWORD+jwt
             )
             information_email(send_reset_password_to_user_email,content,user.email,bgt)
          except Exception as e:
@@ -86,13 +80,13 @@ class UserController():
       user:UserDAO= await self.repo.get_user_by_email(ch_pw.email)
       
       if user is None:
-         raise UnauthorizedError("error during autentication")
+         raise UnauthorizedError("error during authentication")
       
       if user.email!=email:
-         raise UnauthorizedError("error during autentication")
+         raise UnauthorizedError("error during authentication")
 
-      if not user.first_login or not user.must_change_password:
-         raise UnauthorizedError("error during autentication")
+      if not (user.first_login or user.must_change_password):
+         raise UnauthorizedError("error during authentication")
       
       await self.repo.set_password(user.id,hash_password(ch_pw.password))
       return ResponseResetPassword(msg="password change!")

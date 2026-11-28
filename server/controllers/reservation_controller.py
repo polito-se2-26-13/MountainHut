@@ -5,7 +5,7 @@ from zoneinfo import ZoneInfo
 from server.models.DAO.user import UserDAO
 from server.models.enum.user_type import UserType
 from server.repositories.reservation_repository import ReservationRepository
-from server.models.DTO.reservation_dto import ReservationCreate, ReservationHinkerCreate, ReservationMailDTO,ReservationResponse,ReservationUpdate
+from server.models.DTO.reservation_dto import ReservationCreate, ReservationHikerCreate, ReservationMailDTO,ReservationResponse,ReservationUpdate
 from server.models.DAO.time_slot import TimeSlotDAO
 from server.models.error.notfound_error import NotFoundError
 from server.models.error.conflict_error import ConflictError
@@ -13,10 +13,10 @@ from server.models.error.forbidden_error import ForbiddenError
 from server.models.enum.slot_status import SlotStatus
 from server.models.enum.reservation_status import ReservationStatus
 from server.service.booking_service import check_time_employee_reservation, validate_two_hour_rule,assign_tables_for_party,validate_change_deadline
-from server.service.mapper_service import UserDetailRes_to_UserCreateDTO, reservationDTO_to_response,reservationEmailDto_to_email, reservationHinkerCreate_to_reservationCreate
+from server.service.mapper_service import UserDetailRes_to_UserCreateDTO, reservationDTO_to_response,reservationEmailDto_to_email, reservationHikerCreate_to_reservationCreate
 from server.service.email_service import information_email, send_booking_confirmation_email, send_confirmation_with_retry,send_password_to_user_email
 from server.controllers.user_controller import UserController
-from server.models.enum.hinker_type import HinkerType
+from server.models.enum.hiker_type import HikerType
 from fastapi import BackgroundTasks
 from server.models.DTO.user_dto import UserCreateDTO, UserDetailReservationDTO, UserResponseDTO, UserSearchResponse
 import asyncio
@@ -63,38 +63,38 @@ class ReservationController():
     def __init__(self):
         self.repo=ReservationRepository()
 
-    async def _check_user(self,type:HinkerType,user_info:UserDetailReservationDTO)->tuple[int,UserCreateDTO|None]:
+    async def _check_user(self,type:HikerType,user_info:UserDetailReservationDTO)->tuple[int,UserCreateDTO|None]:
         """Create account if needed"""
         userController=UserController()
-        if type==HinkerType.NEW:
+        if type==HikerType.NEW:
             psw=generate_password()
             newUser=UserDetailRes_to_UserCreateDTO(user_info,psw)
             newUser.first_login=True
             userRes:UserResponseDTO=await userController.create_user(newUser)
             user= (userRes.id, newUser)
 
-        elif type== HinkerType.PRESENT:
+        elif type== HikerType.PRESENT:
             findUser:UserSearchResponse=await userController.find_user(name=None,mail=user_info.email,phone=None)
             if findUser is None:
-                raise NotFoundError("accout not found")
+                raise NotFoundError("account not found")
             user=(findUser[0].id,None)
 
-        elif type== HinkerType.TEMPORARY:
+        elif type== HikerType.TEMPORARY:
             user=(None,None)
 
         else:
-            raise ConflictError(f"\"{type}\" doesn't exit as type of hiker")
+            raise ConflictError(f"\"{type}\" doesn't exist as type of hiker")
         return user
 
     async def _check_slot_for_booking(self,two_hours_check:bool,slot_id:int,user_id:Optional[int]=None)->TimeSlotDAO:
         """MH-01 rules of the slot, for a new booking and for a booking moved there (MH-06)"""
-        """for employee booking, avoid controll on 2h"""
+        """for employee booking, avoid control on 2h"""
         #check time slot
         timeSlot=await self.repo.get_time_slot(slot_id)
         if timeSlot is None:
             raise NotFoundError("time slot not found")
 
-        #check aviabililty
+        #check availability
         if timeSlot.status!=SlotStatus.OPEN:
             raise ConflictError("time slot is not open")
 
@@ -117,7 +117,7 @@ class ReservationController():
         return res,tables
 
     async def create_reservation(self,reservation:ReservationCreate,background_tasks:BackgroundTasks|None=None)->ReservationResponse:       
-        """Creation reservation for hinker"""
+        """Creation reservation for hiker"""
         # the slot is read inside the lock, so its free seats already count the booking saved just before
         async with booking_lock:
 
@@ -165,18 +165,18 @@ class ReservationController():
         confirm_by_mail(res,background_tasks,changed=True)
         return reservationDTO_to_response(res,tables)
 
-    async def create_reservation_for_hinker(self,reservation:ReservationHinkerCreate,background_tasks:BackgroundTasks|None=None):
+    async def create_reservation_for_hiker(self,reservation:ReservationHikerCreate,background_tasks:BackgroundTasks|None=None):
         """Creation reservation"""
         async with booking_lock:
             user_create=False
             try:
-                user_id,user=await self._check_user(reservation.hiker_typer,reservation.user_info)        
-                user_create=reservation.hiker_typer==HinkerType.NEW
+                user_id,user=await self._check_user(reservation.hiker_type,reservation.user_info)        
+                user_create=reservation.hiker_type==HikerType.NEW
                 timeSlot=await self._check_slot_for_booking(False,reservation.slot_id,user_id)
                 
-                #check hours of prenotation
+                #check hours of reservation
                 if not check_time_employee_reservation(timeSlot):
-                     raise ConflictError("you cannot provide the reservetion for started time slot ")
+                     raise ConflictError("you cannot provide the reservation for started time slot ")
                 
                 # Check available capacity (Capacity Deduction constraint), on the slot just read, as the change does
                 remaining = sum(st.free_seats for st in timeSlot.slot_tables if st.is_available)
@@ -187,15 +187,15 @@ class ReservationController():
                 
                 #allocation
                 table_allocations = assign_tables_for_party(timeSlot, reservation.party_size)
-                new_res=reservationHinkerCreate_to_reservationCreate(reservation,user_id)
+                new_res=reservationHikerCreate_to_reservationCreate(reservation,user_id)
                 res,tables= await self.repo.transaction_add_reservation(new_res,table_allocations)
             except Exception as e:
-                if reservation.hiker_typer==HinkerType.NEW and user_create:
+                if reservation.hiker_type==HikerType.NEW and user_create:
                     usercontroller=UserController()
                     usercontroller.delete_user(user_id)
                 raise(e)
         
-        if reservation.hiker_typer==HinkerType.NEW:
+        if reservation.hiker_type==HikerType.NEW:
             information_email(send_password_to_user_email,user,reservation.user_info.email,background_tasks)
         confirm_by_mail(res,background_tasks)
         

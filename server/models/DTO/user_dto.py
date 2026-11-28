@@ -62,12 +62,14 @@ class UserDetailReservationDTO(BaseModel):
     firstName: Optional[str] =Field(None,min_length=1, max_length=100)
     lastName: Optional[str]=Field(None,min_length=1, max_length=100)
     phone: Optional[Phone]= None
-    emergencyConctat: Optional[str]=None
+    emergencyContact: Optional[str]=None
 
 class UserLoginResponse(BaseModel):
     token: str
     #type: str="bearer"
     user: UserDetailDTO
+    # true at the first login: the token then opens only the password change (PO #36)
+    mustChangePassword: bool=False
 
 class EmailUserDTO(BaseModel):
     email: EmailStr=Field(min_length=5, max_length=100)

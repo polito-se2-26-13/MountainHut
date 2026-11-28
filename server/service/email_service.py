@@ -17,11 +17,11 @@ ENV_PATH = BASE_DIR / ".env"
 load_dotenv(ENV_PATH)
 
 def information_email(email_type,content,to:str,background_tasks:BackgroundTasks|None):
-    """send the email with funcion email_type"""
+    """send the email with function email_type"""
     """
         email_type: function in service that create the email
         content: dto with parameter of email
-        to: parameter that send_confermation_with_retry needed to print error (email to send)
+        to: parameter that send_confirmation_with_retry needed to print error (email to send)
     """
     if background_tasks is not None:
             background_tasks.add_task(send_confirmation_with_retry,email_type,content,to)
@@ -435,7 +435,7 @@ def send_password_to_user_email(user:UserCreateDTO):
   return sender_email(subject,to_email,text_content,html_content)
 
 def send_reset_password_to_user_email(content:ChangePasswordEmail):
-  subject="Reset passoword in Mountain Hut"
+  subject="Reset password in Mountain Hut"
   to_email=content.email
   text_content= format_change_password_request_text(content)
   html_content= format_change_password_request_html(content)

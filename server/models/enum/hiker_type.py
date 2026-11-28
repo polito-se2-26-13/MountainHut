@@ -1,6 +1,6 @@
 from enum import Enum
 
-class HinkerType(str,Enum):
+class HikerType(str,Enum):
     NEW="New"
     TEMPORARY="Temporary"
     PRESENT="Present"

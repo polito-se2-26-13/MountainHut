@@ -3,7 +3,7 @@ from typing import Annotated, Optional, List
 from pydantic import ConfigDict
 from pydantic import BaseModel, EmailStr, Field, StringConstraints
 from server.models.DTO.user_dto import Phone, Name, UserDetailReservationDTO
-from server.models.enum.hinker_type import HinkerType
+from server.models.enum.hiker_type import HikerType
 
 class SpecialRequirementDTO(BaseModel):
     """One requirement for part of the party, with its own allergy flag (MH-05)."""
@@ -24,10 +24,10 @@ class ReservationCreate(BaseModel):
     contact_phone: Optional[Phone] = Field(None, description="Mobile number")
     special_requirements: List[SpecialRequirementDTO] = Field([], description="Dietary requirements and allergies")
 
-class ReservationHinkerCreate(BaseModel):
+class ReservationHikerCreate(BaseModel):
     slot_id: int = Field(..., description="ID of the selected time slot")
     party_size: int = Field(..., ge=1, description="Number of people in the party")
-    hiker_typer: HinkerType =Field(...)
+    hiker_type: HikerType =Field(...)
     contact_name: Name = Field(..., description="Full name of contact hiker")
     contact_email: EmailStr = Field(..., min_length=5, max_length=100, description="Email for booking confirmation")
     contact_phone: Optional[Phone] = Field(None, description="Mobile number")
