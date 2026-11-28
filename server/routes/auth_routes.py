@@ -39,8 +39,9 @@ async def login_user(user:UserLoginDTO):
              response_model=ResponseResetPassword,
              status_code=status.HTTP_200_OK,
             )
-async def reset_password(email:EmailUserDTO):
-  return await controller.reset_password(email,BackgroundTasks())
+async def reset_password(email:EmailUserDTO,background_tasks:BackgroundTasks):
+  # FastAPI runs only the tasks it passes in itself, one made here would never send the email
+  return await controller.reset_password(email,background_tasks)
 
 @router.post("/recovery-password/setPassword",
             response_model=ResponseResetPassword,

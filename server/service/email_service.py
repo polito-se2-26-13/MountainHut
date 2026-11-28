@@ -9,6 +9,7 @@ from dotenv import load_dotenv
 from fastapi import BackgroundTasks
 from server.models.DTO.reservation_dto import ReservationMailDTO
 from pathlib import Path
+from server.config.config import FRONTEND_URL
 
 from server.models.DTO.user_dto import ChangePasswordEmail, UserCreateDTO
 
@@ -96,8 +97,7 @@ def format_new_user_email_text(user: UserCreateDTO) -> str:
     last_name = str(user.lastName)
     password = user.password
 
-    # TODO: Insert the actual login URL here
-    login_url = "INSERT_LOGIN_URL_HERE"
+    login_url = f"{FRONTEND_URL}/login"
 
     text = f"""============================================================
            MOUNTAIN HUT - ACCOUNT CREATED
@@ -266,8 +266,7 @@ def format_new_user_email_html(user: UserCreateDTO) -> str:
     last_name = escape(str(user.lastName))
     password = escape(user.password)
 
-    # TODO: Insert the actual login URL here
-    login_url = "INSERT_LOGIN_URL_HERE"
+    login_url = f"{FRONTEND_URL}/login"
 
     html = f"""<!DOCTYPE html>
 <html lang="en">

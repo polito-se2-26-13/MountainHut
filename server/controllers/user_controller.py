@@ -1,6 +1,6 @@
 from typing import Optional
 from fastapi import BackgroundTasks
-from server.config.config import LINK_RECOVERY_PASSWORD
+from server.config.config import FRONTEND_URL
 from server.models.DAO.user import UserDAO
 from server.models.DTO.user_dto import ChangePasswordEmail, EmailUserDTO, ResponseResetPassword, SetPasswordDTO, UserCreateDTO, UserResponseDTO, UserLoginDTO, UserLoginResponse, UserSearchResponse
 from server.repositories.user_repository import UserRepository
@@ -67,7 +67,7 @@ class UserController():
             await self.repo.set_must_be_change(user.id,True)
             content=ChangePasswordEmail(
                email=user.email,
-               link=LINK_RECOVERY_PASSWORD+jwt
+               link=f"{FRONTEND_URL}/set-password?token={jwt}"
             )
             information_email(send_reset_password_to_user_email,content,user.email,bgt)
          except Exception as e:
