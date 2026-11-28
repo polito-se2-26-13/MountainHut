@@ -67,6 +67,10 @@ class ReservationResponse(BaseModel):
 
     model_config = ConfigDict(from_attributes=True)
 
+class ReservationForHikerResponse(ReservationResponse):
+    """A booking made by the staff, with the password of a new account for the employee to tell the hiker (PO #46)."""
+    generated_password: Optional[str] = None
+
 
 class TableLayoutAssignment(BaseModel):
     """Assigned seats breakdown at a specific table for a party (MH-04)."""

@@ -5,7 +5,7 @@ from zoneinfo import ZoneInfo
 from server.models.DAO.user import UserDAO
 from server.models.enum.user_type import UserType
 from server.repositories.reservation_repository import ReservationRepository
-from server.models.DTO.reservation_dto import ReservationCreate, ReservationHikerCreate, ReservationMailDTO,ReservationResponse,ReservationUpdate
+from server.models.DTO.reservation_dto import ReservationCreate, ReservationForHikerResponse, ReservationHikerCreate, ReservationMailDTO,ReservationResponse,ReservationUpdate
 from server.models.DAO.time_slot import TimeSlotDAO
 from server.models.error.notfound_error import NotFoundError
 from server.models.error.conflict_error import ConflictError
@@ -192,11 +192,14 @@ class ReservationController():
             except Exception as e:
                 if reservation.hiker_type==HikerType.NEW and user_create:
                     usercontroller=UserController()
-                    usercontroller.delete_user(user_id)
+                    await usercontroller.delete_user(user_id)
                 raise(e)
         
+        response=ReservationForHikerResponse(**reservationDTO_to_response(res,tables).model_dump())
         if reservation.hiker_type==HikerType.NEW:
             information_email(send_password_to_user_email,user,reservation.user_info.email,background_tasks)
+            # PO #46: sent by email and also shown to the employee, who can tell it to the hiker
+            response.generated_password=user.password
         confirm_by_mail(res,background_tasks)
-        
-        return reservationDTO_to_response(res,tables)
+
+        return response

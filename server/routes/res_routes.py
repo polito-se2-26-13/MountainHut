@@ -1,4 +1,4 @@
-from server.models.DTO.reservation_dto import ReservationHikerCreate, ReservationResponse,ReservationCreate,ReservationUpdate
+from server.models.DTO.reservation_dto import ReservationForHikerResponse, ReservationHikerCreate, ReservationResponse,ReservationCreate,ReservationUpdate
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, status
 from server.config.config import ROUTES
 from server.middleware.auth_middleware import authenticate_user
@@ -17,8 +17,8 @@ async def create_reservation(reservation:ReservationCreate,background_tasks:Back
      reservation.user_id=user.id
      return await controller.create_reservation(reservation,background_tasks)
 
-@router.post("/for-hiker", 
-             response_model=ReservationResponse, 
+@router.post("/for-hiker",
+             response_model=ReservationForHikerResponse,
              status_code=status.HTTP_201_CREATED,
              dependencies=[Depends(authenticate_user([UserType.EMPLOYEE, UserType.WARDEN]))]
              )
