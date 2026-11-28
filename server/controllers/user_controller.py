@@ -41,7 +41,9 @@ class UserController():
             # a 204 cannot carry the token, so it is a normal answer that asks for the password change
             return login_response(generate_token_forgot_password(userDto.email),userdao_to_userdto_detail(users),True)
          else:
-            await self.repo.set_must_be_change(users.id,False)
+            # entering with the real password cancels a recovery asked by someone else
+            if users.must_change_password:
+               await self.repo.set_must_be_change(users.id,False)
             return login_response(generate_token(userDto),userdao_to_userdto_detail(users))
       else:
          raise UnauthorizedError("email or password wrong")
