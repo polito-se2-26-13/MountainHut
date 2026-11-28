@@ -64,7 +64,7 @@ class ReservationResponse(BaseModel):
     id: int
     booking_reference: str
     user_id: Optional[int]=None
-    slot_id: Optional[int]=None
+    slot_id: int
     date: Optional[str] = None
     start_time: Optional[str] = None
     end_time: Optional[str] = None

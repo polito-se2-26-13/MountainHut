@@ -1,8 +1,5 @@
-from datetime import datetime
 from typing import Optional
-from zoneinfo import ZoneInfo
 
-from server.models.DAO.user import UserDAO
 from server.models.enum.user_type import UserType
 from server.repositories.reservation_repository import ReservationRepository
 from server.models.DTO.reservation_dto import ReservationCreate, ReservationForHikerResponse, ReservationHikerCreate, ReservationMailDTO,ReservationResponse,ReservationUpdate
@@ -20,7 +17,6 @@ from server.models.enum.hiker_type import HikerType
 from fastapi import BackgroundTasks
 from server.models.DTO.user_dto import UserCreateDTO, UserDetailReservationDTO, UserResponseDTO
 import asyncio
-import time
 import secrets
 import string
 
@@ -89,8 +85,8 @@ class ReservationController():
         return user
 
     async def _check_slot_for_booking(self,two_hours_check:bool,slot_id:int,user_id:Optional[int]=None)->TimeSlotDAO:
-        """MH-01 rules of the slot, for a new booking and for a booking moved there (MH-06)"""
-        """for employee booking, avoid control on 2h"""
+        """MH-01 rules of the slot, for a new booking and for a booking moved there (MH-06);
+        the booking of the staff skips the 2 hours (two_hours_check False, PO #35)"""
         #check time slot
         timeSlot=await self.repo.get_time_slot(slot_id)
         if timeSlot is None:
@@ -105,7 +101,7 @@ class ReservationController():
             validate_two_hour_rule(timeSlot,None)
 
         # Check rule: Only one booking per time slot on a date per hiker
-        if slot_id is not None and await self.repo.get_reservation_confirmed(user_id,slot_id) is not None:
+        if user_id is not None and await self.repo.get_reservation_confirmed(user_id,slot_id) is not None:
             raise ConflictError("Hiker already has a confirmed booking for this time slot.")
         return timeSlot
 
@@ -119,7 +115,7 @@ class ReservationController():
         return res,tables
 
     async def create_reservation(self,reservation:ReservationCreate,background_tasks:BackgroundTasks|None=None)->ReservationResponse:       
-        """Creation reservation for hiker"""
+        """Creation reservation"""
         # the slot is read inside the lock, so its free seats already count the booking saved just before
         async with booking_lock:
 
@@ -168,7 +164,7 @@ class ReservationController():
         return reservationDTO_to_response(res,tables)
 
     async def create_reservation_for_hiker(self,reservation:ReservationHikerCreate,background_tasks:BackgroundTasks|None=None):
-        """Creation reservation"""
+        """A booking made by the staff for a new, existing or temporary hiker (MH-07)"""
         async with booking_lock:
             user_create=False
             try:

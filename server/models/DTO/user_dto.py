@@ -18,7 +18,7 @@ class UserDTO(BaseModel):
     role: UserType
     firstName: str =Field(min_length=1, max_length=100)
     lastName: str=Field(min_length=1, max_length=100)
-    phone: Optional[Phone]= Field(None, min_length=1, max_length=15)
+    phone: Optional[Phone]= None
 
 class UserLoginDTO(BaseModel):
     username: EmailStr=Field(max_length=100)

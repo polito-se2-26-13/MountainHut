@@ -15,10 +15,10 @@ from server.service.auth_service import generate_token_forgot_password
 from server.service.email_service import information_email
 
 class UserController():
-   def __init__(self):
+    def __init__(self):
           self.repo= UserRepository()
 
-   async def create_user(self,user:UserCreateDTO) -> UserResponseDTO:
+    async def create_user(self,user:UserCreateDTO) -> UserResponseDTO:
      """Create a hiker - throws ConflictError if the email exists"""
      # only hikers register themselves, the staff accounts are the sample ones for now
      user.role=UserType.HIKER
@@ -30,7 +30,7 @@ class UserController():
      created= await self.repo.create_user(user,passHash=hash_password(user.password))
      return userdao_to_responsedto(created)
 
-   async def login_user(self, userLog:UserLoginDTO)->UserLoginDTO:
+    async def login_user(self, userLog:UserLoginDTO)->UserLoginDTO:
       """Login user - throws 401 if email or password are wrong"""
       users= await self.repo.get_user_by_email(userLog.username)
       if users is None:
@@ -48,7 +48,7 @@ class UserController():
       else:
          raise UnauthorizedError("email or password wrong")
 
-   async def find_user(self,name:Optional[str]=None,mail:Optional[str]=None,phone:Optional[str]=None)->list[UserSearchResponse]:
+    async def find_user(self,name:Optional[str]=None,mail:Optional[str]=None,phone:Optional[str]=None)->list[UserSearchResponse]:
       # no hiker found is an empty list, the search itself went well
       list=await self.repo.get_user_by_field_hiker(name,mail,phone)
       resp=[]
@@ -56,13 +56,13 @@ class UserController():
          resp.append(userDAO_to_searchResponse(l))
       return resp
    
-   async def get_user(self, user_id:int)->UserDAO|None:
+    async def get_user(self, user_id:int)->UserDAO|None:
       return await self.repo.get_user(user_id)
 
-   async def delete_user(self, user_id:int)->bool:
+    async def delete_user(self, user_id:int)->bool:
       return await self.repo.delete_user(user_id)
    
-   async def reset_password(self,email:EmailUserDTO,bgt:BackgroundTasks|None):
+    async def reset_password(self,email:EmailUserDTO,bgt:BackgroundTasks|None):
       user:UserDAO=await self.repo.get_user_by_email(email.email)
       if user:
          try:
@@ -79,7 +79,7 @@ class UserController():
          
       return ResponseResetPassword()
    
-   async def set_password(self,ch_pw:SetPasswordDTO,email:str)->ResponseResetPassword:
+    async def set_password(self,ch_pw:SetPasswordDTO,email:str)->ResponseResetPassword:
       user:UserDAO= await self.repo.get_user_by_email(ch_pw.email)
       
       if user is None:
