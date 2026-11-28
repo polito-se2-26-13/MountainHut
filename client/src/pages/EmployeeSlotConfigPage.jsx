@@ -86,7 +86,7 @@ function EmployeeSlotConfigPage() {
     return [...byTime.values()].sort((a, b) => a.startTime.localeCompare(b.startTime));
   }, [timeSlots]);
   const selectedTables = tables.filter(table => selectedTableIds.includes(String(table.id)));
-  const totalCapacity = selectedTables.reduce((total, table) => total + Number(table.capacity ?? table.seats ?? 0), 0);
+  const totalCapacity = selectedTables.reduce((total, table) => total + table.capacity, 0);
 
   if (!session?.isAuthenticated || !staffRoles.has(session.userProfile.role)) return <Navigate to="/login" replace />;
 
@@ -156,7 +156,7 @@ function EmployeeSlotConfigPage() {
           ...(selectedTime.mealType ? { mealType: selectedTime.mealType } : {}),
           tables: selectedTables.map(table => ({
             tableNumber: table.tableNumber,
-            seats: Number(table.capacity ?? table.seats),
+            seats: table.capacity,
             ...(table.location ? { location: table.location } : {}),
           })),
         }),
@@ -173,70 +173,158 @@ function EmployeeSlotConfigPage() {
   return (
     <main className="page slot-page">
       <header className="slot-page-header">
-        <div><p className="eyebrow">MOUNTAINHUT · EMPLOYEE TOOLS</p><h1>Service slots &amp; table setup</h1><p className="form-intro">Choose a defined service time and the physical tables available on that date.</p></div>
-        <div className="capacity-card" aria-live="polite"><span>Total capacity</span><strong>{totalCapacity}</strong><small>seats in this slot</small></div>
+        <div>
+          <p className="eyebrow">MOUNTAINHUT · EMPLOYEE TOOLS</p>
+          <h1>Service slots &amp; table setup</h1>
+          <p className="form-intro">Choose a defined service time and the physical tables available on that date.</p>
+        </div>
+        <div className="capacity-card" aria-live="polite">
+          <span>Total capacity</span>
+          <strong>{totalCapacity}</strong>
+          <small>seats in this slot</small>
+        </div>
       </header>
 
       <Form className="slot-form mh-form" onFinish={handleSubmit} onKeyDown={keepEnterInField} noValidate>
         <section className="slot-panel" aria-labelledby="slot-details-title">
-          <div className="section-heading"><div><span className="section-step">01</span><h2 id="slot-details-title">Service time</h2></div><p>Choose a saved service time or define a new one.</p></div>
+          <div className="section-heading">
+            <div><span className="section-step">01</span><h2 id="slot-details-title">Service time</h2></div>
+            <p>Choose a saved service time or define a new one.</p>
+          </div>
           <div className="slot-form-grid">
-            <label className="form-field"><span>Date <span className="required-mark">*</span></span><DatePicker className="mh-control" format="YYYY-MM-DD" value={slotDate ? dayjs(slotDate) : null} onChange={date => setSlotDate(date ? date.format('YYYY-MM-DD') : '')} allowClear={false} /></label>
-            <label className="form-field"><span>Defined service time <span className="required-mark">*</span></span><Select className="mh-control" value={selectedTimeId || undefined} placeholder={isLoading ? 'Loading service times…' : 'Choose a service time'} onChange={setSelectedTimeId} loading={isLoading} options={availableTimeSlots.map(slot => ({
-              value: String(slot.id),
-              label: slotLabel(slot),
-              // greyed out when it overlaps a slot already saved on this date: the backend refuses it,
-              // and the same times would only save that slot again (changing a slot is MH-19)
-              disabled: copySourceOptions.some(saved => overlaps(slot, saved)),
-            }))} /></label>
-            <div className="form-field slot-definition-action"><span aria-hidden="true">&nbsp;</span><Button className="add-table-button define-slot-button" htmlType="button" onClick={() => setNewTimeOpen(true)}>+ Define a new slot</Button></div>
+            <label className="form-field">
+              <span>Date <span className="required-mark">*</span></span>
+              <DatePicker
+                className="mh-control"
+                format="YYYY-MM-DD"
+                value={slotDate ? dayjs(slotDate) : null}
+                onChange={date => setSlotDate(date ? date.format('YYYY-MM-DD') : '')}
+                allowClear={false}
+              />
+            </label>
+            <label className="form-field">
+              <span>Defined service time <span className="required-mark">*</span></span>
+              <Select
+                className="mh-control"
+                value={selectedTimeId || undefined}
+                placeholder={isLoading ? 'Loading service times…' : 'Choose a service time'}
+                onChange={setSelectedTimeId}
+                loading={isLoading}
+                options={availableTimeSlots.map(slot => ({
+                  value: String(slot.id),
+                  label: slotLabel(slot),
+                  // greyed out when it overlaps a slot already saved on this date: the backend refuses it,
+                  // and the same times would only save that slot again (changing a slot is MH-19)
+                  disabled: copySourceOptions.some(saved => overlaps(slot, saved)),
+                }))}
+              />
+            </label>
+            <div className="form-field slot-definition-action">
+              <span aria-hidden="true">&nbsp;</span>
+              <Button className="add-table-button define-slot-button" htmlType="button" onClick={() => setNewTimeOpen(true)}>
+                + Define a new slot
+              </Button>
+            </div>
           </div>
         </section>
 
         <section className="slot-panel" aria-labelledby="tables-title">
-          <div className="section-heading"><div><span className="section-step">02</span><h2 id="tables-title">Available tables</h2></div><p>Table capacity is fixed when the physical table is created.</p></div>
+          <div className="section-heading">
+            <div><span className="section-step">02</span><h2 id="tables-title">Available tables</h2></div>
+            <p>Table capacity is fixed when the physical table is created.</p>
+          </div>
           <div className="copy-toolbar">
-            <label className="form-field copy-select-field"><span>Copy table selection from a saved slot</span><Select className="mh-control" value={selectedSourceSlotId || undefined} placeholder={copySourceOptions.length ? 'Choose a saved time slot' : 'No saved slots for this date'} onChange={setSelectedSourceSlotId} disabled={isLoading || !copySourceOptions.length} options={copySourceOptions.map(slot => ({ value: String(getSlotId(slot)), label: `${slot.date} ${slotLabel(slot)}` }))} /></label>
-            <Button className="secondary-button copy-button" htmlType="button" onClick={copyTables} disabled={isLoading || !copySourceOptions.length}>Copy table selection</Button>
+            <label className="form-field copy-select-field">
+              <span>Copy table selection from a saved slot</span>
+              <Select
+                className="mh-control"
+                value={selectedSourceSlotId || undefined}
+                placeholder={copySourceOptions.length ? 'Choose a saved time slot' : 'No saved slots for this date'}
+                onChange={setSelectedSourceSlotId}
+                disabled={isLoading || !copySourceOptions.length}
+                options={copySourceOptions.map(slot => ({ value: String(getSlotId(slot)), label: `${slot.date} ${slotLabel(slot)}` }))}
+              />
+            </label>
+            <Button className="secondary-button copy-button" htmlType="button" onClick={copyTables} disabled={isLoading || !copySourceOptions.length}>
+              Copy table selection
+            </Button>
           </div>
           {tables.length ? <fieldset className="table-list">
             <legend className="sr-only">Defined tables</legend>
             {tables.map(table => {
-              const selected = selectedTableIds.includes(String(table.id));
+              const id = String(table.id);
+              const selected = selectedTableIds.includes(id);
               return <button
                 className={`table-row table-choice-card${selected ? ' table-choice-card-selected' : ''}`}
                 type="button"
                 key={table.id}
                 aria-pressed={selected}
-                onClick={() => setSelectedTableIds(current => selected ? current.filter(id => id !== String(table.id)) : [...current, String(table.id)])}
+                onClick={() => setSelectedTableIds(current => selected ? current.filter(other => other !== id) : [...current, id])}
               >
-                <span className="table-index">{table.tableNumber}</span><span>{table.capacity ?? table.seats} seats{table.location ? ` · ${table.location}` : ''}</span>
+                <span className="table-index">{table.tableNumber}</span>
+                <span>{table.capacity} seats{table.location ? ` · ${table.location}` : ''}</span>
               </button>;
             })}
-          </fieldset> : <div className="empty-tables"><strong>No defined tables yet</strong><span>Create a physical table to add it to the checklist.</span></div>}
+          </fieldset> : <div className="empty-tables">
+            <strong>No defined tables yet</strong>
+            <span>Create a physical table to add it to the checklist.</span>
+          </div>}
           <div className="table-actions">
-            <Button className="secondary-button clear-selection-button" htmlType="button" onClick={() => setSelectedTableIds([])} disabled={!selectedTableIds.length}>Clear selection</Button>
+            <Button
+              className="secondary-button clear-selection-button"
+              htmlType="button"
+              onClick={() => setSelectedTableIds([])}
+              disabled={!selectedTableIds.length}
+            >
+              Clear selection
+            </Button>
             <Button className="add-table-button" htmlType="button" onClick={() => setNewTableOpen(true)}>+ Define a new table</Button>
           </div>
         </section>
 
-        <footer className="slot-form-footer"><span>Selected tables: {selectedTables.length} · Capacity: {totalCapacity} seats</span><Button className="submit-button save-slot-button" type="primary" htmlType="submit" loading={isSaving}>Save time slot</Button></footer>
+        <footer className="slot-form-footer">
+          <span>Selected tables: {selectedTables.length} · Capacity: {totalCapacity} seats</span>
+          <Button className="submit-button save-slot-button" type="primary" htmlType="submit" loading={isSaving}>Save time slot</Button>
+        </footer>
       </Form>
 
       <Modal title="Define a new service time" open={newTimeOpen} onCancel={() => setNewTimeOpen(false)} footer={null} destroyOnHidden>
         <Form form={newTimeForm} layout="vertical" onFinish={createTime}>
-          <Form.Item name="startTime" label="Starting time" rules={[{ required: true }]}><TimePicker className="mh-control" format="HH:mm" /></Form.Item>
-          <Form.Item name="endTime" label="Ending time" rules={[{ required: true }, ({ getFieldValue }) => ({ validator(_, value) { const start = getFieldValue('startTime'); return !start || !value || value.isAfter(start) ? Promise.resolve() : Promise.reject(new Error('End time must be later than start time.')); } })]}><TimePicker className="mh-control" format="HH:mm" /></Form.Item>
-          <Form.Item name="mealType" label="Meal type" rules={[{ required: true }]}><Select options={['Lunch', 'Dinner', 'Snack'].map(value => ({ value, label: value }))} /></Form.Item>
+          <Form.Item name="startTime" label="Starting time" rules={[{ required: true }]}>
+            <TimePicker className="mh-control" format="HH:mm" />
+          </Form.Item>
+          <Form.Item
+            name="endTime"
+            label="Ending time"
+            rules={[{ required: true }, ({ getFieldValue }) => ({
+              validator(_, value) {
+                const start = getFieldValue('startTime');
+                return !start || !value || value.isAfter(start)
+                  ? Promise.resolve()
+                  : Promise.reject(new Error('End time must be later than start time.'));
+              },
+            })]}
+          >
+            <TimePicker className="mh-control" format="HH:mm" />
+          </Form.Item>
+          <Form.Item name="mealType" label="Meal type" rules={[{ required: true }]}>
+            <Select options={['Lunch', 'Dinner', 'Snack'].map(value => ({ value, label: value }))} />
+          </Form.Item>
           <Button type="primary" htmlType="submit">Create service time</Button>
         </Form>
       </Modal>
 
       <Modal title="Define a new table" open={newTableOpen} onCancel={() => setNewTableOpen(false)} footer={null} destroyOnHidden>
         <Form form={newTableForm} layout="vertical" onFinish={createTable}>
-          <Form.Item name="tableNumber" label="Table number" rules={[{ required: true }, { whitespace: true, message: 'Enter a table number.' }]}><Input placeholder="e.g. T10" /></Form.Item>
-          <Form.Item name="capacity" label="Fixed seats" rules={[{ required: true }]}><InputNumber min={1} step={1} className="mh-control" /></Form.Item>
-          <Form.Item name="location" label="Location (optional)"><Input placeholder="e.g. Terrace" /></Form.Item>
+          <Form.Item name="tableNumber" label="Table number" rules={[{ required: true }, { whitespace: true, message: 'Enter a table number.' }]}>
+            <Input placeholder="e.g. T10" />
+          </Form.Item>
+          <Form.Item name="capacity" label="Fixed seats" rules={[{ required: true }]}>
+            <InputNumber min={1} step={1} className="mh-control" />
+          </Form.Item>
+          <Form.Item name="location" label="Location (optional)">
+            <Input placeholder="e.g. Terrace" />
+          </Form.Item>
           <Button type="primary" htmlType="submit">Create table</Button>
         </Form>
       </Modal>
