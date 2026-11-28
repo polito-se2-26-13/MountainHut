@@ -10,7 +10,6 @@ from server.service.auth_service import generate_token
 from server.utils.security import hash_password, verify_password
 from server.models.error.conflict_error import ConflictError
 from server.models.error.unauthorized_error import UnauthorizedError
-from server.models.error.notfound_error import NotFoundError
 from server.models.enum.user_type import UserType
 from server.service.auth_service import generate_token_forgot_password
 from server.service.email_service import information_email
@@ -48,9 +47,8 @@ class UserController():
          raise UnauthorizedError("email or password wrong")
 
    async def find_user(self,name:Optional[str]=None,mail:Optional[str]=None,phone:Optional[str]=None)->list[UserSearchResponse]:
+      # no hiker found is an empty list, the search itself went well
       list=await self.repo.get_user_by_field_hiker(name,mail,phone)
-      if not list:
-         raise NotFoundError("no user found")
       resp=[]
       for l in list:
          resp.append(userDAO_to_searchResponse(l))

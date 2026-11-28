@@ -62,17 +62,20 @@ class UserRepository:
                 
                 conditions = []
                 if name is not None:
+                    # first name, last name or both, as the employee hears it on the phone
                     conditions.append(
-                        UserDAO.first_name.ilike(f"%{name}%")
+                        (UserDAO.first_name + " " + UserDAO.last_name).ilike(f"%{name}%")
                     )
                 if email is not None:
                     conditions.append(
                         UserDAO.email.ilike(f"%{email}%")
                     )
                 if phone is not None:
-                    conditions.append(
-                        UserDAO.phone.ilike(f"%{phone}%")
-                    )
+                    # only the digits are compared, so +39 348 3456789, 3483456789 and +393483456789 are the same number
+                    digits = "".join(ch for ch in phone if ch.isdigit())
+                    stored = func.replace(func.replace(func.replace(UserDAO.phone, " ", ""), "-", ""), "+", "")
+                    if digits:
+                        conditions.append(stored.like(f"%{digits}%"))
                 if conditions:
                     query=query.where(or_(*conditions))              
                 

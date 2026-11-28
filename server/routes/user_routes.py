@@ -15,7 +15,7 @@ controller=UserController()
     status_code=status.HTTP_200_OK,
     dependencies=[Depends(authenticate_user([UserType.EMPLOYEE,UserType.WARDEN]))]
 )
-async def create_user(
+async def find_hikers(
     name: Optional[str]=Query(None),
     email: Optional[str]=Query(None),
     phone: Optional[str]=Query(None),):
