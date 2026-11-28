@@ -14,7 +14,7 @@ from server.models.enum.slot_status import SlotStatus
 from server.models.enum.reservation_status import ReservationStatus
 from server.service.booking_service import check_time_employee_reservation, validate_two_hour_rule,assign_tables_for_party,validate_change_deadline
 from server.service.mapper_service import UserDetailRes_to_UserCreateDTO, reservationDTO_to_response,reservationEmailDto_to_email, reservationHikerCreate_to_reservationCreate
-from server.service.email_service import information_email, send_booking_confirmation_email, send_confirmation_with_retry,send_password_to_user_email
+from server.service.email_service import information_email, send_booking_confirmation_email,send_password_to_user_email
 from server.controllers.user_controller import UserController
 from server.models.enum.hiker_type import HikerType
 from fastapi import BackgroundTasks
@@ -55,11 +55,7 @@ def confirm_by_mail(res,background_tasks:BackgroundTasks|None,changed:bool=False
             res.contact_name,
             changed
         )
-    # the answer does not wait for the mail server, which kept the whole backend busy for up to 20 seconds
-    if background_tasks is not None:
-        background_tasks.add_task(send_confirmation_with_retry,send_booking_confirmation_email,mail,mail.contact_email)
-    else:
-        send_confirmation_with_retry(send_booking_confirmation_email,mail,mail.contact_email)
+    information_email(send_booking_confirmation_email,mail,background_tasks)
 
 
 class ReservationController():
@@ -203,7 +199,7 @@ class ReservationController():
         
         response=ReservationForHikerResponse(**reservationDTO_to_response(res,tables).model_dump())
         if reservation.hiker_type==HikerType.NEW:
-            information_email(send_password_to_user_email,user,reservation.user_info.email,background_tasks)
+            information_email(send_password_to_user_email,user,background_tasks)
             # PO #46: sent by email and also shown to the employee, who can tell it to the hiker
             response.generated_password=user.password
         confirm_by_mail(res,background_tasks)

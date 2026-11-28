@@ -70,7 +70,7 @@ class UserController():
                email=user.email,
                link=f"{FRONTEND_URL}/set-password?token={jwt}"
             )
-            information_email(send_reset_password_to_user_email,content,user.email,bgt)
+            information_email(send_reset_password_to_user_email,content,bgt)
          except Exception as e:
             await self.repo.set_must_be_change(user.id,False)
             raise(e)

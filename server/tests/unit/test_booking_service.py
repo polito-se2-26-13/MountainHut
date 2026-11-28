@@ -8,7 +8,8 @@ from sqlalchemy import event, select
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 from sqlalchemy.pool import StaticPool
 
-from server.controllers.reservation_controller import ReservationController, send_confirmation_with_retry
+from server.controllers.reservation_controller import ReservationController
+from server.service.email_service import send_with_retry
 from server.database import AsyncSessionLocal, Base, engine as real_engine, set_sqlite_pragma
 from server.main import app
 from server.models.enum.slot_status import SlotStatus
@@ -286,7 +287,8 @@ def test_confirmation_is_tried_again_and_then_only_logged(monkeypatch, capsys):
         hiker_name="Alice Walker",booking_name="Somebody Else", booking_reference="MH-1", contact_email="alice@example.com",
         date_str="01/12/2026", time_slot="12:30-13:30", party_size=2,
     )
-    answers = [{"status": "FAILED", "error": "down"}, {"status": "FAILED", "error": "down"}, {"status": "SENT"}]
+    failed = {"status": "FAILED", "subject": "Mountain Hut Booking Confirmation [MH-1]", "error": "down"}
+    answers = [failed, failed, {"status": "SENT"}]
     calls = []
     mock_send = lambda m: calls.append(m) or answers[len(calls) - 1]
     monkeypatch.setattr(
@@ -295,13 +297,15 @@ def test_confirmation_is_tried_again_and_then_only_logged(monkeypatch, capsys):
         mock_send,
     )
 
-    send_confirmation_with_retry(mock_send,mail,mail.contact_email, waits=(0, 0))
+    send_with_retry(mock_send,mail, waits=(0, 0))
     assert len(calls) == 3
     assert "not sent" not in capsys.readouterr().out
 
     # a mail server that never answers: three tries, then the error in the log
     calls.clear()
-    answers[2] = {"status": "FAILED", "error": "down"}
-    send_confirmation_with_retry(mock_send,mail,mail.contact_email, waits=(0, 0))
+    answers[2] = failed
+    send_with_retry(mock_send,mail, waits=(0, 0))
     assert len(calls) == 3
-    assert "confirmation email not sent for alice@example.com: down" in capsys.readouterr().out
+    log = capsys.readouterr().out
+    assert "email not sent, Mountain Hut Booking Confirmation [MH-1]: down" in log
+    assert "alice@example.com" not in log

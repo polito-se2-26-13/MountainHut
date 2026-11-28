@@ -17,29 +17,26 @@ BASE_DIR = Path(__file__).resolve().parents[1]
 ENV_PATH = BASE_DIR / ".env"
 load_dotenv(ENV_PATH)
 
-def information_email(email_type,content,to:str,background_tasks:BackgroundTasks|None):
-    """send the email with function email_type"""
-    """
-        email_type: function in service that create the email
-        content: dto with parameter of email
-        to: parameter that send_confirmation_with_retry needed to print error (email to send)
-    """
+def information_email(email_type,content,background_tasks:BackgroundTasks|None):
+    """Sends the mail that email_type builds from content, after the answer when FastAPI gives its background tasks:
+    the answer does not wait for the mail server, which kept the whole backend busy for up to 20 seconds"""
     if background_tasks is not None:
-            background_tasks.add_task(send_confirmation_with_retry,email_type,content,to)
+        background_tasks.add_task(send_with_retry,email_type,content)
     else:
-        send_confirmation_with_retry(email_type,content,to)
+        send_with_retry(email_type,content)
 
-def send_confirmation_with_retry(mail_type,content,to:str, waits=(5, 10)):
-    """Sends the confirmation, trying again after 5 and then 10 seconds.
-    It runs after the answer, so the booking stands anyway and a failure is only written in the log."""
+def send_with_retry(email_type,content, waits=(5, 10)):
+    """Sends the mail, trying again after 5 and then 10 seconds.
+    It runs after the answer, so the booking or the account stands anyway and a failure is only written in the log."""
     for wait in (*waits, None):
-        result = mail_type(content)
+        result = email_type(content)
         if result["status"] == "SENT" or wait is None:
             break
         time.sleep(wait)
     if result["status"] != "SENT":
+        # the subject tells which mail without writing the address of the person in the log;
         # flush, otherwise the line waits in a buffer when the output goes to a file or to Docker
-        print(f"confirmation email not sent for {to}: {result.get('error')}", flush=True)
+        print(f"email not sent, {result.get('subject')}: {result.get('error')}", flush=True)
         
 def format_booking_email_text(reservation: ReservationMailDTO) -> str:
     """
