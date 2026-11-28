@@ -174,7 +174,7 @@ class ReservationController():
                 
                 #check hours of reservation
                 if not check_time_employee_reservation(timeSlot):
-                     raise ConflictError("you cannot provide the reservation for started time slot ")
+                     raise ConflictError("the time slot has already started")
                 
                 # Check available capacity (Capacity Deduction constraint), on the slot just read, as the change does
                 remaining = sum(st.free_seats for st in timeSlot.slot_tables if st.is_available)

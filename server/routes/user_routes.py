@@ -20,5 +20,5 @@ async def find_hikers(
     email: Optional[str]=Query(None),
     phone: Optional[str]=Query(None),):
     if name is None and email is None and phone is None:
-        raise BadRequestError("one field must be not empty")
+        raise BadRequestError("give a name, an email or a phone")
     return await controller.find_user(name,email,phone)
