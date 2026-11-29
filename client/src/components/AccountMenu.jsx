@@ -28,7 +28,7 @@ function AccountMenu() {
   const navigate = useNavigate()
   const menuRef = useRef(null)
 
-  if (!session?.isAuthenticated || ['/login', '/register', '/forgot-password', '/reset-password', '/set-password'].includes(location.pathname)) return null
+  if (!session?.isAuthenticated || ['/login', '/register', '/forgot-password', '/set-password'].includes(location.pathname)) return null
 
   const role = session.userProfile.role
   // the logo already leads to the home of the role, whose cards are the same links, and the booking page shows the free seats

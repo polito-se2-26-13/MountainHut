@@ -51,7 +51,7 @@ function createReservationPayload({ mode, selectedHikerId, selectedHiker, tempor
   let contactPhone
   let hikerType
   if (mode === 'EXISTING') {
-    contactName = [selectedHiker?.firstName, selectedHiker?.lastName].filter(Boolean).join(' ') || selectedHiker?.name || ''
+    contactName = getHikerName(selectedHiker)
     userInfo = { id: Number(selectedHikerId) }
     contactEmail = selectedHiker?.email || null
     contactPhone = selectedHiker?.phone || null
@@ -77,7 +77,7 @@ function createReservationPayload({ mode, selectedHikerId, selectedHiker, tempor
 }
 
 function getHikerName(hiker) {
-  return [hiker?.firstName, hiker?.lastName].filter(Boolean).join(' ') || hiker?.name || ''
+  return `${hiker.firstName} ${hiker.lastName}`
 }
 
 function getTimePlaceholder(loading, slotCount) {
@@ -93,7 +93,7 @@ function getHikerSearchPlaceholder(searching, hikerCount) {
 }
 
 function getBookingReference(confirmation) {
-  return confirmation.booking_reference || confirmation.id || 'Pending reference'
+  return confirmation.booking_reference
 }
 
 function getPartyLabel(count) {
@@ -192,7 +192,7 @@ function StaffReservationPage() {
   const remaining = availability?.remaining_seats ?? 0
   const selectedHiker = hikers.find((hiker) => String(hiker.id) === String(selectedHikerId))
   const hikerOptions = useMemo(() => hikers.map((hiker) => ({
-    value: String(hiker.id), label: `${[hiker.firstName, hiker.lastName].filter(Boolean).join(' ') || hiker.name} · ${hiker.phone || hiker.email || 'No contact details'}`,
+    value: String(hiker.id), label: `${getHikerName(hiker)} · ${hiker.phone || hiker.email}`,
   })), [hikers])
 
   useEffect(() => {
@@ -239,7 +239,7 @@ function StaffReservationPage() {
       setSearching(true)
       const searchField = getHikerSearchField(query)
       apiRequest(`/users/find?${searchField}=${encodeURIComponent(query.trim())}`, { headers: { Authorization: `Bearer ${session.token}` } })
-        .then((result) => { if (active) setHikers(Array.isArray(result) ? result : result.items || []) })
+        .then((result) => { if (active) setHikers(result) })
         .catch((error) => { if (active) notify(error.message || 'Could not search hikers.') })
         .finally(() => { if (active) setSearching(false) })
     }, 250)
@@ -299,7 +299,7 @@ function StaffReservationPage() {
         {confirmation && <div className="staff-confirmation">
           <p>Reference <strong>{getBookingReference(confirmation)}</strong></p>
           <p>{date} · {getSlotStart(confirmation.slot)}–{getSlotEnd(confirmation.slot)} · {confirmation.partySize} {getPartyLabel(confirmation.partySize)}</p>
-          {confirmation.assigned_tables?.length > 0 && <p>Tables: <strong>{confirmation.assigned_tables.map((table) => table.table_number || table).join(', ')}</strong></p>}
+          {confirmation.assigned_tables?.length > 0 && <p>Tables: <strong>{confirmation.assigned_tables.map((table) => table.table_number).join(', ')}</strong></p>}
           {confirmation.generated_password && <div className="temporary-password"><span>Please share this temporary password with the hiker. They must change it on first login.</span><strong>{confirmation.generated_password}</strong><Button onClick={copyGeneratedPassword}>Copy password</Button></div>}
         </div>}
       </Modal>

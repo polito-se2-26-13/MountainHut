@@ -15,30 +15,6 @@ function routeForRole(role) {
   }[role]
 }
 
-function normalizeRole(role) {
-  return ({ HIKER: 'Hiker', EMPLOYEE: 'Employee', WARDEN: 'Warden' })[role] || role
-}
-
-function tokenRequiresPasswordSetup(token) {
-  try {
-    const payload = token.split('.')[1].replaceAll('-', '+').replaceAll('_', '/')
-    const claims = JSON.parse(atob(payload.padEnd(Math.ceil(payload.length / 4) * 4, '=')))
-    return claims.purpose === 'set_password'
-  } catch {
-    return false
-  }
-}
-
-function loginRequiresPasswordChange(result, user) {
-  return Boolean(
-    result.mustChangePassword
-    || result.must_change_password
-    || user.mustChangePassword
-    || user.must_change_password
-    || tokenRequiresPasswordSetup(result.token),
-  )
-}
-
 function getEmailError(username) {
   if (!username.trim()) return 'Email is required.'
   if (!emailPattern.test(username.trim())) return 'Please enter a valid email address.'
@@ -81,11 +57,11 @@ function LoginPage() {
         throw new Error('The server returned an invalid login response.')
       }
 
-      const user = { ...result.user, role: normalizeRole(result.user.role) }
-      if (loginRequiresPasswordChange(result, user)) {
+      const user = result.user
+      // first login of an account made by the staff: the token only opens the password change (PO #36)
+      if (result.mustChangePassword) {
         signOut()
         sessionStorage.setItem('tempResetToken', result.token)
-        sessionStorage.setItem('tempResetEmail', user.email)
         await navigate('/set-password', { replace: true })
       } else {
         const destination = routeForRole(user.role)

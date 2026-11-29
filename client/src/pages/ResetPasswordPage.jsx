@@ -19,12 +19,12 @@ function ResetPasswordPage() {
   const firstLoginToken = sessionStorage.getItem('tempResetToken') || ''
   const token = urlToken || firstLoginToken
   const isFirstLogin = Boolean(!urlToken && firstLoginToken)
-  const email = useMemo(() => (isFirstLogin ? sessionStorage.getItem('tempResetEmail') : emailFromToken(token)) || emailFromToken(token), [isFirstLogin, token])
+  // both the first login token and the recovery one carry the email of the account
+  const email = useMemo(() => emailFromToken(token), [token])
   const [password, setPassword] = useState('')
   const [confirmation, setConfirmation] = useState('')
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
-  const [done, setDone] = useState(false)
   const [expired, setExpired] = useState(!token)
 
   async function submit() {
@@ -38,10 +38,8 @@ function ResetPasswordPage() {
         body: JSON.stringify({ email, password }),
       })
       sessionStorage.removeItem('tempResetToken')
-      sessionStorage.removeItem('tempResetEmail')
-      setDone(true)
       notify('Password updated successfully! Please log in with your new password.', 'success')
-      await navigate('/login', { replace: true, state: { passwordUpdated: true } })
+      await navigate('/login', { replace: true })
     } catch (requestError) {
       if (requestError.status === 401 || requestError.status === 403) setExpired(true)
       else setError(requestError.message || 'Could not update your password.')
@@ -64,7 +62,6 @@ function ResetPasswordPage() {
       {error && <p className="field-error" role="alert">{error}</p>}
       <Button className="submit-button" type="primary" htmlType="submit" loading={loading}>Set password</Button>
     </Form>
-    {done && <output className="reset-generic-message">Password updated successfully! Please log in with your new password.</output>}
   </section></main>
 }
 
