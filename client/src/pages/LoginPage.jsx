@@ -15,6 +15,16 @@ function routeForRole(role) {
   }[role]
 }
 
+function normalizeRole(role) {
+  return ({ HIKER: 'Hiker', EMPLOYEE: 'Employee', WARDEN: 'Warden' })[role] || role
+}
+
+function getEmailError(username) {
+  if (!username.trim()) return 'Email is required.'
+  if (!emailPattern.test(username.trim())) return 'Please enter a valid email address.'
+  return ''
+}
+
 function LoginPage() {
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
@@ -28,11 +38,7 @@ function LoginPage() {
   // a guest who pressed "Sign in to book" goes on to the booking with the search already filled in
   const availabilitySearch = useLocation().state?.availabilitySearch
 
-  const emailError = !username.trim()
-    ? 'Email is required.'
-    : !emailPattern.test(username.trim())
-      ? 'Please enter a valid email address.'
-      : ''
+  const emailError = getEmailError(username)
   const passwordError = password ? '' : 'Password is required.'
   const showEmailError = touched.username || submitted ? emailError : ''
   const showPasswordError = touched.password || submitted ? passwordError : ''
@@ -55,15 +61,23 @@ function LoginPage() {
         throw new Error('The server returned an invalid login response.')
       }
 
-      const destination = routeForRole(result.user.role)
+      const user = { ...result.user, role: normalizeRole(result.user.role) }
+      const destination = routeForRole(user.role)
       if (!destination) {
         throw new Error('Your account role is not supported by this application.')
       }
-      signIn(result.token, result.user)
-      if (availabilitySearch && result.user.role === 'Hiker') {
-        navigate('/customer/book-table', { replace: true, state: { availabilitySearch } })
+      const mustChangePassword = Boolean(result.must_change_password ?? user.must_change_password)
+      if (mustChangePassword) {
+        sessionStorage.setItem('tempResetToken', result.token)
+        sessionStorage.setItem('tempResetEmail', user.email)
+        await navigate('/set-password', { replace: true })
       } else {
-        navigate(destination, { replace: true })
+        signIn(result.token, user)
+        if (availabilitySearch && user.role === 'Hiker') {
+          await navigate('/customer/book-table', { replace: true, state: { availabilitySearch } })
+        } else {
+          await navigate(destination, { replace: true })
+        }
       }
     } catch (error) {
       setFieldErrors(error.fieldErrors || {})
@@ -128,6 +142,7 @@ function LoginPage() {
             {loading ? 'Signing in…' : 'Sign in'}
           </Button>
           <p className="login-register-link">New to MountainHut? <Link to="/register">Create an account</Link></p>
+          <p className="login-register-link"><Link to="/forgot-password">Forgot password?</Link></p>
           <p className="required-note"><span className="required-mark">*</span> Required fields</p>
         </Form>
       </section>

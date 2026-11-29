@@ -12,9 +12,12 @@ const RegisterPage = lazy(() => import('./pages/RegisterPage.jsx'))
 const LoginPage = lazy(() => import('./pages/LoginPage.jsx'))
 const RoleHomePage = lazy(() => import('./pages/RoleHomePage.jsx'))
 const EmployeeSlotConfigPage = lazy(() => import('./pages/EmployeeSlotConfigPage.jsx'))
+const StaffReservationPage = lazy(() => import('./pages/StaffReservationPage.jsx'))
 const CustomerBookingPage = lazy(() => import('./pages/CustomerBookingPage.jsx'))
 const AvailabilityPage = lazy(() => import('./pages/AvailabilityPage.jsx'))
 const CustomerReservationHistoryPage = lazy(() => import('./pages/CustomerReservationHistoryPage.jsx'))
+const ForgotPasswordPage = lazy(() => import('./pages/ForgotPasswordPage.jsx'))
+const ResetPasswordPage = lazy(() => import('./pages/ResetPasswordPage.jsx'))
 
 function App() {
   return (
@@ -36,13 +39,17 @@ function App() {
         <AuthProvider>
           <ToastProvider>
             <AccountMenu />
-            <Suspense fallback={<div className="route-loading" role="status">Loading…</div>}>
+            <Suspense fallback={<output className="route-loading">Loading…</output>}>
               <Routes>
                 <Route path="/" element={<HomePage />} />
                 <Route path="/login" element={<LoginPage />} />
+                <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+                <Route path="/reset-password" element={<ResetPasswordPage />} />
+                <Route path="/set-password" element={<ResetPasswordPage />} />
                 <Route path="/register" element={<RegisterPage />} />
                 <Route path="/home/:role" element={<RoleHomePage />} />
                 <Route path="/employee/slots" element={<EmployeeSlotConfigPage />} />
+                <Route path="/employee/reservations/new" element={<StaffReservationPage />} />
                 <Route path="/customer/book-table" element={<CustomerBookingPage />} />
                 <Route path="/availability" element={<AvailabilityPage />} />
                 <Route path="/customer/reservations" element={<CustomerReservationHistoryPage />} />

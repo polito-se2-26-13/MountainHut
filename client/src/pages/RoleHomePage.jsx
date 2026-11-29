@@ -25,6 +25,7 @@ const roleHomeContent = {
     title: 'Prepare the day on the mountain.',
     description: 'Set up service times and table capacity for upcoming guests.',
     actions: [
+      { title: 'Reserve for a hiker', description: 'Create a reservation for a walk-in or a caller.', to: '/employee/reservations/new', icon: '↗' },
       { title: 'Times & tables', description: 'Configure service slots and table layouts.', to: '/employee/slots', icon: '＋' },
     ],
   },
@@ -34,6 +35,7 @@ const roleHomeContent = {
     title: 'Welcome to your workspace.',
     description: 'A clear starting point for your MountainHut sessions.',
     actions: [
+      { title: 'Reserve for a hiker', description: 'Create a reservation for a walk-in or a caller.', to: '/employee/reservations/new', icon: '↗' },
       { title: 'Times & tables', description: 'Configure service slots and table layouts.', to: '/employee/slots', icon: '＋' },
       { title: 'MountainHut home', description: 'Visit the public MountainHut landing page.', to: '/', icon: '↗' },
     ],

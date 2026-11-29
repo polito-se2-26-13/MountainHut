@@ -32,11 +32,24 @@ export function AuthProvider({ children }) {
       fullName: [user.firstName, user.lastName].filter(Boolean).join(' '),
       role: user.role,
     };
-    const nextSession = { isAuthenticated: true, token, userProfile };
+    const nextSession = { isAuthenticated: true, token, userProfile, mustChangePassword: Boolean(user.must_change_password) };
     localStorage.removeItem(SIGNED_OUT_KEY);
     localStorage.setItem(STORAGE_KEY, JSON.stringify(nextSession));
     setSession(nextSession);
     return nextSession;
+  }
+
+  function updateCredentials(token, user) {
+    const current = readStoredSession();
+    if (!current) return;
+    const nextSession = {
+      ...current,
+      ...(token ? { token } : {}),
+      mustChangePassword: false,
+      ...(user ? { userProfile: { ...current.userProfile, id: user.id ?? current.userProfile.id, email: user.email ?? current.userProfile.email, fullName: [user.firstName, user.lastName].filter(Boolean).join(' ') || current.userProfile.fullName, role: user.role ?? current.userProfile.role } } : {}),
+    };
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(nextSession));
+    setSession(nextSession);
   }
 
   function signOut() {
@@ -44,7 +57,7 @@ export function AuthProvider({ children }) {
     setSession(null);
   }
 
-  const value = useMemo(() => ({ session, signIn, signOut }), [session]);
+  const value = useMemo(() => ({ session, signIn, signOut, updateCredentials }), [session]);
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 
