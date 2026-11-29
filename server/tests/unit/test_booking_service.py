@@ -8,7 +8,8 @@ from sqlalchemy import event, select
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 from sqlalchemy.pool import StaticPool
 
-from server.controllers.reservation_controller import ReservationController, send_confirmation_with_retry
+from server.controllers.reservation_controller import ReservationController
+from server.service.email_service import send_with_retry
 from server.database import AsyncSessionLocal, Base, engine as real_engine, set_sqlite_pragma
 from server.main import app
 from server.models.enum.slot_status import SlotStatus
@@ -201,7 +202,8 @@ async def test_api_booking_endpoint_flow(client):
 
 
 async def test_confirmation_email_follows_the_product_owner(test_db, monkeypatch):
-    """MH-03 and issue #24: the name of the hiker who booked and the details, no table numbers."""
+    """MH-03 and issue #24: the name of the hiker who booked and the details, no table numbers;
+    the name written in the form is shown too, as the name of the booking."""
     sent = []
     monkeypatch.setattr(
         "server.controllers.reservation_controller.send_booking_confirmation_email",
@@ -220,8 +222,8 @@ async def test_confirmation_email_follows_the_product_owner(test_db, monkeypatch
 
     assert sent[0].contact_email == "other@example.com"
     for body in (format_booking_email_text(sent[0]), format_booking_email_html(sent[0])):
-        assert "Alice Walker" in body
-        assert "Somebody Else" not in body
+        assert "Alice Walker" in body  # the hiker of the account, who booked
+        assert "Somebody Else" in body  # the name written in the form
         assert res.booking_reference in body
         assert (date.today() + timedelta(days=7)).strftime("%d/%m/%Y") in body
         assert "12:30-13:30" in body
@@ -237,6 +239,7 @@ async def test_confirmation_email_follows_the_product_owner(test_db, monkeypatch
 def test_confirmation_email_without_requirements_says_so():
     mail = ReservationMailDTO(
         hiker_name="Alice Walker",
+        booking_name="Somebody Else",
         booking_reference="MH-1",
         contact_email="alice@example.com",
         date_str="01/12/2026",
@@ -263,6 +266,7 @@ async def test_two_bookings_at_the_same_moment_cannot_take_more_seats_than_the_s
 def test_html_typed_by_the_user_reaches_the_mail_as_text():
     mail = ReservationMailDTO(
         hiker_name="<b>Alice</b>",
+        booking_name="<i>Somebody</i>",
         booking_reference="MH-1",
         contact_email="alice@example.com",
         date_str="01/12/2026",
@@ -274,28 +278,34 @@ def test_html_typed_by_the_user_reaches_the_mail_as_text():
     html = format_booking_email_html(mail)
 
     assert "<b>Alice</b>" not in html and "&lt;b&gt;Alice&lt;/b&gt;" in html
+    assert "<i>Somebody</i>" not in html and "&lt;i&gt;Somebody&lt;/i&gt;" in html
     assert "<a href" not in html and "&lt;a href" in html
 
 
 def test_confirmation_is_tried_again_and_then_only_logged(monkeypatch, capsys):
     mail = ReservationMailDTO(
-        hiker_name="Alice Walker", booking_reference="MH-1", contact_email="alice@example.com",
+        hiker_name="Alice Walker",booking_name="Somebody Else", booking_reference="MH-1", contact_email="alice@example.com",
         date_str="01/12/2026", time_slot="12:30-13:30", party_size=2,
     )
-    answers = [{"status": "FAILED", "error": "down"}, {"status": "FAILED", "error": "down"}, {"status": "SENT"}]
+    failed = {"status": "FAILED", "subject": "Mountain Hut Booking Confirmation [MH-1]", "error": "down"}
+    answers = [failed, failed, {"status": "SENT"}]
     calls = []
+    mock_send = lambda m: calls.append(m) or answers[len(calls) - 1]
     monkeypatch.setattr(
-        "server.controllers.reservation_controller.send_booking_confirmation_email",
-        lambda m: calls.append(m) or answers[len(calls) - 1],
+        
+        "server.service.email_service.send_booking_confirmation_email",
+        mock_send,
     )
 
-    send_confirmation_with_retry(mail, waits=(0, 0))
+    send_with_retry(mock_send,mail, waits=(0, 0))
     assert len(calls) == 3
     assert "not sent" not in capsys.readouterr().out
 
     # a mail server that never answers: three tries, then the error in the log
     calls.clear()
-    answers[2] = {"status": "FAILED", "error": "down"}
-    send_confirmation_with_retry(mail, waits=(0, 0))
+    answers[2] = failed
+    send_with_retry(mock_send,mail, waits=(0, 0))
     assert len(calls) == 3
-    assert "confirmation email not sent for MH-1: down" in capsys.readouterr().out
+    log = capsys.readouterr().out
+    assert "email not sent, Mountain Hut Booking Confirmation [MH-1]: down" in log
+    assert "alice@example.com" not in log

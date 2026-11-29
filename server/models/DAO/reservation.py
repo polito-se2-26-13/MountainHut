@@ -43,14 +43,15 @@ class ReservationDAO(Base):
         String(32), unique=True, nullable=False, index=True, default=generate_booking_reference
     )
     user_id: Mapped[int] = mapped_column(
-        Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True
+        Integer, ForeignKey("users.id", ondelete="CASCADE"), index=True
     )
     slot_id: Mapped[int] = mapped_column(
         Integer, ForeignKey("time_slots.id", ondelete="CASCADE"), nullable=False, index=True
     )
     party_size: Mapped[int] = mapped_column(Integer, nullable=False)
     contact_name: Mapped[str] = mapped_column(String(200), nullable=False)
-    contact_email: Mapped[str] = mapped_column(String(255), nullable=False)
+    # empty only for a temporary hiker booked by the staff without an email (PO #5)
+    contact_email: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
     contact_phone: Mapped[Optional[str]] = mapped_column(String(50), nullable=True)
     status: Mapped[str] = mapped_column(
         String(20), nullable=False, default=ReservationStatus.CONFIRMED.value
