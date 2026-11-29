@@ -110,7 +110,8 @@ function getAvailabilityText(loading, availability, remaining) {
 
 function StaffAvailability({ selectedSlot, loading, availability, remaining }) {
   if (!selectedSlot) return null
-  const availabilityClass = availability?.status === 'OPEN' ? 'staff-availability is-open' : 'staff-availability'
+  // green only when there is room: an open slot can still have no free seats
+  const availabilityClass = availability?.status === 'OPEN' && remaining > 0 ? 'staff-availability is-open' : 'staff-availability'
   return <output className={availabilityClass}>{getAvailabilityText(loading, availability, remaining)}</output>
 }
 
@@ -119,7 +120,7 @@ function ReservationDetailsPanel({ date, changeDate, loadingSlots, slots, slotId
     <div className="section-heading"><div><span className="section-step">01</span><h2 id="staff-reservation-details">Reservation details</h2></div><p>Only future open times can be selected.</p></div>
     <div className="staff-fields-grid">
       <label className="form-field"><span>Date</span><DatePicker className="mh-control" format="YYYY-MM-DD" value={dayjs(date)} onChange={changeDate} allowClear={false} /></label>
-      <label className="form-field"><span>Service time</span><Select className="mh-control" value={slotId || undefined} placeholder={getTimePlaceholder(loadingSlots, slots.length)} loading={loadingSlots} onChange={(value) => { setSlotId(value); setConfirmation(null) }} options={slots.map((slot) => ({ value: String(getSlotId(slot)), label: `${formatSlotLabel(slot)} · ${slot.remaining_seats ?? 'Check seats'}` }))} /></label>
+      <label className="form-field"><span>Service time</span><Select className="mh-control" value={slotId || undefined} placeholder={getTimePlaceholder(loadingSlots, slots.length)} loading={loadingSlots} onChange={(value) => { setSlotId(value); setConfirmation(null) }} options={slots.map((slot) => ({ value: String(getSlotId(slot)), label: formatSlotLabel(slot) }))} /></label>
       <label className="form-field"><span>Party size</span><InputNumber className="mh-control" min={1} max={remaining || undefined} value={partySize} onChange={(value) => setPartySize(value ?? '')} /></label>
       <StaffAvailability selectedSlot={selectedSlot} loading={loadingAvailability} availability={availability} remaining={remaining} />
       <div className="form-field staff-requirements"><span>Dietary requirements</span><RequirementsEditor requirements={requirements} onChange={setRequirements} /></div>
