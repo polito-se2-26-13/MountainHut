@@ -19,6 +19,26 @@ function normalizeRole(role) {
   return ({ HIKER: 'Hiker', EMPLOYEE: 'Employee', WARDEN: 'Warden' })[role] || role
 }
 
+function tokenRequiresPasswordSetup(token) {
+  try {
+    const payload = token.split('.')[1].replaceAll('-', '+').replaceAll('_', '/')
+    const claims = JSON.parse(atob(payload.padEnd(Math.ceil(payload.length / 4) * 4, '=')))
+    return claims.purpose === 'set_password'
+  } catch {
+    return false
+  }
+}
+
+function loginRequiresPasswordChange(result, user) {
+  return Boolean(
+    result.mustChangePassword
+    || result.must_change_password
+    || user.mustChangePassword
+    || user.must_change_password
+    || tokenRequiresPasswordSetup(result.token),
+  )
+}
+
 function getEmailError(username) {
   if (!username.trim()) return 'Email is required.'
   if (!emailPattern.test(username.trim())) return 'Please enter a valid email address.'
@@ -32,7 +52,7 @@ function LoginPage() {
   const [submitted, setSubmitted] = useState(false)
   const [loading, setLoading] = useState(false)
   const [fieldErrors, setFieldErrors] = useState({})
-  const { signIn } = useAuth()
+  const { signIn, signOut } = useAuth()
   const notify = useToast()
   const navigate = useNavigate()
   // a guest who pressed "Sign in to book" goes on to the booking with the search already filled in
@@ -62,16 +82,16 @@ function LoginPage() {
       }
 
       const user = { ...result.user, role: normalizeRole(result.user.role) }
-      const destination = routeForRole(user.role)
-      if (!destination) {
-        throw new Error('Your account role is not supported by this application.')
-      }
-      const mustChangePassword = Boolean(result.must_change_password ?? user.must_change_password)
-      if (mustChangePassword) {
+      if (loginRequiresPasswordChange(result, user)) {
+        signOut()
         sessionStorage.setItem('tempResetToken', result.token)
         sessionStorage.setItem('tempResetEmail', user.email)
         await navigate('/set-password', { replace: true })
       } else {
+        const destination = routeForRole(user.role)
+        if (!destination) {
+          throw new Error('Your account role is not supported by this application.')
+        }
         signIn(result.token, user)
         if (availabilitySearch && user.role === 'Hiker') {
           await navigate('/customer/book-table', { replace: true, state: { availabilitySearch } })

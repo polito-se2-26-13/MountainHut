@@ -14,6 +14,11 @@ function isBeforeSlotStart(date, time) {
   return Date.parse(`${date}T${time}`) > Date.now()
 }
 
+function isSelectableSlot(slot, date) {
+  const hasOpenStatus = slot.status == null || slot.status === 'OPEN'
+  return hasOpenStatus && isBeforeSlotStart(date, getSlotStart(slot))
+}
+
 function getHikerSearchField(query) {
   if (query.includes('@')) return 'email'
   if (/[+\d][\d\s()-]{5,}/.test(query)) return 'phone'
@@ -50,19 +55,19 @@ function createReservationPayload({ mode, selectedHikerId, selectedHiker, tempor
     userInfo = { id: Number(selectedHikerId) }
     contactEmail = selectedHiker?.email || null
     contactPhone = selectedHiker?.phone || null
-    hikerType = 'PRESENT'
+    hikerType = 'Present'
   } else if (mode === 'TEMPORARY') {
     contactName = temporary.name.trim()
     userInfo = null
     contactEmail = null
     contactPhone = temporary.phone.trim() || null
-    hikerType = 'TEMPORARY'
+    hikerType = 'Temporary'
   } else {
     contactName = `${full.firstName.trim()} ${full.lastName.trim()}`
     userInfo = { id: null, email: full.email.trim(), firstName: full.firstName.trim(), lastName: full.lastName.trim(), phone: full.phone.trim(), emergencyConctat: null }
     contactEmail = full.email.trim()
     contactPhone = full.phone.trim()
-    hikerType = 'NEW'
+    hikerType = 'New'
   }
   return {
     slot_id: Number(getSlotId(selectedSlot)), party_size: Number(partySize), hiker_type: hikerType,
@@ -201,7 +206,7 @@ function StaffReservationPage() {
     })
     apiRequest(`/slots?date=${encodeURIComponent(date)}`, { headers: { Authorization: `Bearer ${session.token}` } })
       .then((result) => {
-        if (active) setSlots(normalizeSlots(result).filter((slot) => slot.status === 'OPEN' && isBeforeSlotStart(date, getSlotStart(slot))))
+        if (active) setSlots(normalizeSlots(result).filter((slot) => isSelectableSlot(slot, date)))
       })
       .catch((error) => { if (active) notify(error.message || 'Could not load service times.') })
       .finally(() => { if (active) setLoadingSlots(false) })
