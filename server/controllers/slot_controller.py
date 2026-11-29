@@ -1,6 +1,6 @@
 from server.models.DAO.table import TableDAO
 from server.models.DTO.slot_dto import SlotCreation
-from server.repositories.slot_repopsitory import SlotRepository
+from server.repositories.slot_repository import SlotRepository
 from server.repositories.reservation_repository import ReservationRepository
 from server.controllers.reservation_controller import booking_lock
 from server.models.error.conflict_error import ConflictError
@@ -9,7 +9,7 @@ from server.models.error.unprocessable_content import UnprocessableContent
 from server.models.DTO.slot_dto import SlotDetail
 from server.models.DTO.time_dto import TimeResponse
 from server.models.DTO.table_dto import TableResponse
-from server.service.mapper_service import slots_deatils_to_response
+from server.service.mapper_service import slots_details_to_response
 from datetime import date, datetime, time
 from typing import Optional
 from zoneinfo import ZoneInfo
@@ -83,7 +83,7 @@ class SlotController():
 
     async def getSlotTime(self,date:date)->list[SlotDetail]:
         result=await self.repo.get_slot_time(date)
-        return slots_deatils_to_response(result)
+        return slots_details_to_response(result)
 
     async def getSlotAvailability(self, slot_id: int, party_size: Optional[int] = None) -> dict:
         return await ReservationRepository().get_slot_availability(slot_id, party_size)

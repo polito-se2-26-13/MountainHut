@@ -1,14 +1,16 @@
 from server.models.DAO.table import TableDAO
 from server.models.DAO.time_slot import TimeSlotDAO
 from server.models.DTO.error_dto import ErrorDTO
-from server.models.DTO.user_dto import UserResponseDTO,UserLoginResponse,UserDTO, UserDetailDTO
+from server.models.DTO.user_dto import UserCreateDTO, UserDetailReservationDTO, UserResponseDTO,UserLoginResponse,UserDTO, UserDetailDTO, UserSearchResponse
 from server.models.DAO.user import UserDAO
-from server.models.DTO.reservation_dto import ReservationResponse, AssignedTableInfo,ReservationMailDTO,SpecialRequirementDTO
+from server.models.DTO.reservation_dto import ReservationCreate, ReservationHikerCreate, ReservationResponse, AssignedTableInfo,ReservationMailDTO,SpecialRequirementDTO
 from server.models.DAO.reservation import ReservationDAO,ReservationTableAssignmentDAO,SpecialRequirementDAO
 from server.models.DTO.slot_dto import SlotResponse,Table,SlotDetail
 from server.models.DTO.table_dto import TableResponse
 from server.models.DTO.time_dto import TimeResponse
 from typing import List
+
+from server.models.enum.user_type import UserType
 
 def create_error_dto(code: int, message: str, name: str) -> ErrorDTO:
     """Create an ErrorDTO instance"""
@@ -19,8 +21,8 @@ def userdao_to_responsedto(userDao:UserDAO)->UserResponseDTO:
         id=userDao.id
     )
 
-def loging_response(token:str, user:UserDetailDTO)->UserLoginResponse:
-    return UserLoginResponse(token=token,user=user)
+def login_response(token:str, user:UserDetailDTO, must_change_password:bool=False)->UserLoginResponse:
+    return UserLoginResponse(token=token,user=user,mustChangePassword=must_change_password)
 
 def userdao_to_userdto(user:UserDAO)->UserDTO:
     return UserDTO(
@@ -41,7 +43,7 @@ def userdao_to_userdto_detail(user:UserDAO)->UserDetailDTO:
         lastName=user.last_name,
         phone=user.phone
     )
-def reservationDTO_to_response(reservation:ReservationDAO, assigments: List[AssignedTableInfo]):
+def reservationDTO_to_response(reservation:ReservationDAO, assignments: List[AssignedTableInfo]):
     return ReservationResponse(
         id=reservation.id,
         booking_reference=reservation.booking_reference,
@@ -56,7 +58,7 @@ def reservationDTO_to_response(reservation:ReservationDAO, assigments: List[Assi
         contact_name=reservation.contact_name,
         contact_phone=reservation.contact_phone,
         status=reservation.status,
-        assigned_tables=assigments
+        assigned_tables=assignments
         )
 def slotTableDto_to_response(slotTime:TimeSlotDAO,table_list:list[Table])->SlotResponse:
     return SlotResponse(
@@ -69,7 +71,7 @@ def slotTableDto_to_response(slotTime:TimeSlotDAO,table_list:list[Table])->SlotR
         message="Slot created successfully"
     ) 
 
-def slots_deatils_to_response(slots:list[tuple[TimeSlotDAO, list[Table]]])->list[SlotDetail]:
+def slots_details_to_response(slots:list[tuple[TimeSlotDAO, list[Table]]])->list[SlotDetail]:
     results:list[SlotDetail]=[]
     for slot,tables in slots:
         results.append(SlotDetail(
@@ -90,7 +92,8 @@ def reservationEmailDto_to_email(
         partySize:int,
         spReq:list,
         hikerName:str,
-        changed:bool=False):
+        booking_name:str,
+        changed:bool=False,):
     
     return ReservationMailDTO(
         booking_reference=ref,
@@ -100,7 +103,8 @@ def reservationEmailDto_to_email(
         party_size=partySize,
         special_reqs=spReq,
         hiker_name=hikerName,
-        changed=changed
+        changed=changed,
+        booking_name=booking_name
     )
 
 def specialRequirementDTO_to_DAO(requirements:list[SpecialRequirementDTO])->list[SpecialRequirementDAO]:
@@ -126,4 +130,34 @@ def tableDAO_to_response(tableDao:TableDAO)->TableResponse:
         tableNumber=tableDao.table_number,
         capacity=tableDao.capacity,
         location=tableDao.location,
+    )
+def userDAO_to_searchResponse(userDAO:UserDAO)->UserSearchResponse:
+    return UserSearchResponse(
+        id=userDAO.id,
+        email=userDAO.email,
+        firstName=userDAO.first_name,
+        lastName=userDAO.last_name,
+        phone=userDAO.phone,
+        emergencyContact=userDAO.emergency_contact,
+    )
+def UserDetailRes_to_UserCreateDTO(userDetail:UserDetailReservationDTO,psw:str)->UserCreateDTO:
+    return UserCreateDTO(
+        email=userDetail.email,
+        password=psw,
+        role=UserType.HIKER,
+        firstName=userDetail.firstName,
+        lastName=userDetail.lastName,
+        phone=userDetail.phone,
+        emergencyContact=userDetail.emergencyContact
+    )
+def reservationHikerCreate_to_reservationCreate(reservation:ReservationHikerCreate,user_id:int)->ReservationCreate:
+    return ReservationCreate(
+        slot_id=reservation.slot_id,
+        party_size=reservation.party_size,
+        contact_name=reservation.contact_name,
+        user_id=user_id,
+        # without one, the email of the account; a temporary hiker may have none
+        contact_email=reservation.contact_email or (reservation.user_info.email if reservation.user_info else None),
+        contact_phone=reservation.contact_phone,
+        special_requirements=reservation.special_requirements
     )
