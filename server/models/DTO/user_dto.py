@@ -32,8 +32,8 @@ class UserSearchResponse(BaseModel):
     email: EmailStr
     firstName: Name
     lastName: Name
-    phone: Optional[Phone]
-    emergencyContact: Optional[str]
+    phone: Optional[Phone] = None
+    emergencyContact: Optional[str] = None
 
 class UserCreateDTO(BaseModel):
     email: EmailStr=Field(min_length=5, max_length=100)
