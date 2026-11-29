@@ -2044,22 +2044,6 @@ header .back-link {
   line-height: 1.6;
 }
 
-.reset-expired-message p {
-  margin: 0 0 .65rem;
-}
-
-.reset-expired-message a,
-.reset-generic-message a {
-  color: #1769aa;
-  font-weight: 650;
-}
-
-@media (max-width: 850px) {
-  .staff-reservation-grid {
-    grid-template-columns: 1fr;
-  }
-}
-
 @media (max-width: 600px) {
   .staff-fields-grid,
   .staff-hiker-fields {

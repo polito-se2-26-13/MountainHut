@@ -233,11 +233,11 @@ function ExistingHikerFields({
         onChange={setSelectedHikerId}
       />
     </label>
-    {query.trim().length >= 2 && !searching && hikers.length === 0 && <div className="staff-no-hiker">
+    {query.trim().length >= 2 && !searching && hikers.length === 0 && <p className="staff-mode-note">
       <span>No matching hiker found.</span>
       <Button type="link" onClick={() => setMode('FULL_NEW')}>Create a new account</Button>
-      <Button type="link" onClick={() => setMode('TEMPORARY')}>Use temporary guest</Button>
-    </div>}
+      <Button type="link" onClick={() => setMode('TEMPORARY')}>Use a quick guest</Button>
+    </p>}
     {selectedHiker && <p className="staff-selected-hiker">
       Selected: <strong>{getHikerName(selectedHiker)}</strong>{selectedHiker.email ? ` · ${selectedHiker.email}` : ''}
     </p>}
