@@ -64,7 +64,7 @@ function createReservationPayload({ mode, selectedHikerId, selectedHiker, tempor
     hikerType = 'Temporary'
   } else {
     contactName = `${full.firstName.trim()} ${full.lastName.trim()}`
-    userInfo = { id: null, email: full.email.trim(), firstName: full.firstName.trim(), lastName: full.lastName.trim(), phone: full.phone.trim(), emergencyConctat: null }
+    userInfo = { id: null, email: full.email.trim(), firstName: full.firstName.trim(), lastName: full.lastName.trim(), phone: full.phone.trim() }
     contactEmail = full.email.trim()
     contactPhone = full.phone.trim()
     hikerType = 'New'

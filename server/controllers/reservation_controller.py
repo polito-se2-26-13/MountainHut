@@ -18,7 +18,6 @@ from fastapi import BackgroundTasks
 from server.models.DTO.user_dto import UserCreateDTO, UserDetailReservationDTO, UserResponseDTO
 import asyncio
 import secrets
-import string
 
 # One booking at a time between the check of the free seats and the save, otherwise two bookings sent
 # at the same moment both see the same free seats. Whoever takes or gives back seats (also the change of
@@ -28,7 +27,8 @@ import string
 booking_lock = asyncio.Lock()
 
 def generate_password(length: int = 12) -> str:
-    alphabet = string.ascii_letters + string.digits + string.punctuation
+    # PO #46: the employee tells it to the hiker, so no symbols and no look-alikes like O and 0, l and 1
+    alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789"
     return ''.join(secrets.choice(alphabet) for _ in range(length))
 
 def confirm_by_mail(res,background_tasks:BackgroundTasks|None,changed:bool=False):
