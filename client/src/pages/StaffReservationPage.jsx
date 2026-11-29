@@ -266,6 +266,8 @@ function StaffReservationPage() {
         body: JSON.stringify(payload),
       })
       setConfirmation({ ...result, slot: selectedSlot, partySize: Number(partySize) })
+      // the seats just taken leave the count shown for this time
+      setAvailability(await apiRequest(`/slots/${encodeURIComponent(getSlotId(selectedSlot))}/availability`, { headers: { Authorization: `Bearer ${session.token}` } }))
     } catch (error) { notify(error.message || 'Could not create this reservation.') }
     finally { setSubmitting(false) }
   }
