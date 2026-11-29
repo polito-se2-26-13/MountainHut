@@ -36,7 +36,9 @@ function validateHiker(mode, selectedHiker, temporary, full) {
   return ''
 }
 
-function validateReservation({ selectedSlot, date, availability, partySize, remaining, mode, selectedHiker, temporary, full }) {
+function validateReservation({
+  selectedSlot, date, availability, partySize, remaining, mode, selectedHiker, temporary, full,
+}) {
   if (!selectedSlot) return 'Choose a service time.'
   if (!isBeforeSlotStart(date, getSlotStart(selectedSlot))) return 'This service time has already started.'
   if (availability?.status !== 'OPEN') return 'This service time is no longer available.'
@@ -45,7 +47,9 @@ function validateReservation({ selectedSlot, date, availability, partySize, rema
   return validateHiker(mode, selectedHiker, temporary, full)
 }
 
-function createReservationPayload({ mode, selectedHikerId, selectedHiker, temporary, full, selectedSlot, partySize, requirements }) {
+function createReservationPayload({
+  mode, selectedHikerId, selectedHiker, temporary, full, selectedSlot, partySize, requirements,
+}) {
   let contactName
   let userInfo
   let contactEmail
@@ -65,14 +69,25 @@ function createReservationPayload({ mode, selectedHikerId, selectedHiker, tempor
     hikerType = 'Temporary'
   } else {
     contactName = `${full.firstName.trim()} ${full.lastName.trim()}`
-    userInfo = { id: null, email: full.email.trim(), firstName: full.firstName.trim(), lastName: full.lastName.trim(), phone: full.phone.trim() }
+    userInfo = {
+      id: null,
+      email: full.email.trim(),
+      firstName: full.firstName.trim(),
+      lastName: full.lastName.trim(),
+      phone: full.phone.trim(),
+    }
     contactEmail = full.email.trim()
     contactPhone = full.phone.trim()
     hikerType = 'New'
   }
   return {
-    slot_id: Number(getSlotId(selectedSlot)), party_size: Number(partySize), hiker_type: hikerType,
-    user_info: userInfo, contact_name: contactName, contact_email: contactEmail, contact_phone: contactPhone,
+    slot_id: Number(getSlotId(selectedSlot)),
+    party_size: Number(partySize),
+    hiker_type: hikerType,
+    user_info: userInfo,
+    contact_name: contactName,
+    contact_email: contactEmail,
+    contact_phone: contactPhone,
     special_requirements: requirementsBody(requirements),
   }
 }
@@ -91,10 +106,6 @@ function getHikerSearchPlaceholder(searching, hikerCount) {
   if (searching) return 'Searching…'
   if (hikerCount) return 'Select a hiker'
   return 'No matching hikers'
-}
-
-function getBookingReference(confirmation) {
-  return confirmation.booking_reference
 }
 
 function getPartyLabel(count) {
@@ -116,55 +127,165 @@ function StaffAvailability({ selectedSlot, loading, availability, remaining }) {
   return <output className={availabilityClass}>{getAvailabilityText(loading, availability, remaining)}</output>
 }
 
-function ReservationDetailsPanel({ date, changeDate, loadingSlots, slots, slotId, setSlotId, partySize, setPartySize, remaining, selectedSlot, loadingAvailability, availability, requirements, setRequirements, setConfirmation }) {
+function ReservationDetailsPanel({
+  date, changeDate, loadingSlots, slots, slotId, setSlotId, partySize, setPartySize, remaining, selectedSlot,
+  loadingAvailability, availability, requirements, setRequirements, setConfirmation,
+}) {
   return <section className="slot-panel" aria-labelledby="staff-reservation-details">
-    <div className="section-heading"><div><span className="section-step">01</span><h2 id="staff-reservation-details">Reservation details</h2></div><p>Only future open times can be selected.</p></div>
+    <div className="section-heading">
+      <div><span className="section-step">01</span><h2 id="staff-reservation-details">Reservation details</h2></div>
+      <p>Only future open times can be selected.</p>
+    </div>
     <div className="staff-fields-grid">
-      <label className="form-field"><span>Date</span><DatePicker className="mh-control" format="YYYY-MM-DD" value={dayjs(date)} onChange={changeDate} allowClear={false} /></label>
-      <label className="form-field"><span>Service time</span><Select className="mh-control" value={slotId || undefined} placeholder={getTimePlaceholder(loadingSlots, slots.length)} loading={loadingSlots} onChange={(value) => { setSlotId(value); setConfirmation(null) }} options={slots.map((slot) => ({ value: String(getSlotId(slot)), label: formatSlotLabel(slot) }))} /></label>
-      <label className="form-field"><span>Party size</span><InputNumber className="mh-control" min={1} max={remaining || undefined} value={partySize} onChange={(value) => setPartySize(value ?? '')} /></label>
+      <label className="form-field">
+        <span>Date</span>
+        <DatePicker className="mh-control" format="YYYY-MM-DD" value={dayjs(date)} onChange={changeDate} allowClear={false} />
+      </label>
+      <label className="form-field">
+        <span>Service time</span>
+        <Select
+          className="mh-control"
+          value={slotId || undefined}
+          placeholder={getTimePlaceholder(loadingSlots, slots.length)}
+          loading={loadingSlots}
+          onChange={(value) => { setSlotId(value); setConfirmation(null) }}
+          options={slots.map((slot) => ({ value: String(getSlotId(slot)), label: formatSlotLabel(slot) }))}
+        />
+      </label>
+      <label className="form-field">
+        <span>Party size</span>
+        <InputNumber
+          className="mh-control"
+          min={1}
+          max={remaining || undefined}
+          value={partySize}
+          onChange={(value) => setPartySize(value ?? '')}
+        />
+      </label>
       <StaffAvailability selectedSlot={selectedSlot} loading={loadingAvailability} availability={availability} remaining={remaining} />
-      <div className="form-field staff-requirements"><span>Dietary requirements</span><RequirementsEditor requirements={requirements} onChange={setRequirements} /></div>
+      <div className="form-field staff-requirements">
+        <span>Dietary requirements</span>
+        <RequirementsEditor requirements={requirements} onChange={setRequirements} />
+      </div>
     </div>
   </section>
 }
 
-function HikerIdentificationPanel({ mode, setMode, query, setQuery, searching, hikers, hikerOptions, selectedHikerId, setSelectedHikerId, selectedHiker, temporary, setTemporary, full, setFull, handleSubmit, submitting }) {
+function HikerIdentificationPanel({
+  mode, setMode, query, setQuery, searching, hikers, hikerOptions, selectedHikerId, setSelectedHikerId, selectedHiker,
+  temporary, setTemporary, full, setFull, handleSubmit, submitting,
+}) {
   return <section className="slot-panel" aria-labelledby="hiker-identification-title">
-    <div className="section-heading"><div><span className="section-step">02</span><h2 id="hiker-identification-title">Hiker identification</h2></div><p>Choose how to attach the booking.</p></div>
-    <Radio.Group className="hiker-mode-options" value={mode} onChange={(event) => { setMode(event.target.value); setSelectedHikerId('') }}>
-      <Radio.Button value="EXISTING">Existing hiker</Radio.Button><Radio.Button value="TEMPORARY">Quick guest</Radio.Button><Radio.Button value="FULL_NEW">New account</Radio.Button>
+    <div className="section-heading">
+      <div><span className="section-step">02</span><h2 id="hiker-identification-title">Hiker identification</h2></div>
+      <p>Choose how to attach the booking.</p>
+    </div>
+    <Radio.Group
+      className="hiker-mode-options"
+      value={mode}
+      onChange={(event) => { setMode(event.target.value); setSelectedHikerId('') }}
+    >
+      <Radio.Button value="EXISTING">Existing hiker</Radio.Button>
+      <Radio.Button value="TEMPORARY">Quick guest</Radio.Button>
+      <Radio.Button value="FULL_NEW">New account</Radio.Button>
     </Radio.Group>
-    {mode === 'EXISTING' && <ExistingHikerFields query={query} setQuery={setQuery} searching={searching} hikers={hikers} hikerOptions={hikerOptions} selectedHikerId={selectedHikerId} setSelectedHikerId={setSelectedHikerId} selectedHiker={selectedHiker} setMode={setMode} />}
+    {mode === 'EXISTING' && <ExistingHikerFields
+      query={query}
+      setQuery={setQuery}
+      searching={searching}
+      hikers={hikers}
+      hikerOptions={hikerOptions}
+      selectedHikerId={selectedHikerId}
+      setSelectedHikerId={setSelectedHikerId}
+      selectedHiker={selectedHiker}
+      setMode={setMode}
+    />}
     {mode === 'TEMPORARY' && <TemporaryHikerFields temporary={temporary} setTemporary={setTemporary} />}
     {mode === 'FULL_NEW' && <NewHikerFields full={full} setFull={setFull} />}
-    <Button className="submit-button staff-submit" type="primary" htmlType="button" loading={submitting} onClick={handleSubmit}>Create reservation</Button>
+    <Button className="submit-button staff-submit" type="primary" htmlType="button" loading={submitting} onClick={handleSubmit}>
+      Create reservation
+    </Button>
   </section>
 }
 
-function ExistingHikerFields({ query, setQuery, searching, hikers, hikerOptions, selectedHikerId, setSelectedHikerId, selectedHiker, setMode }) {
+function ExistingHikerFields({
+  query, setQuery, searching, hikers, hikerOptions, selectedHikerId, setSelectedHikerId, selectedHiker, setMode,
+}) {
   return <div className="staff-hiker-fields">
-    <label className="form-field"><span>Find by name, phone or email</span><Input className="mh-control" value={query} onChange={(event) => { setQuery(event.target.value); setSelectedHikerId('') }} placeholder="Type at least 2 characters" /></label>
-    <label className="form-field"><span>Search results</span><Select className="mh-control" showSearch={false} value={selectedHikerId || undefined} placeholder={getHikerSearchPlaceholder(searching, hikers.length)} loading={searching} options={hikerOptions} onChange={setSelectedHikerId} /></label>
-    {query.trim().length >= 2 && !searching && hikers.length === 0 && <div className="staff-no-hiker"><span>No matching hiker found.</span><Button type="link" onClick={() => setMode('FULL_NEW')}>Create a new account</Button><Button type="link" onClick={() => setMode('TEMPORARY')}>Use temporary guest</Button></div>}
-    {selectedHiker && <p className="staff-selected-hiker">Selected: <strong>{getHikerName(selectedHiker)}</strong>{selectedHiker.email ? ` · ${selectedHiker.email}` : ''}</p>}
+    <label className="form-field">
+      <span>Find by name, phone or email</span>
+      <Input
+        className="mh-control"
+        value={query}
+        onChange={(event) => { setQuery(event.target.value); setSelectedHikerId('') }}
+        placeholder="Type at least 2 characters"
+      />
+    </label>
+    <label className="form-field">
+      <span>Search results</span>
+      <Select
+        className="mh-control"
+        showSearch={false}
+        value={selectedHikerId || undefined}
+        placeholder={getHikerSearchPlaceholder(searching, hikers.length)}
+        loading={searching}
+        options={hikerOptions}
+        onChange={setSelectedHikerId}
+      />
+    </label>
+    {query.trim().length >= 2 && !searching && hikers.length === 0 && <div className="staff-no-hiker">
+      <span>No matching hiker found.</span>
+      <Button type="link" onClick={() => setMode('FULL_NEW')}>Create a new account</Button>
+      <Button type="link" onClick={() => setMode('TEMPORARY')}>Use temporary guest</Button>
+    </div>}
+    {selectedHiker && <p className="staff-selected-hiker">
+      Selected: <strong>{getHikerName(selectedHiker)}</strong>{selectedHiker.email ? ` · ${selectedHiker.email}` : ''}
+    </p>}
   </div>
 }
 
 function TemporaryHikerFields({ temporary, setTemporary }) {
   return <div className="staff-hiker-fields">
-    <label className="form-field"><span>Name <b className="required-mark">*</b></span><Input className="mh-control" value={temporary.name} onChange={(event) => setTemporary({ ...temporary, name: event.target.value })} placeholder="Hiker’s name" /></label>
-    <label className="form-field"><span>Phone <em className="optional-mark">(optional)</em></span><Input className="mh-control" value={temporary.phone} onChange={(event) => setTemporary({ ...temporary, phone: event.target.value })} placeholder="+39 …" /></label>
+    <label className="form-field">
+      <span>Name <b className="required-mark">*</b></span>
+      <Input
+        className="mh-control"
+        value={temporary.name}
+        onChange={(event) => setTemporary({ ...temporary, name: event.target.value })}
+        placeholder="Hiker’s name"
+      />
+    </label>
+    <label className="form-field">
+      <span>Phone <em className="optional-mark">(optional)</em></span>
+      <Input
+        className="mh-control"
+        value={temporary.phone}
+        onChange={(event) => setTemporary({ ...temporary, phone: event.target.value })}
+        placeholder="+39 …"
+      />
+    </label>
     <p className="staff-mode-note">Creates a reservation-only guest record without web access.</p>
   </div>
 }
 
 function NewHikerFields({ full, setFull }) {
   return <div className="staff-hiker-fields">
-    <label className="form-field"><span>First name <b className="required-mark">*</b></span><Input className="mh-control" value={full.firstName} onChange={(event) => setFull({ ...full, firstName: event.target.value })} /></label>
-    <label className="form-field"><span>Last name <b className="required-mark">*</b></span><Input className="mh-control" value={full.lastName} onChange={(event) => setFull({ ...full, lastName: event.target.value })} /></label>
-    <label className="form-field"><span>Email <b className="required-mark">*</b></span><Input className="mh-control" type="email" value={full.email} onChange={(event) => setFull({ ...full, email: event.target.value })} /></label>
-    <label className="form-field"><span>Phone <b className="required-mark">*</b></span><Input className="mh-control" value={full.phone} onChange={(event) => setFull({ ...full, phone: event.target.value })} /></label>
+    <label className="form-field">
+      <span>First name <b className="required-mark">*</b></span>
+      <Input className="mh-control" value={full.firstName} onChange={(event) => setFull({ ...full, firstName: event.target.value })} />
+    </label>
+    <label className="form-field">
+      <span>Last name <b className="required-mark">*</b></span>
+      <Input className="mh-control" value={full.lastName} onChange={(event) => setFull({ ...full, lastName: event.target.value })} />
+    </label>
+    <label className="form-field">
+      <span>Email <b className="required-mark">*</b></span>
+      <Input className="mh-control" type="email" value={full.email} onChange={(event) => setFull({ ...full, email: event.target.value })} />
+    </label>
+    <label className="form-field">
+      <span>Phone <b className="required-mark">*</b></span>
+      <Input className="mh-control" value={full.phone} onChange={(event) => setFull({ ...full, phone: event.target.value })} />
+    </label>
     <p className="staff-mode-note">The server will create an account and return a temporary password.</p>
   </div>
 }
@@ -255,11 +376,15 @@ function StaffReservationPage() {
   }
 
   async function handleSubmit() {
-    const validationError = validateReservation({ selectedSlot, date, availability, partySize, remaining, mode, selectedHiker, temporary, full })
+    const validationError = validateReservation({
+      selectedSlot, date, availability, partySize, remaining, mode, selectedHiker, temporary, full,
+    })
     if (validationError) { notify(validationError); return }
     setSubmitting(true)
     setConfirmation(null)
-    const payload = createReservationPayload({ mode, selectedHikerId, selectedHiker, temporary, full, selectedSlot, partySize, requirements })
+    const payload = createReservationPayload({
+      mode, selectedHikerId, selectedHiker, temporary, full, selectedSlot, partySize, requirements,
+    })
     try {
       const result = await apiRequest('/reservations/for-hiker', {
         method: 'POST',
@@ -268,7 +393,10 @@ function StaffReservationPage() {
       })
       setConfirmation({ ...result, slot: selectedSlot, partySize: Number(partySize) })
       // the seats just taken leave the count shown for this time
-      setAvailability(await apiRequest(`/slots/${encodeURIComponent(getSlotId(selectedSlot))}/availability`, { headers: { Authorization: `Bearer ${session.token}` } }))
+      setAvailability(await apiRequest(
+        `/slots/${encodeURIComponent(getSlotId(selectedSlot))}/availability`,
+        { headers: { Authorization: `Bearer ${session.token}` } },
+      ))
     } catch (error) { notify(error.message || 'Could not create this reservation.') }
     finally { setSubmitting(false) }
   }
@@ -289,19 +417,69 @@ function StaffReservationPage() {
           <h1>Reserve for a hiker</h1>
           <p className="form-intro">Book a table for a walk-in guest or someone calling ahead.</p>
         </div>
-        <div className="capacity-card"><span>Seats remaining</span><strong>{availability?.remaining_seats ?? '—'}</strong><small>{selectedSlot ? formatSlotLabel(selectedSlot) : 'Choose a service time'}</small></div>
+        <div className="capacity-card">
+          <span>Seats remaining</span>
+          <strong>{availability?.remaining_seats ?? '—'}</strong>
+          <small>{selectedSlot ? formatSlotLabel(selectedSlot) : 'Choose a service time'}</small>
+        </div>
       </header>
 
       <div className="staff-reservation-grid">
-        <ReservationDetailsPanel date={date} changeDate={changeDate} loadingSlots={loadingSlots} slots={slots} slotId={slotId} setSlotId={setSlotId} partySize={partySize} setPartySize={setPartySize} remaining={remaining} selectedSlot={selectedSlot} loadingAvailability={loadingAvailability} availability={availability} requirements={requirements} setRequirements={setRequirements} setConfirmation={setConfirmation} />
-        <HikerIdentificationPanel mode={mode} setMode={setMode} query={query} setQuery={setQuery} searching={searching} hikers={hikers} hikerOptions={hikerOptions} selectedHikerId={selectedHikerId} setSelectedHikerId={setSelectedHikerId} selectedHiker={selectedHiker} temporary={temporary} setTemporary={setTemporary} full={full} setFull={setFull} handleSubmit={handleSubmit} submitting={submitting} />
+        <ReservationDetailsPanel
+          date={date}
+          changeDate={changeDate}
+          loadingSlots={loadingSlots}
+          slots={slots}
+          slotId={slotId}
+          setSlotId={setSlotId}
+          partySize={partySize}
+          setPartySize={setPartySize}
+          remaining={remaining}
+          selectedSlot={selectedSlot}
+          loadingAvailability={loadingAvailability}
+          availability={availability}
+          requirements={requirements}
+          setRequirements={setRequirements}
+          setConfirmation={setConfirmation}
+        />
+        <HikerIdentificationPanel
+          mode={mode}
+          setMode={setMode}
+          query={query}
+          setQuery={setQuery}
+          searching={searching}
+          hikers={hikers}
+          hikerOptions={hikerOptions}
+          selectedHikerId={selectedHikerId}
+          setSelectedHikerId={setSelectedHikerId}
+          selectedHiker={selectedHiker}
+          temporary={temporary}
+          setTemporary={setTemporary}
+          full={full}
+          setFull={setFull}
+          handleSubmit={handleSubmit}
+          submitting={submitting}
+        />
       </div>
-      <Modal open={Boolean(confirmation)} title="Reservation created" onCancel={() => setConfirmation(null)} footer={<Button type="primary" onClick={() => setConfirmation(null)}>Done</Button>}>
+      <Modal
+        open={Boolean(confirmation)}
+        title="Reservation created"
+        onCancel={() => setConfirmation(null)}
+        footer={<Button type="primary" onClick={() => setConfirmation(null)}>Done</Button>}
+      >
         {confirmation && <div className="staff-confirmation">
-          <p>Reference <strong>{getBookingReference(confirmation)}</strong></p>
-          <p>{date} · {getSlotStart(confirmation.slot)}–{getSlotEnd(confirmation.slot)} · {confirmation.partySize} {getPartyLabel(confirmation.partySize)}</p>
-          {confirmation.assigned_tables?.length > 0 && <p>Tables: <strong>{confirmation.assigned_tables.map((table) => table.table_number).join(', ')}</strong></p>}
-          {confirmation.generated_password && <div className="temporary-password"><span>Please share this temporary password with the hiker. They must change it on first login.</span><strong>{confirmation.generated_password}</strong><Button onClick={copyGeneratedPassword}>Copy password</Button></div>}
+          <p>Reference <strong>{confirmation.booking_reference}</strong></p>
+          <p>
+            {date} · {getSlotStart(confirmation.slot)}–{getSlotEnd(confirmation.slot)} · {confirmation.partySize} {getPartyLabel(confirmation.partySize)}
+          </p>
+          {confirmation.assigned_tables?.length > 0 && <p>
+            Tables: <strong>{confirmation.assigned_tables.map((table) => table.table_number).join(', ')}</strong>
+          </p>}
+          {confirmation.generated_password && <div className="temporary-password">
+            <span>Please share this temporary password with the hiker. They must change it on first login.</span>
+            <strong>{confirmation.generated_password}</strong>
+            <Button onClick={copyGeneratedPassword}>Copy password</Button>
+          </div>}
         </div>}
       </Modal>
     </main>

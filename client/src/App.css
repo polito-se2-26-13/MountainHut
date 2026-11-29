@@ -1891,36 +1891,191 @@ header .back-link {
   min-width: 0;
 }
 
-.staff-reservation-page { max-width: 78rem; }
-.staff-reservation-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.25rem; }
-.staff-fields-grid, .staff-hiker-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
-.staff-fields-grid > .form-field, .staff-hiker-fields > .form-field { display: grid; align-content: start; gap: .45rem; }
-.staff-fields-grid > .form-field > span, .staff-hiker-fields > .form-field > span { color: #334155; font-size: .86rem; font-weight: 650; }
-.staff-fields-grid .staff-requirements, .staff-hiker-fields > p { grid-column: 1 / -1; }
-.staff-requirements { margin-top: .25rem; }
-.staff-availability { align-self: end; padding: .8rem 1rem; border: 1px solid #e2e8f0; border-radius: .55rem; background: #f8fafc; color: #64748b; font-size: .88rem; }
-.staff-availability.is-open { border-color: #bbf7d0; background: #f0fdf4; color: #166534; }
-.hiker-mode-options { display: flex; width: 100%; margin-bottom: 1.25rem; }
-.hiker-mode-options .ant-radio-button-wrapper { flex: 1; height: auto; padding: .65rem .4rem; text-align: center; white-space: normal; }
-.staff-hiker-fields { margin-bottom: 1rem; }
-.staff-selected-hiker, .staff-mode-note { margin: 0; color: #64748b; font-size: .84rem; line-height: 1.5; }
-.staff-submit { width: 100%; margin-top: .5rem; }
-.staff-confirmation p { margin: .5rem 0; color: #536174; }
-.temporary-password { display: grid; gap: .45rem; margin-top: 1.2rem; padding: 1rem; border: 1px solid #fbbf24; border-radius: .65rem; background: #fffbeb; color: #78350f; }
-.temporary-password span { font-size: .8rem; }
-.temporary-password strong { font-size: 1.3rem; letter-spacing: .04em; }
-.password-flow-page { display: grid; min-height: calc(100vh - 2rem); place-items: center; }
-.password-flow-page .register-card { width: min(100%, 34rem); }
-.password-flow-form { display: grid; gap: 1rem; margin-top: 1.4rem; }
-.password-flow-form .form-field { display: grid; gap: .45rem; }
-.password-flow-form .form-field > span { color: #334155; font-size: .88rem; font-weight: 650; }
-.password-guidance { margin: 0; color: #64748b; font-size: .82rem; line-height: 1.55; }
-.password-signout { width: 100%; margin-top: .5rem; }
-.reset-generic-message, .reset-expired-message { display: block; box-sizing: border-box; width: 100%; margin: 1.25rem 0; padding: 1rem; border: 1px solid #d8e5ed; border-radius: .7rem; background: #f8fafc; color: #334155; line-height: 1.6; }
-.reset-expired-message p { margin: 0 0 .65rem; }
-.reset-expired-message a, .reset-generic-message a { color: #1769aa; font-weight: 650; }
-@media (max-width: 850px) { .staff-reservation-grid { grid-template-columns: 1fr; } }
-@media (max-width: 600px) { .staff-fields-grid, .staff-hiker-fields { grid-template-columns: 1fr; } .staff-fields-grid .staff-requirements, .staff-hiker-fields > p { grid-column: auto; } .hiker-mode-options { flex-direction: column; } .hiker-mode-options .ant-radio-button-wrapper { border-radius: 0; } }
+.staff-reservation-page {
+  max-width: 78rem;
+}
+
+.staff-reservation-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.25rem;
+}
+
+.staff-fields-grid,
+.staff-hiker-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.staff-fields-grid > .form-field,
+.staff-hiker-fields > .form-field {
+  display: grid;
+  align-content: start;
+  gap: .45rem;
+}
+
+.staff-fields-grid > .form-field > span,
+.staff-hiker-fields > .form-field > span {
+  color: #334155;
+  font-size: .86rem;
+  font-weight: 650;
+}
+
+.staff-fields-grid .staff-requirements,
+.staff-hiker-fields > p {
+  grid-column: 1 / -1;
+}
+
+.staff-requirements {
+  margin-top: .25rem;
+}
+
+.staff-availability {
+  align-self: end;
+  padding: .8rem 1rem;
+  border: 1px solid #e2e8f0;
+  border-radius: .55rem;
+  background: #f8fafc;
+  color: #64748b;
+  font-size: .88rem;
+}
+
+.staff-availability.is-open {
+  border-color: #bbf7d0;
+  background: #f0fdf4;
+  color: #166534;
+}
+
+.hiker-mode-options {
+  display: flex;
+  width: 100%;
+  margin-bottom: 1.25rem;
+}
+
+.hiker-mode-options .ant-radio-button-wrapper {
+  flex: 1;
+  height: auto;
+  padding: .65rem .4rem;
+  text-align: center;
+  white-space: normal;
+}
+
+.staff-hiker-fields {
+  margin-bottom: 1rem;
+}
+
+.staff-selected-hiker,
+.staff-mode-note {
+  margin: 0;
+  color: #64748b;
+  font-size: .84rem;
+  line-height: 1.5;
+}
+
+.staff-submit {
+  width: 100%;
+  margin-top: .5rem;
+}
+
+.staff-confirmation p {
+  margin: .5rem 0;
+  color: #536174;
+}
+
+.temporary-password {
+  display: grid;
+  gap: .45rem;
+  margin-top: 1.2rem;
+  padding: 1rem;
+  border: 1px solid #fbbf24;
+  border-radius: .65rem;
+  background: #fffbeb;
+  color: #78350f;
+}
+
+.temporary-password span {
+  font-size: .8rem;
+}
+
+.temporary-password strong {
+  font-size: 1.3rem;
+  letter-spacing: .04em;
+}
+
+.password-flow-page {
+  display: grid;
+  min-height: calc(100vh - 2rem);
+  place-items: center;
+}
+
+.password-flow-page .register-card {
+  width: min(100%, 34rem);
+}
+
+.password-flow-form {
+  display: grid;
+  gap: 1rem;
+  margin-top: 1.4rem;
+}
+
+.password-flow-form .form-field {
+  display: grid;
+  gap: .45rem;
+}
+
+.password-flow-form .form-field > span {
+  color: #334155;
+  font-size: .88rem;
+  font-weight: 650;
+}
+
+.reset-generic-message,
+.reset-expired-message {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  margin: 1.25rem 0;
+  padding: 1rem;
+  border: 1px solid #d8e5ed;
+  border-radius: .7rem;
+  background: #f8fafc;
+  color: #334155;
+  line-height: 1.6;
+}
+
+.reset-expired-message p {
+  margin: 0 0 .65rem;
+}
+
+.reset-expired-message a,
+.reset-generic-message a {
+  color: #1769aa;
+  font-weight: 650;
+}
+
+@media (max-width: 850px) {
+  .staff-reservation-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 600px) {
+  .staff-fields-grid,
+  .staff-hiker-fields {
+    grid-template-columns: 1fr;
+  }
+  .staff-fields-grid .staff-requirements,
+  .staff-hiker-fields > p {
+    grid-column: auto;
+  }
+  .hiker-mode-options {
+    flex-direction: column;
+  }
+  .hiker-mode-options .ant-radio-button-wrapper {
+    border-radius: 0;
+  }
+}
 
 .route-loading {
   display: grid;
