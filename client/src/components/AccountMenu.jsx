@@ -10,22 +10,29 @@ function initialsForUser(user) {
   return user?.email?.[0]?.toUpperCase() || 'U'
 }
 
+function getAccountLinks(pathname, role) {
+  if (pathname.startsWith('/home/')) return []
+  if (role === 'Hiker') return [
+    { label: 'Book a table', to: '/customer/book-table' },
+    { label: 'Booking history', to: '/customer/reservations' },
+  ]
+  return [
+    { label: 'Reserve for a hiker', to: '/employee/reservations/new' },
+    { label: 'Times & tables', to: '/employee/slots' },
+  ]
+}
+
 function AccountMenu() {
   const { session, signOut } = useAuth()
   const location = useLocation()
   const navigate = useNavigate()
   const menuRef = useRef(null)
 
-  if (!session?.isAuthenticated || ['/login', '/register'].includes(location.pathname)) return null
+  if (!session?.isAuthenticated || ['/login', '/register', '/forgot-password', '/set-password'].includes(location.pathname)) return null
 
   const role = session.userProfile.role
   // the logo already leads to the home of the role, whose cards are the same links, and the booking page shows the free seats
-  const links = location.pathname.startsWith('/home/') ? [] : role === 'Hiker'
-    ? [
-        { label: 'Book a table', to: '/customer/book-table' },
-        { label: 'Booking history', to: '/customer/reservations' },
-      ]
-    : [{ label: 'Times & tables', to: '/employee/slots' }]
+  const links = getAccountLinks(location.pathname, role)
 
   function handleSignOut() {
     if (menuRef.current) menuRef.current.open = false
