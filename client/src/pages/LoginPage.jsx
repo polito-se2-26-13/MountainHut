@@ -4,8 +4,8 @@ import { Link, useLocation, useNavigate } from 'react-router'
 import { useAuth } from '../auth/AuthContext.jsx'
 import { useToast } from '../components/ToastProvider.jsx'
 import { apiRequest } from '../api/api.js'
+import { emailPattern } from '../utils/validation.js'
 
-const emailPattern = /^[^\s@]+@[^\s@.]+(?:\.[^\s@.]+)+$/
 
 function routeForRole(role) {
   return {

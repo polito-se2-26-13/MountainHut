@@ -3,6 +3,7 @@ import { Button, Form, Input } from 'antd'
 import { Link, useNavigate } from 'react-router'
 import { apiRequest } from '../api/api.js'
 import { useToast } from '../components/ToastProvider.jsx'
+import { emailPattern } from '../utils/validation.js'
 
 const initialValues = {
   email: '',
@@ -18,7 +19,6 @@ const initialValues = {
 // optional for the PO (issue #22 of the course repository), every other field is required
 const optionalFields = ['notes', 'emergencyContact']
 
-const emailPattern = /^[^\s@]+@[^\s@.]+(?:\.[^\s@.]+)+$/
 const phonePattern = /^\+?[0-9][0-9\s().-]{6,19}$/
 
 function validateField(name, values) {

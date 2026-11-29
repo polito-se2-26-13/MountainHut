@@ -7,6 +7,7 @@ import { useAuth } from '../auth/AuthContext.jsx'
 import { useToast } from '../components/ToastProvider.jsx'
 import RequirementsEditor, { newRequirement, requirementsBody } from '../components/RequirementsEditor.jsx'
 import { formatSlotLabel, getSlotEnd, getSlotId, getSlotStart, localDateString, normalizeSlots } from '../utils/slots.js'
+import { emailPattern } from '../utils/validation.js'
 
 const staffRoles = new Set(['Employee', 'Warden'])
 
@@ -30,7 +31,7 @@ function validateHiker(mode, selectedHiker, temporary, full) {
   if (mode === 'TEMPORARY' && !temporary.name.trim()) return 'Enter the hiker’s name.'
   if (mode !== 'FULL_NEW') return ''
   if (!full.firstName.trim() || !full.lastName.trim()) return 'Enter the hiker’s first and last name.'
-  if (!/^[^\s@]+@[^\s@.]+(?:\.[^\s@.]+)+$/.test(full.email.trim())) return 'Enter a valid email address.'
+  if (!emailPattern.test(full.email.trim())) return 'Enter a valid email address.'
   if (!full.phone.trim()) return 'Enter the hiker’s phone number.'
   return ''
 }

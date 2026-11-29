@@ -7,6 +7,7 @@ import { useAuth } from '../auth/AuthContext.jsx'
 import { useToast } from '../components/ToastProvider.jsx'
 import RequirementsEditor, { newRequirement, requirementsBody } from '../components/RequirementsEditor.jsx'
 import { formatSlotLabel, getSlotEnd, getSlotId, getSlotStart, isAtLeast, localDateString, normalizeSlots } from '../utils/slots.js'
+import { emailPattern } from '../utils/validation.js'
 
 const TWO_HOURS_MS = 2 * 60 * 60 * 1000
 
@@ -29,7 +30,7 @@ function getServiceTimePlaceholder(isLoadingSlots, slotCount) {
 function getContactEmailError(email) {
   const normalizedEmail = email.trim()
   if (!normalizedEmail) return 'Contact email is required.'
-  return /^[^\s@]+@[^\s@.]+(?:\.[^\s@.]+)+$/.test(normalizedEmail) ? '' : 'Enter a valid email address.'
+  return emailPattern.test(normalizedEmail) ? '' : 'Enter a valid email address.'
 }
 
 function getPartySizeError(partySize, availability, remainingSeats) {

@@ -2,8 +2,8 @@ import { useState } from 'react'
 import { Button, Form, Input } from 'antd'
 import { Link } from 'react-router'
 import { apiRequest } from '../api/api.js'
+import { emailPattern } from '../utils/validation.js'
 
-const emailPattern = /^[^\s@]+@[^\s@.]+(?:\.[^\s@.]+)+$/
 
 function ForgotPasswordPage() {
   const [email, setEmail] = useState('')
