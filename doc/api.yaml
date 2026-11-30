@@ -773,7 +773,7 @@ paths:
           description: Unique booking reference
           schema:
             type: string
-          example: MH-2026-0001
+          example: MH-20261129-DA0862
 
       responses:
         '200':
@@ -869,7 +869,7 @@ paths:
           description: Unique booking reference of the reservation to delete
           schema:
             type: string
-          example: MH-2026-0001
+          example: MH-20261129-DA0862
 
       responses:
         '204':
@@ -1017,7 +1017,7 @@ paths:
           description: Booking reference of the reservation to update
           schema:
             type: string
-          example: MH-2026-0001
+          example: MH-20261129-DA0862
       requestBody:
         required: true
         content:
@@ -1716,7 +1716,7 @@ components:
           example: 1
         booking_reference:
           type: string
-          example: MH-2026-0001
+          example: MH-20261129-DA0862
         user_id:
           type: integer
           example: 10
