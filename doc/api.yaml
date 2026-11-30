@@ -464,9 +464,13 @@ paths:
     post:
       tags:
         - Slots
-      summary: Create copy of a preview time slots
+      summary: Copy a weekly schedule onto another week
       description: |
-        Create copy of a preview time slots.
+        Copies the slots of a week onto another week (story MH-09).
+        The client sends the slots of the source week already moved to the dates of the target week.
+        If the target week has no reservations, all its slots are deleted and replaced by the new ones.
+        If it has at least one reservation, nothing is changed and 409 is returned.
+        Menus are not copied.
         Only authenticated EMPLOYEE and WARDEN users can perform this operation.
         Each slot must have a start time earlier than its end time.
         Slot dates and times must not be in the past.
@@ -530,13 +534,13 @@ paths:
                 $ref: '#/components/schemas/AppErrorResponse'
               examples:
                 SlotConflict:
-                  summary: conflict on time
+                  summary: two slots in the request overlap
                   value:
                     name: ConflictError
-                    message: Slot conflicts with an existing slot
+                    message: the slot overlaps another slot of the same day
                     status: 409
                 ReservationConflict:
-                  summary: conflict with reservation
+                  summary: the target week has reservations
                   value:
                     name: ConflictError
                     message: The copy cannot be made; there are reservations.
@@ -1390,10 +1394,10 @@ components:
         id:
           type: integer
           example: 1
-          
+
     CopyWeek:
       type: object
-      required: 
+      required:
         - slotAdded
       properties:
         slotAdded:
