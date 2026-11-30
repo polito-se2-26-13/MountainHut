@@ -275,13 +275,13 @@ paths:
     post:
       tags:
         - Slots
-      summary: Create multiple time slots
+      summary: Create a new time slot
       description: |
-        Creates multiple time slots.
+        Creates a new time slot.
         Only authenticated EMPLOYEE and WARDEN users can perform this operation.
-        Each slot must have a start time earlier than its end time.
-        Slot dates and times must not be in the past.
-      operationId: createSlots
+        The start time must be earlier than the end time.
+        The slot date and time must not be in the past.
+      operationId: createSlot
 
       security:
         - BearerAuth: []
@@ -291,25 +291,23 @@ paths:
         content:
           application/json:
             schema:
-              items:
-                $ref: '#/components/schemas/SlotCreation'
+              $ref: '#/components/schemas/SlotCreation'
             example:
               date: "2026-12-20"
               startTime: "12:00"
               endTime: "14:00"
               mealType: Lunch
               tables:
-                  - tableNumber: "T01"
-                    seats: 4
+                - tableNumber: "T01"
+                  seats: 4
 
       responses:
         '201':
-          description: Time slots successfully created
+          description: Time slot successfully created
           content:
             application/json:
               schema:
-                items:
-                  $ref: '#/components/schemas/SlotResponse'
+                $ref: '#/components/schemas/SlotResponse'
 
         '401':
           description: Unauthorized
