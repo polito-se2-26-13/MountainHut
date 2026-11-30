@@ -291,15 +291,14 @@ paths:
         content:
           application/json:
             schema:
-              type: array
               items:
                 $ref: '#/components/schemas/SlotCreation'
             example:
-              - date: "2026-12-20"
-                startTime: "12:00"
-                endTime: "14:00"
-                mealType: Lunch
-                tables:
+              date: "2026-12-20"
+              startTime: "12:00"
+              endTime: "14:00"
+              mealType: Lunch
+              tables:
                   - tableNumber: "T01"
                     seats: 4
 
@@ -309,7 +308,6 @@ paths:
           content:
             application/json:
               schema:
-                type: array
                 items:
                   $ref: '#/components/schemas/SlotResponse'
 
@@ -463,6 +461,120 @@ paths:
                 name: InternalServerError
                 message: Internal Server Error
                 status: 500
+
+  /slots/copy-week:
+    post:
+      tags:
+        - Slots
+      summary: Create copy of a preview time slots
+      description: |
+        Create copy of a preview time slots.
+        Only authenticated EMPLOYEE and WARDEN users can perform this operation.
+        Each slot must have a start time earlier than its end time.
+        Slot dates and times must not be in the past.
+      operationId: copySlots
+
+      security:
+        - BearerAuth: []
+
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                $ref: '#/components/schemas/SlotCreation'
+            example:
+              - date: "2026-12-20"
+                startTime: "12:00"
+                endTime: "14:00"
+                mealType: Lunch
+                tables:
+                    - tableNumber: "T01"
+                      seats: 4
+
+      responses:
+        '201':
+          description: Time slots successfully created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CopyWeek'
+
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AppErrorResponse'
+              example:
+                name: UnauthorizedError
+                message: Authentication required
+                status: 401
+
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AppErrorResponse'
+              example:
+                name: ForbiddenError
+                message: Insufficient permissions
+                status: 403
+
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AppErrorResponse'
+              examples:
+                SlotConflict:
+                  summary: conflict on time
+                  value:
+                    name: ConflictError
+                    message: Slot conflicts with an existing slot
+                    status: 409
+                ReservationConflict:
+                  summary: conflict with reservation
+                  value:
+                    name: ConflictError
+                    message: The copy cannot be made; there are reservations.
+                    status: 409
+
+        '422':
+          description: Unprocessable Content
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AppErrorResponse'
+              examples:
+                invalidTime:
+                  summary: Invalid time interval
+                  value:
+                    name: UnprocessableContent
+                    message: Start time must be less than end time
+                    status: 422
+                pastSlot:
+                  summary: Slot in the past
+                  value:
+                    name: UnprocessableContent
+                    message: The slot is in the past
+                    status: 422
+
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AppErrorResponse'
+              example:
+                name: InternalServerError
+                message: Internal Server Error
+                status: 500
+
   /slots/{slot_id}/availability:
     get:
       tags:
@@ -1280,6 +1392,15 @@ components:
         id:
           type: integer
           example: 1
+          
+    CopyWeek:
+      type: object
+      required: 
+        - slotAdded
+      properties:
+        slotAdded:
+          type: integer
+          example: 3
 
     AppErrorResponse:
       type: object
