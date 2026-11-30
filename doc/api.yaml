@@ -1469,6 +1469,12 @@ components:
           description: Authentication token
         user:
           $ref: '#/components/schemas/UserDetailDTO'
+        mustChangePassword:
+          type: boolean
+          default: false
+          description: |
+            True at the first login of an account created by an employee (story MH-07).
+            The token then works only for /auth/recovery-password/setPassword, so the user must set a new password first.
     UserDetailDTO:
       type: object
       required:
