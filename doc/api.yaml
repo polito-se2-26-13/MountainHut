@@ -1125,12 +1125,13 @@ paths:
         Only authenticated EMPLOYEE and WARDEN users can perform this operation.
 
         The hiker can be:
-        - New: a new account is created and a generated password is returned.
+        - New: a new account is created, its generated password is sent to the hiker by email and also returned.
         - Present: an existing hiker account is selected using its user ID.
         - Temporary: a reservation is created without associating a user account.
 
-        The selected time slot must exist, must not have already started
+        The selected time slot must exist, must be open, must not have already started
         and must have enough available seats for the requested party.
+        A hiker cannot have two confirmed reservations in the same time slot.
       operationId: createReservationForHiker
 
       security:
@@ -1179,10 +1180,19 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/AppErrorResponse'
-              example:
-                name: NotFoundError
-                message: Hiker not found
-                status: 404
+              examples:
+                HikerNotFound:
+                  summary: Hiker not found
+                  value:
+                    name: NotFoundError
+                    message: hiker not found
+                    status: 404
+                SlotNotFound:
+                  summary: Time slot not found
+                  value:
+                    name: NotFoundError
+                    message: time slot not found
+                    status: 404
 
         '409':
           description: Conflict
@@ -1196,6 +1206,18 @@ paths:
                   value:
                     name: ConflictError
                     message: A user with this email already exists
+                    status: 409
+                SlotNotOpen:
+                  summary: Time slot not open
+                  value:
+                    name: ConflictError
+                    message: time slot is not open
+                    status: 409
+                AlreadyBooked:
+                  summary: Hiker already booked in this time slot
+                  value:
+                    name: ConflictError
+                    message: Hiker already has a confirmed booking for this time slot.
                     status: 409
                 SlotAlreadyStarted:
                   summary: Time slot already started
@@ -1928,7 +1950,7 @@ components:
               type: string
               nullable: true
               description: Generated password for a newly created hiker account
-              example: "aB12xY89"
+              example: "k7PqR2mXwT9d"
     UserSearchResponse:
       type: object
       properties:
