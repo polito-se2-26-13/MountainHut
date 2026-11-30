@@ -851,11 +851,12 @@ paths:
     delete:
       tags:
         - Reservations
-      summary: Delete a reservation
+      summary: Cancel a reservation
       description: |
-        Deletes an existing reservation using its booking reference.
-        The user must be authenticated and authorized to perform this operation.
-        Returns 403 if the user is not authorized or the reservation cannot be found.
+        Cancels a reservation using its booking reference (story MH-08).
+        Only authenticated HIKER users can perform this operation, and only on their own reservations.
+        There is no time limit, a reservation can be cancelled at any time.
+        The seats become available again and the hiker receives an email about the cancellation.
       operationId: deleteReservation
 
       security:
@@ -893,19 +894,19 @@ paths:
                 $ref: '#/components/schemas/AppErrorResponse'
               example:
                 name: ForbiddenError
-                message: Reservation not found or insufficient permissions
+                message: you cannot cancel another hiker's reservation
                 status: 403
 
-        '422':
-          description: Unprocessable Entity
+        '404':
+          description: Not Found
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/AppErrorResponse'
               example:
-                name: ValidationError
-                message: Invalid booking reference
-                status: 422
+                name: NotFoundError
+                message: booking reference not found
+                status: 404
 
         '500':
           description: Internal Server Error
