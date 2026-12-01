@@ -44,7 +44,8 @@ function AccountMenu() {
     <header className="site-nav">
       <nav className="site-nav-inner" aria-label="Main navigation">
         <Link className="site-nav-brand" to={`/home/${role.toLowerCase()}`} aria-label="MountainHut dashboard">
-          <img src="/logo.png" alt="" />
+          <img src="/logo.svg" alt="" />
+          <span>MountainHut</span>
         </Link>
         <div className="site-nav-links">
           {links.map((link) => (
