@@ -127,3 +127,5 @@ class ReservationMailDTO(BaseModel):
     special_reqs: List[SpecialRequirementDTO] = []
     # true for the mail of a change (MH-06), so the hiker sees that the booking was changed
     changed: bool = False
+    # true for the mail of a cancellation (MH-08), so the hiker sees that the booking was cancelled
+    cancelled: bool = False

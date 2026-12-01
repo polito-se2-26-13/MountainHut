@@ -31,8 +31,8 @@ def generate_password(length: int = 12) -> str:
     alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789"
     return ''.join(secrets.choice(alphabet) for _ in range(length))
 
-def confirm_by_mail(res,background_tasks:BackgroundTasks|None,changed:bool=False):
-    """Mail of a new or a changed booking, with its details as they are now (MH-03, PO issue #41)"""
+def confirm_by_mail(res,background_tasks:BackgroundTasks|None,changed:bool=False,cancelled:bool=False):
+    """Mail of a new, changed or cancelled booking, with its details as they are now (MH-03, MH-06, MH-08, PO issue #41)"""
     # a temporary hiker booked without an email (PO #5) gets no mail
     if res.contact_email is None:
         return
@@ -49,7 +49,8 @@ def confirm_by_mail(res,background_tasks:BackgroundTasks|None,changed:bool=False
             res.requirements,
             name,
             res.contact_name,
-            changed
+            changed,
+            cancelled
         )
     information_email(send_booking_confirmation_email,mail,background_tasks)
 
@@ -162,6 +163,17 @@ class ReservationController():
         res,tables= await self.repo.get_reservation_by_reference(reference)
         confirm_by_mail(res,background_tasks,changed=True)
         return reservationDTO_to_response(res,tables)
+
+    async def delete_reservation(self,reference:str,user_id:int,background_tasks:BackgroundTasks|None=None)->None:
+        """Cancel a reservation, release its seats, and notify the hiker by email (MH-08)."""
+        async with booking_lock:
+            res,_= await self.repo.get_reservation_by_reference(reference)
+            if not res:
+                raise NotFoundError("booking reference not found")
+            if res.user_id != user_id:
+                raise ForbiddenError("you cannot cancel another hiker's reservation")
+            await self.repo.transaction_delete_reservation(res.id)
+        confirm_by_mail(res,background_tasks,cancelled=True)
 
     async def create_reservation_for_hiker(self,reservation:ReservationHikerCreate,background_tasks:BackgroundTasks|None=None):
         """A booking made by the staff for a new, existing or temporary hiker (MH-07)"""

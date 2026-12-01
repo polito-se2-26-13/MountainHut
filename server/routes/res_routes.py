@@ -46,3 +46,8 @@ async def get_reservation_by_user_id(user=Depends(authenticate_user([UserType.HI
             status_code=status.HTTP_200_OK)
 async def update_reservation(reference:str,changes:ReservationUpdate,background_tasks:BackgroundTasks,user=Depends(authenticate_user([UserType.HIKER]))):
      return await controller.update_reservation(reference,user.id,changes,background_tasks)
+
+@router.delete("/reference/{reference}",
+               status_code=status.HTTP_204_NO_CONTENT)
+async def delete_reservation(reference:str,background_tasks:BackgroundTasks,user=Depends(authenticate_user([UserType.HIKER]))):
+     await controller.delete_reservation(reference,user.id,background_tasks)

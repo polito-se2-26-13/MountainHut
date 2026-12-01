@@ -58,13 +58,22 @@ def format_booking_email_text(reservation: ReservationMailDTO) -> str:
     special_reqs = "".join(
         f"\n  - {'ALLERGY: ' if r.has_allergy else ''}{r.description}" for r in reservation.special_reqs
     ) or "    None specified"
+    if reservation.cancelled:
+        text_title = "RESERVATION CANCELLED"
+        text_intro = "Your reservation has been cancelled. Here are the details of the cancelled booking."
+    elif reservation.changed:
+        text_title = "RESERVATION UPDATED"
+        text_intro = "Your booking has been changed. Here are the new details."
+    else:
+        text_title = "RESERVATION CONFIRMATION"
+        text_intro = "Thank you for booking with Mountain Hut! Your reservation is confirmed."
     text = f"""============================================================
-           MOUNTAIN HUT - {'RESERVATION UPDATED' if reservation.changed else 'RESERVATION CONFIRMATION'}
+           MOUNTAIN HUT - {text_title}
 ============================================================
 
 Dear {hiker_name},
 
-{'Your booking has been changed. Here are the new details.' if reservation.changed else 'Thank you for booking with Mountain Hut! Your reservation is confirmed.'}
+{text_intro}
 
 ------------------------------------------------------------
 BOOKING DETAILS (Reference: {ref})
@@ -189,11 +198,20 @@ def format_booking_email_html(reservation: ReservationMailDTO) -> str:
         f'<strong style="color: #c2410c;">Allergy: {escape(r.description)}</strong>' if r.has_allergy else escape(r.description)
         for r in reservation.special_reqs
     ) or "None specified"
+    if reservation.cancelled:
+        html_title = "Reservation Cancelled"
+        html_intro = "Your table reservation has been cancelled. Here are the details of the cancelled booking:"
+    elif reservation.changed:
+        html_title = "Reservation Updated"
+        html_intro = "Your booking has been changed. Here are the new details:"
+    else:
+        html_title = "Reservation Confirmation"
+        html_intro = "Your table reservation is confirmed. Here are the details of your booking:"
     html = f"""<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <title>Mountain Hut Booking Confirmation</title>
+  <title>Mountain Hut {html_title}</title>
 </head>
 <body style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; background-color: #f8fafc; margin: 0; padding: 24px; color: #1e293b;">
   <div style="max-width: 600px; margin: 0 auto; background-color: #ffffff; border-radius: 12px; overflow: hidden; border: 1px solid #e2e8f0; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05);">
@@ -201,13 +219,13 @@ def format_booking_email_html(reservation: ReservationMailDTO) -> str:
     <!-- Header -->
     <div style="background-color: #0f172a; color: #ffffff; padding: 28px 24px; text-align: center;">
       <h1 style="margin: 0; font-size: 22px; font-weight: 700; letter-spacing: -0.5px;">Mountain Hut</h1>
-      <p style="margin: 6px 0 0; color: #94a3b8; font-size: 14px;">{'Reservation Updated' if reservation.changed else 'Reservation Confirmation'}</p>
+      <p style="margin: 6px 0 0; color: #94a3b8; font-size: 14px;">{html_title}</p>
     </div>
 
     <!-- Body -->
     <div style="padding: 24px;">
       <p style="margin-top: 0; font-size: 16px;">Dear <strong>{hiker_name}</strong>,</p>
-      <p style="color: #475569; font-size: 15px; line-height: 1.5;">{'Your booking has been changed. Here are the new details:' if reservation.changed else 'Your table reservation is confirmed. Here are the details of your booking:'}</p>
+      <p style="color: #475569; font-size: 15px; line-height: 1.5;">{html_intro}</p>
 
       <!-- Reference Badge -->
       <div style="background-color: #f1f5f9; border-left: 4px solid #3b82f6; padding: 14px 18px; margin: 20px 0; border-radius: 0 8px 8px 0;">
@@ -415,7 +433,13 @@ def format_change_password_request_html(content: ChangePasswordEmail) -> str:
     return html
 
 def email_subject(reservation: ReservationMailDTO) -> str:
-  return f"Mountain Hut Booking {'Updated' if reservation.changed else 'Confirmation'} [{reservation.booking_reference}]"
+  if reservation.cancelled:
+    label = "Cancelled"
+  elif reservation.changed:
+    label = "Updated"
+  else:
+    label = "Confirmation"
+  return f"Mountain Hut Booking {label} [{reservation.booking_reference}]"
 
 def send_booking_confirmation_email(reservation: ReservationMailDTO) -> Dict[str, Any]:
   subject = email_subject(reservation)
