@@ -38,6 +38,10 @@ body {
   min-height: 100vh;
 }
 
+a {
+  color: var(--mh-primary);
+}
+
 h1,
 h2,
 h3 {

@@ -10,7 +10,8 @@
   font-size: clamp(2rem, 5vw, 3rem);
 }
 
-.page p {
+/* :where keeps this default at zero specificity, so the class of any paragraph wins without !important */
+:where(.page) p {
   color: var(--mh-muted);
 }
 
@@ -50,17 +51,17 @@
 }
 
 .history-book-button {
-  display: inline-flex !important;
+  display: inline-flex;
   min-height: 3rem;
   align-items: center;
   justify-content: center;
-  margin: 1.35rem 0 0 !important;
+  margin: 1.35rem 0 0;
   padding: 0.75rem 1.2rem;
   border: 1px solid var(--mh-primary);
   border-radius: 0.55rem;
   background: var(--mh-primary);
   box-shadow: 0 0.5rem 1.4rem rgb(156 74 26 / 18%);
-  color: #fff !important;
+  color: #fff;
   font-weight: 700;
   text-decoration: none;
   transition: background-color 160ms ease, transform 160ms ease;
@@ -206,12 +207,6 @@
   }
 }
 
-.page a {
-  display: inline-block;
-  margin-top: 1.5rem;
-  color: var(--mh-primary);
-}
-
 .home-actions {
   display: flex;
   flex-wrap: wrap;
@@ -294,15 +289,15 @@
 
 .role-home-kicker {
   margin: 0 0 1rem;
-  color: var(--mh-primary) !important;
+  color: var(--mh-primary);
   font-size: 0.76rem;
   font-weight: 750;
   letter-spacing: 0.2em;
 }
 
 .role-home-greeting {
-  margin: 0 0 0.5rem !important;
-  color: var(--mh-muted) !important;
+  margin: 0 0 0.5rem;
+  color: var(--mh-muted);
   font-size: 1rem;
 }
 
@@ -317,8 +312,8 @@
 
 .role-home-description {
   max-width: 42rem;
-  margin: 1rem 0 0 !important;
-  color: var(--mh-muted) !important;
+  margin: 1rem 0 0;
+  color: var(--mh-muted);
   font-size: clamp(1rem, 1.7vw, 1.2rem);
   line-height: 1.6;
 }
@@ -337,13 +332,13 @@
   grid-template-columns: auto 1fr auto;
   align-items: center;
   gap: 1rem;
-  margin: 0 !important;
+  margin: 0;
   padding: 1.35rem 1.5rem;
   border: 1px solid rgb(255 255 255 / 48%);
   border-radius: 1rem;
   background: rgb(255 255 255 / 78%);
   box-shadow: 0 1rem 2.8rem rgb(43 33 26 / 18%);
-  color: var(--mh-text) !important;
+  color: var(--mh-text);
   text-decoration: none;
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
@@ -395,8 +390,8 @@
 }
 
 .role-home-role {
-  margin: 1.5rem 0 0 !important;
-  color: var(--mh-muted) !important;
+  margin: 1.5rem 0 0;
+  color: var(--mh-muted);
   font-size: 0.85rem;
 }
 
@@ -451,7 +446,7 @@
 
 .home-kicker {
   margin: 0 0 0.75rem;
-  color: var(--mh-primary) !important;
+  color: var(--mh-primary);
   font-size: 0.76rem;
   font-weight: 750;
   letter-spacing: 0.2em;
@@ -465,16 +460,16 @@
 }
 
 .home-welcome {
-  margin-top: 1.1rem !important;
-  color: var(--mh-text) !important;
+  margin-top: 1.1rem;
+  color: var(--mh-text);
   font-size: clamp(1.35rem, 3vw, 2.1rem);
   font-weight: 550;
   line-height: 1.25;
 }
 
 .home-description {
-  margin-top: 0.55rem !important;
-  color: var(--mh-muted) !important;
+  margin-top: 0.55rem;
+  color: var(--mh-muted);
   font-size: clamp(0.98rem, 1.5vw, 1.12rem);
 }
 
@@ -532,9 +527,11 @@
   text-decoration: none;
 }
 
-/* the Back link of a page header sits on its own line above the title */
-header .back-link {
+/* a Back link sits on its own line, so its margins apply */
+.back-link {
   display: inline-block;
+  font-weight: 600;
+  text-decoration: none;
 }
 
 .register-card h1 {
@@ -734,7 +731,7 @@ header .back-link {
 
 .success-modal .eyebrow {
   margin-bottom: 0.45rem;
-  color: var(--mh-success) !important;
+  color: var(--mh-success);
 }
 
 .success-modal h2 {
@@ -778,7 +775,7 @@ header .back-link {
 
 .eyebrow {
   margin-bottom: 0.6rem;
-  color: var(--mh-primary) !important;
+  color: var(--mh-primary);
   font-size: 0.72rem;
   font-weight: 750;
   letter-spacing: 0.12em;
@@ -1428,13 +1425,13 @@ header .back-link {
 }
 
 .account-menu-link {
-  display: flex !important;
+  display: flex;
   align-items: center;
   gap: 0.6rem;
-  margin: 0 !important;
+  margin: 0;
   padding: 0.65rem 0.75rem;
   border-radius: 0.5rem;
-  color: var(--mh-primary) !important;
+  color: var(--mh-primary);
   font-size: 0.85rem;
   font-weight: 650;
   text-decoration: none;
@@ -1561,12 +1558,13 @@ header .back-link {
   display: inline-flex;
   min-height: 3rem;
   align-items: center;
+  justify-content: center;
   gap: 0.7rem;
   margin-top: 0.3rem;
   padding: 0.7rem 1rem;
   border-radius: 0.5rem;
   background: var(--mh-primary);
-  color: #fff !important;
+  color: #fff;
   font-weight: 650;
   text-decoration: none;
 }
@@ -1602,7 +1600,7 @@ header .back-link {
 }
 
 .confirmation-content .eyebrow {
-  color: var(--mh-success) !important;
+  color: var(--mh-success);
 }
 
 @media (max-width: 560px) {
