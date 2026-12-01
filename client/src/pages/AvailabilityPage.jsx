@@ -92,7 +92,7 @@ function AvailabilityPage() {
           </label>
           <label className="form-field">
             <span>Party size</span>
-            <InputNumber className="mh-control" min={1} step={1} value={partySize} onChange={(value) => setPartySize(value ?? 1)} />
+            <InputNumber className="mh-control" mode="spinner" min={1} step={1} value={partySize} onChange={(value) => setPartySize(value ?? 1)} />
           </label>
         </div>
         {error && <p className="field-error availability-error" role="alert">{error}</p>}

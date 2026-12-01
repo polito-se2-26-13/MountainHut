@@ -363,6 +363,7 @@ function CustomerReservationHistoryPage() {
                 </span>
                 <InputNumber
                   className="mh-control"
+                  mode="spinner"
                   min={1}
                   step={1}
                   precision={0}

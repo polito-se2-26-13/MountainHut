@@ -156,6 +156,7 @@ function ReservationDetailsPanel({
         <span>Party size</span>
         <InputNumber
           className="mh-control"
+          mode="spinner"
           min={1}
           max={remaining || undefined}
           value={partySize}
