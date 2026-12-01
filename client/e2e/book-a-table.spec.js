@@ -17,7 +17,8 @@ test('a hiker books a table and finds it in the booking history', async ({ page 
 
   await page.goto('/customer/reservations')
   const booking = page.getByRole('listitem').filter({ hasText: reference })
-  await expect(booking).toContainText('3 guests · CONFIRMED')
+  await expect(booking).toContainText('3 guests')
+  await expect(booking).toContainText('Confirmed')
 })
 
 test('a party larger than the free seats is refused, not booked with fewer guests', async ({ page }) => {

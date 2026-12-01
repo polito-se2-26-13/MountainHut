@@ -17,8 +17,8 @@ test('a hiker changes the time and the guests of a booking and sees the new deta
   await dialog.getByRole('button', { name: 'Save changes' }).click()
 
   await expect(page.getByText('Booking updated. A confirmation email is on its way.')).toBeVisible()
-  await expect(booking).toContainText(`${formatDate(daysFromToday(7))} · 13:00 – 14:00`)
-  await expect(booking).toContainText('5 guests · CONFIRMED')
+  await expect(booking).toContainText(`${formatDate(daysFromToday(7))}, 13:00 – 14:00 · 5 guests`)
+  await expect(booking).toContainText('Confirmed')
 })
 
 test('a change that does not fit is refused and the booking stays as it was', async ({ page }) => {
@@ -34,5 +34,6 @@ test('a change that does not fit is refused and the booking stays as it was', as
 
   await expect(dialog.getByText('Your original booking remains unchanged.')).toBeVisible()
   await dialog.getByRole('button', { name: 'Cancel' }).click()
-  await expect(booking).toContainText('2 guests · CONFIRMED')
+  await expect(booking).toContainText('2 guests')
+  await expect(booking).toContainText('Confirmed')
 })

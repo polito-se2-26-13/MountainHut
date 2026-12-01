@@ -24,7 +24,7 @@ test('a hiker books with an allergy and finds the requirements in the booking', 
 
   await page.goto('/customer/reservations')
   const booking = page.getByRole('listitem').filter({ hasText: reference })
-  await expect(booking).toContainText('Requests: 1 vegan, peanut allergy, 2 vegetarians')
+  await expect(booking).toContainText('1 vegan, peanut allergy, 2 vegetarians')
 
   // the allergy is kept too: the change form has the box ticked only on the first requirement
   await booking.getByRole('button', { name: 'Modify booking' }).click()

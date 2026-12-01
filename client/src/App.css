@@ -88,10 +88,13 @@
   text-align: center;
 }
 
+/* a booking: the day as on a calendar page, then time and guests, then status, code and contact */
 .reservation-history-list li {
   display: grid;
-  gap: 0.45rem;
-  padding: 1.25rem 1.5rem;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 0.45rem 1.25rem;
+  padding: 1.1rem 1.5rem;
   border: 1px solid var(--mh-border);
   border-radius: 0.8rem;
   background: #fff;
@@ -99,20 +102,68 @@
 }
 
 .reservation-history-list li.reservation-card-modifiable {
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  column-gap: 1.5rem;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+}
+
+.reservation-day {
+  width: 4rem;
+  padding: 0.45rem 0;
+  border-radius: 0.65rem;
+  background: var(--mh-primary-soft);
+  color: var(--mh-primary);
+  line-height: 1.15;
+  text-align: center;
+}
+
+.reservation-day b {
+  display: block;
+  color: var(--mh-text);
+  font-family: var(--mh-font-title);
+  font-size: 1.75rem;
+  font-weight: 600;
+}
+
+.reservation-day span {
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
 }
 
 .reservation-card-details {
   display: grid;
   min-width: 0;
-  gap: 0.45rem;
+  gap: 0.35rem;
 }
 
 .reservation-card-details strong {
   color: var(--mh-text);
-  font-size: 1.05rem;
+  font-size: 1.15rem;
+}
+
+.reservation-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 0.75rem;
+  font-size: 0.875rem;
+}
+
+.reservation-contact {
+  font-size: 0.875rem;
+}
+
+.reservation-status {
+  padding: 1px 10px;
+  border-radius: 999px;
+  background: #e3efe4;
+  color: var(--mh-success);
+  font-weight: 700;
+}
+
+.reservation-status-cancelled {
+  background: var(--mh-stone);
+  color: var(--mh-muted);
 }
 
 .booking-change-action {
@@ -129,11 +180,12 @@
 
 @media (max-width: 760px) {
   .reservation-history-list li.reservation-card-modifiable {
-    grid-template-columns: 1fr;
+    grid-template-columns: auto minmax(0, 1fr);
     align-items: start;
   }
 
   .booking-change-action {
+    grid-column: 1 / -1;
     align-items: flex-start;
     margin-top: 0.4rem;
   }

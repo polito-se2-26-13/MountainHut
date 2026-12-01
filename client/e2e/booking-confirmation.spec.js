@@ -20,8 +20,8 @@ test('the confirmation shows reference, date, time and guests of the booking', a
   // the same details are kept by the server: the booking history reads them back
   await page.goto('/customer/reservations')
   const booking = page.getByRole('listitem').filter({ hasText: reference })
-  await expect(booking).toContainText(`${formatDate(day)} · 19:00 – 20:30`)
-  await expect(booking).toContainText('2 guests · CONFIRMED')
+  await expect(booking).toContainText(`${formatDate(day)}, 19:00 – 20:30 · 2 guests`)
+  await expect(booking).toContainText('Confirmed')
   // by default the confirmation goes to the email of the account
   await expect(booking).toContainText('hiker1@example.com')
 })

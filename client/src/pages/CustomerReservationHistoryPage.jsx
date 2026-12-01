@@ -10,6 +10,11 @@ import { DATE_INPUT_FORMATS, formatDate, formatSlotLabel, formatTimeRange, getSl
 
 const CHANGE_WINDOW_MS = 48 * 60 * 60 * 1000;
 
+// CONFIRMED becomes Confirmed, as a label and not a shout
+function statusLabel(status) {
+  return status ? status[0] + status.slice(1).toLowerCase() : 'Unknown';
+}
+
 // the latest service first, and on the same day the later time first
 function newestFirst(a, b) {
   return `${b.date} ${b.start_time}`.localeCompare(`${a.date} ${a.start_time}`);
@@ -216,32 +221,33 @@ function CustomerReservationHistoryPage() {
                 className={confirmed ? 'reservation-card-modifiable' : undefined}
                 key={reservation.id}
               >
+                {/* the day as on a calendar page; the full date is written for screen readers below */}
+                {reservation.date && (
+                  <div className="reservation-day" aria-hidden="true">
+                    <span>{dayjs(reservation.date).format('ddd')}</span>
+                    <b>{dayjs(reservation.date).format('D')}</b>
+                    <span>{dayjs(reservation.date).format('MMM')}</span>
+                  </div>
+                )}
                 <div className="reservation-card-details">
-                  <strong>{reservation.booking_reference || 'Booking'}</strong>
-                  {reservation.date && (
-                    <span>
-                      {formatDate(reservation.date)} · {formatTimeRange(reservation.start_time, reservation.end_time)}
-                    </span>
-                  )}
-                  <span>
-                    {reservation.party_size ?? '—'} guest{reservation.party_size === 1 ? '' : 's'} ·{' '}
-                    {reservation.status || 'Status unavailable'}
-                  </span>
+                  <strong>
+                    {reservation.date && <span className="sr-only">{formatDate(reservation.date)}, </span>}
+                    {reservation.start_time && `${formatTimeRange(reservation.start_time, reservation.end_time)} · `}
+                    {reservation.party_size} guest{reservation.party_size === 1 ? '' : 's'}
+                  </strong>
                   {reservation.special_requirements?.length > 0 && (
-                    <span>
-                      Requests: {reservation.special_requirements.map(item => item.description).join(', ')}
-                    </span>
+                    <span>{reservation.special_requirements.map(item => item.description).join(', ')}</span>
                   )}
-                  {(reservation.contact_name || reservation.contact_email) && (
-                    <span>
-                      Contact:{' '}
-                      {[
-                        reservation.contact_name,
-                        reservation.contact_email,
-                        reservation.contact_phone,
-                      ]
-                        .filter(Boolean)
-                        .join(' · ')}
+                  <span className="reservation-meta">
+                    <span className={`reservation-status reservation-status-${reservation.status?.toLowerCase()}`}>
+                      {statusLabel(reservation.status)}
+                    </span>
+                    <span>{reservation.booking_reference}</span>
+                  </span>
+                  {/* the contact name of the booking form: the name the table is held under at the hut */}
+                  {reservation.contact_name && (
+                    <span className="reservation-contact">
+                      Booked under {[reservation.contact_name, reservation.contact_email || reservation.contact_phone].filter(Boolean).join(', ')}
                     </span>
                   )}
                 </div>
@@ -249,17 +255,13 @@ function CustomerReservationHistoryPage() {
                   <div className="booking-change-action">
                     <Button
                       disabled={!canChange}
-                      title={
-                        !canChange
-                          ? 'Changes are only permitted at least 48 hours in advance.'
-                          : undefined
-                      }
+                      title={!canChange ? 'Too close to the meal to change it.' : undefined}
                       onClick={() => beginChange(reservation)}
                     >
                       Modify booking
                     </Button>
                     {!canChange && (
-                      <small>Changes are only permitted at least 48 hours in advance.</small>
+                      <small>Too close to the meal to change it.</small>
                     )}
                   </div>
                 )}
