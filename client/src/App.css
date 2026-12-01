@@ -632,10 +632,10 @@
 
 .toast {
   display: grid;
-  grid-template-columns: 1.6rem minmax(0, 1fr) 1.5rem;
+  grid-template-columns: 1.6rem minmax(0, 1fr) 2.75rem;
   align-items: center;
   gap: 0.65rem;
-  padding: 1.1rem 1.15rem;
+  padding: 0.6rem 0.6rem 0.6rem 1.15rem;
   border: 2px solid var(--mh-border);
   border-radius: 1rem;
   background: #fff;
@@ -647,11 +647,11 @@
 }
 
 .toast-error {
-  border-color: #f87171;
+  border-color: var(--mh-error);
 }
 
 .toast-success {
-  border-color: #4ade80;
+  border-color: var(--mh-success);
 }
 
 .toast-icon {
@@ -675,13 +675,14 @@
   line-height: 1.4;
 }
 
+/* 44px, big enough for a thumb */
 .toast-dismiss {
   display: grid;
-  width: 1.5rem;
-  height: 1.5rem;
+  width: 2.75rem;
+  height: 2.75rem;
   place-items: center;
   border: 0;
-  border-radius: 0.35rem;
+  border-radius: 50%;
   background: transparent;
   color: var(--mh-muted);
   cursor: pointer;

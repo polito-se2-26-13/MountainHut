@@ -14,7 +14,8 @@ function ToastProvider({ children }) {
   const notify = useCallback((message, type = 'error') => {
     const id = ++nextToastId
     setToasts((current) => [...current, { id, message, type }])
-    window.setTimeout(() => dismissToast(id), 4500)
+    // an error says what to fix, so it stays longer than a confirmation
+    window.setTimeout(() => dismissToast(id), type === 'error' ? 8000 : 4500)
   }, [dismissToast])
 
   const value = useMemo(() => ({ notify }), [notify])
