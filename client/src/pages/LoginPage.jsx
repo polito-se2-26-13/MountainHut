@@ -93,9 +93,8 @@ function LoginPage() {
   return (
     <main className="page register-page">
       <section className="register-card login-card" aria-labelledby="login-title">
-        <Link className="back-link" to="/">MountainHut</Link>
+        <Link className="back-link" to="/">← Home</Link>
         <h1 id="login-title">Welcome back</h1>
-        <p className="form-intro">Sign in with your email and password.</p>
 
         <Form className="mh-form" onFinish={handleSubmit} noValidate>
           <div className="login-fields">
@@ -139,7 +138,6 @@ function LoginPage() {
           </Button>
           <p className="login-register-link">New to MountainHut? <Link to="/register">Create an account</Link></p>
           <p className="login-register-link"><Link to="/forgot-password">Forgot password?</Link></p>
-          <p className="required-note"><span className="required-mark">*</span> Required fields</p>
         </Form>
       </section>
     </main>

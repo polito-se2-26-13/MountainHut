@@ -27,7 +27,6 @@ function ForgotPasswordPage() {
   return <main className="page register-page password-flow-page">
     <section className="register-card" aria-labelledby="forgot-password-title">
       <Link className="back-link" to="/login">← Back to sign in</Link>
-      <p className="eyebrow">ACCOUNT RECOVERY</p>
       <h1 id="forgot-password-title">Forgot your password?</h1>
       {sent ? <output className="reset-generic-message">
         If an account exists, a password reset link valid for 24 hours has been sent.

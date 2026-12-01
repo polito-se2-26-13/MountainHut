@@ -12,12 +12,11 @@ const initialValues = {
   firstName: '',
   lastName: '',
   phone: '',
-  notes: '',
   emergencyContact: '',
 }
 
 // optional for the PO (issue #22 of the course repository), every other field is required
-const optionalFields = ['notes', 'emergencyContact']
+const optionalFields = ['emergencyContact']
 
 const phonePattern = /^\+?[0-9][0-9\s().-]{6,19}$/
 
@@ -81,7 +80,6 @@ function RegisterPage() {
         firstName: values.firstName.trim(),
         lastName: values.lastName.trim(),
         phone: values.phone.trim(),
-        ...(values.notes.trim() ? { notes: values.notes.trim() } : {}),
         ...(values.emergencyContact.trim() ? { emergencyContact: values.emergencyContact.trim() } : {}),
         role: 'Hiker',
       }
@@ -104,9 +102,9 @@ function RegisterPage() {
   return (
     <main className="page register-page">
       <section className="register-card" aria-labelledby="register-title">
-        <Link className="back-link" to="/">MountainHut</Link>
+        <Link className="back-link" to="/">← Home</Link>
         <h1 id="register-title">Create your account</h1>
-        <p className="form-intro">Join the MountainHut community.</p>
+        <p className="form-intro">With an account you can book, change and cancel your tables.</p>
 
         <Form className="mh-form" onFinish={handleSubmit} noValidate>
           <div className="form-grid">
@@ -140,18 +138,13 @@ function RegisterPage() {
               {showError('confirmPassword') && <small className="field-error">{showError('confirmPassword')}</small>}
             </label>
 
-            <label className="form-field form-field-wide">
+            <label className="form-field">
               <span>Phone <span className="required-mark" aria-hidden="true">*</span></span>
               <Input className="mh-control" name="phone" type="tel" required autoComplete="tel" value={values.phone} onChange={handleChange} onBlur={handleBlur} aria-invalid={Boolean(showError('phone'))} />
               {showError('phone') && <small className="field-error">{showError('phone')}</small>}
             </label>
 
-            <label className="form-field form-field-wide">
-              <span>Notes <span className="optional-mark">(optional)</span></span>
-              <Input.TextArea className="mh-control" name="notes" rows={2} maxLength={555} placeholder="e.g. registered mountain guide" value={values.notes} onChange={handleChange} />
-            </label>
-
-            <label className="form-field form-field-wide">
+            <label className="form-field">
               <span>Emergency contact <span className="optional-mark">(optional)</span></span>
               <Input className="mh-control" name="emergencyContact" maxLength={255} placeholder="Name and phone of someone to call" value={values.emergencyContact} onChange={handleChange} />
             </label>
@@ -161,7 +154,6 @@ function RegisterPage() {
           <Button className="submit-button" type="primary" htmlType="submit" loading={loading}>
             {loading ? 'Creating account…' : 'Create account'}
           </Button>
-          <p className="required-note"><span className="required-mark">*</span> Required fields</p>
         </Form>
       </section>
       {success && (

@@ -14,6 +14,10 @@ function overlaps(a, b) {
   return a.startTime < b.endTime && a.endTime > b.startTime;
 }
 
+function areaOf(table) {
+  return table.location?.trim() || 'Other tables';
+}
+
 function keepEnterInField(event) {
   if (event.key === 'Enter' && event.target.closest('.ant-picker')) event.preventDefault();
 }
@@ -22,8 +26,12 @@ function EmployeeSlotConfigPage() {
   const { session } = useAuth();
   const notify = useToast();
   const [slotDate, setSlotDate] = useState(localDateString());
+  // the same object until the date changes: a new one at every render makes the picker drop what is being typed
+  const slotDay = useMemo(() => (slotDate ? dayjs(slotDate) : null), [slotDate]);
   const [timeSlots, setTimeSlots] = useState([]);
   const [tables, setTables] = useState([]);
+  // until the tables arrive the page says so, instead of "No tables yet"
+  const [tablesLoaded, setTablesLoaded] = useState(false);
   const [selectedTimeId, setSelectedTimeId] = useState('');
   const [selectedTableIds, setSelectedTableIds] = useState([]);
   const [copySourceOptions, setCopySourceOptions] = useState([]);
@@ -49,7 +57,7 @@ function EmployeeSlotConfigPage() {
       setTables(Array.isArray(physicalTables) ? physicalTables : []);
     }).catch(error => {
       if (active) notify(error.message || 'Could not load service times and tables.');
-    });
+    }).finally(() => { if (active) setTablesLoaded(true); });
     return () => { active = false; };
   }, [session, notify]);
 
@@ -82,6 +90,8 @@ function EmployeeSlotConfigPage() {
   }, [timeSlots]);
   const selectedTables = tables.filter(table => selectedTableIds.includes(String(table.id)));
   const totalCapacity = selectedTables.reduce((total, table) => total + table.capacity, 0);
+  // the tables shown under their area, in the order the areas first appear
+  const tableAreas = [...new Set(tables.map(areaOf))];
 
   if (!session?.isAuthenticated || !staffRoles.has(session.userProfile.role)) return <Navigate to="/login" replace />;
 
@@ -156,7 +166,7 @@ function EmployeeSlotConfigPage() {
           })),
         }),
       });
-      notify('Time slot and table configuration saved.', 'success');
+      notify(`Saved for ${formatDate(slotDate)}.`, 'success');
       const savedSlots = await apiRequest(`/slots?date=${encodeURIComponent(slotDate)}`, { headers: { Authorization: `Bearer ${session.token}` } });
       setCopySourceOptions(normalizeSlots(savedSlots));
       // the saved time is now greyed out, so it does not stay selected
@@ -169,9 +179,8 @@ function EmployeeSlotConfigPage() {
     <main className="page slot-page">
       <header className="slot-page-header">
         <div>
-          <p className="eyebrow">MOUNTAINHUT · STAFF TOOLS</p>
-          <h1>Service slots &amp; table setup</h1>
-          <p className="form-intro">Choose a defined service time and the physical tables available on that date.</p>
+          <h1>Times &amp; tables</h1>
+          <p className="form-intro">Open a time on a day and choose the tables it uses.</p>
         </div>
         <div className="capacity-card" aria-live="polite">
           <span>Total capacity</span>
@@ -184,7 +193,6 @@ function EmployeeSlotConfigPage() {
         <section className="slot-panel" aria-labelledby="slot-details-title">
           <div className="section-heading">
             <div><span className="section-step">01</span><h2 id="slot-details-title">Service time</h2></div>
-            <p>Choose a saved service time or define a new one.</p>
           </div>
           <div className="slot-form-grid">
             <label className="form-field">
@@ -192,14 +200,14 @@ function EmployeeSlotConfigPage() {
               <DatePicker
                 className="mh-control"
                 format={DATE_INPUT_FORMATS}
-                value={slotDate ? dayjs(slotDate) : null}
+                value={slotDay}
                 disabledDate={date => date.isBefore(dayjs(localDateString()), 'day')}
                 onChange={date => setSlotDate(date ? date.format('YYYY-MM-DD') : '')}
                 allowClear={false}
               />
             </label>
             <label className="form-field">
-              <span>Defined service time <span className="required-mark">*</span></span>
+              <span>Service time <span className="required-mark">*</span></span>
               <Select
                 className="mh-control"
                 value={selectedTimeId || undefined}
@@ -218,7 +226,7 @@ function EmployeeSlotConfigPage() {
             <div className="form-field slot-definition-action">
               <span aria-hidden="true">&nbsp;</span>
               <Button className="add-table-button define-slot-button" htmlType="button" onClick={() => setNewTimeOpen(true)}>
-                + Define a new slot
+                + New service time
               </Button>
             </div>
           </div>
@@ -226,8 +234,7 @@ function EmployeeSlotConfigPage() {
 
         <section className="slot-panel" aria-labelledby="tables-title">
           <div className="section-heading">
-            <div><span className="section-step">02</span><h2 id="tables-title">Available tables</h2></div>
-            <p>Table capacity is fixed when the physical table is created.</p>
+            <div><span className="section-step">02</span><h2 id="tables-title">Tables</h2></div>
           </div>
           <div className="copy-toolbar">
             <label className="form-field copy-select-field">
@@ -246,23 +253,29 @@ function EmployeeSlotConfigPage() {
             </Button>
           </div>
           {tables.length ? <fieldset className="table-list" aria-label="Defined tables">
-            {tables.map(table => {
-              const id = String(table.id);
-              const selected = selectedTableIds.includes(id);
-              return <button
-                className={`table-row table-choice-card${selected ? ' table-choice-card-selected' : ''}`}
-                type="button"
-                key={table.id}
-                aria-pressed={selected}
-                onClick={() => setSelectedTableIds(current => selected ? current.filter(other => other !== id) : [...current, id])}
-              >
-                <span className="table-index">{table.tableNumber}</span>
-                <span>{table.capacity} seats{table.location ? ` · ${table.location}` : ''}</span>
-              </button>;
-            })}
-          </fieldset> : <div className="empty-tables">
-            <strong>No defined tables yet</strong>
-            <span>Create a physical table to add it to the checklist.</span>
+            {tableAreas.map(area => <div className="table-area" key={area}>
+              <h3 className="table-area-title">{area}</h3>
+              <div className="table-area-cards">
+                {tables.filter(table => areaOf(table) === area).map(table => {
+                  const id = String(table.id);
+                  const selected = selectedTableIds.includes(id);
+                  return <button
+                    className={`table-row table-choice-card${selected ? ' table-choice-card-selected' : ''}`}
+                    type="button"
+                    key={table.id}
+                    aria-pressed={selected}
+                    onClick={() => setSelectedTableIds(current => selected ? current.filter(other => other !== id) : [...current, id])}
+                  >
+                    <span className="table-index">{table.tableNumber}</span>
+                    <span>{table.capacity} seats</span>
+                  </button>;
+                })}
+              </div>
+            </div>)}
+          </fieldset> : <div className="empty-tables" aria-busy={!tablesLoaded}>
+            {tablesLoaded
+              ? <><strong>No tables yet</strong><span>Add one with + New table.</span></>
+              : <span>Loading tables…</span>}
           </div>}
           <div className="table-actions">
             <Button
@@ -273,13 +286,13 @@ function EmployeeSlotConfigPage() {
             >
               Clear selection
             </Button>
-            <Button className="add-table-button" htmlType="button" onClick={() => setNewTableOpen(true)}>+ Define a new table</Button>
+            <Button className="add-table-button" htmlType="button" onClick={() => setNewTableOpen(true)}>+ New table</Button>
           </div>
         </section>
 
         <footer className="slot-form-footer">
-          <span>Selected tables: {selectedTables.length} · Capacity: {totalCapacity} seats</span>
-          <Button className="submit-button save-slot-button" type="primary" htmlType="submit" loading={isSaving}>Save time slot</Button>
+          <span>{selectedTables.length} {selectedTables.length === 1 ? 'table' : 'tables'} · {totalCapacity} seats</span>
+          <Button className="submit-button save-slot-button" type="primary" htmlType="submit" loading={isSaving}>Save</Button>
         </footer>
       </Form>
 
@@ -317,7 +330,7 @@ function EmployeeSlotConfigPage() {
           <Form.Item name="capacity" label="Fixed seats" rules={[{ required: true }]}>
             <InputNumber min={1} step={1} className="mh-control" />
           </Form.Item>
-          <Form.Item name="location" label="Location (optional)">
+          <Form.Item name="location" label="Area (optional)">
             <Input placeholder="e.g. Terrace" />
           </Form.Item>
           <Button type="primary" htmlType="submit">Create table</Button>

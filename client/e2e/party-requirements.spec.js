@@ -11,9 +11,11 @@ test('a hiker books with an allergy and finds the requirements in the booking', 
   await choose(page, 'Service time', '12:00 – 13:00 · Lunch')
   await page.getByRole('spinbutton', { name: 'Number of guests' }).fill('3')
   // the example of the story: each requirement has its own allergy box
+  // first the No or Yes question; the rows appear with Yes
+  await page.getByRole('radiogroup', { name: 'Anyone with an allergy or a special diet?' }).getByText('Yes').click()
   await page.getByLabel('Requirement 1 description').fill('1 vegan, peanut allergy')
   await page.getByRole('checkbox', { name: 'This requirement involves an allergy' }).check()
-  await page.getByRole('button', { name: 'Add requirement' }).click()
+  await page.getByRole('button', { name: 'Add another' }).click()
   await page.getByLabel('Requirement 2 description').fill('2 vegetarians')
   await page.getByRole('button', { name: 'Confirm booking' }).click()
 

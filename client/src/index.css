@@ -16,7 +16,7 @@
   --mh-warning: #b7791f;
   --mh-error: #b42318;
   --mh-radius: 12px;
-  /* height of the mountain ridge at the bottom of the two homes; their content keeps clear of it */
+  /* room kept under the content of the two homes, so the buttons never sit on the bottom edge */
   --mh-ridge: clamp(2.5rem, 6vw, 4.5rem);
   --mh-font-title: Oswald, "Arial Narrow", sans-serif;
 
@@ -47,6 +47,11 @@ body {
 
 a {
   color: var(--mh-primary);
+}
+
+/* the two homes never scroll, so they keep no room for a scrollbar: it would show as a pale strip next to the photo */
+html:has(.home-page, .role-home-page) {
+  scrollbar-gutter: auto;
 }
 
 h1,

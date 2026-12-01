@@ -5,7 +5,7 @@ import { Navigate } from 'react-router'
 import { apiRequest } from '../api/api.js'
 import { useAuth } from '../auth/AuthContext.jsx'
 import { useToast } from '../components/ToastProvider.jsx'
-import RequirementsEditor, { newRequirement, requirementsBody } from '../components/RequirementsEditor.jsx'
+import RequirementsEditor, { requirementsBody } from '../components/RequirementsEditor.jsx'
 import { DATE_INPUT_FORMATS, formatDate, formatSlotLabel, formatTimeRange, getSlotEnd, getSlotId, getSlotStart, localDateString, normalizeSlots } from '../utils/slots.js'
 import { emailPattern } from '../utils/validation.js'
 
@@ -42,7 +42,7 @@ function validateReservation({
   if (!selectedSlot) return 'Choose a service time.'
   if (!isBeforeSlotStart(date, getSlotStart(selectedSlot))) return 'This service time has already started.'
   if (availability?.status !== 'OPEN') return 'This service time is no longer available.'
-  if (!Number.isInteger(Number(partySize)) || Number(partySize) < 1) return 'Party size must be at least 1.'
+  if (!Number.isInteger(Number(partySize)) || Number(partySize) < 1) return 'There must be at least 1 guest.'
   if (Number(partySize) > remaining) return `Only ${remaining} seats remain.`
   return validateHiker(mode, selectedHiker, temporary, full)
 }
@@ -131,6 +131,8 @@ function ReservationDetailsPanel({
   date, changeDate, loadingSlots, slots, slotId, setSlotId, partySize, setPartySize, remaining, selectedSlot,
   loadingAvailability, availability, requirements, setRequirements, setConfirmation,
 }) {
+  // the same object until the date changes: a new one at every render makes the picker drop what is being typed
+  const day = useMemo(() => dayjs(date), [date])
   return <section className="slot-panel" aria-labelledby="staff-reservation-details">
     <div className="section-heading">
       <div><span className="section-step">01</span><h2 id="staff-reservation-details">Reservation details</h2></div>
@@ -139,7 +141,7 @@ function ReservationDetailsPanel({
     <div className="staff-fields-grid">
       <label className="form-field">
         <span>Date</span>
-        <DatePicker className="mh-control" format={DATE_INPUT_FORMATS} value={dayjs(date)} onChange={changeDate} allowClear={false}
+        <DatePicker className="mh-control" format={DATE_INPUT_FORMATS} value={day} onChange={changeDate} allowClear={false}
           disabledDate={(value) => value.isBefore(dayjs(localDateString()), 'day')} />
       </label>
       <label className="form-field">
@@ -154,7 +156,7 @@ function ReservationDetailsPanel({
         />
       </label>
       <label className="form-field">
-        <span>Party size</span>
+        <span>Number of guests</span>
         <InputNumber
           className="mh-control"
           mode="spinner"
@@ -166,7 +168,7 @@ function ReservationDetailsPanel({
       </label>
       <StaffAvailability selectedSlot={selectedSlot} loading={loadingAvailability} availability={availability} remaining={remaining} />
       <div className="form-field staff-requirements">
-        <span>Dietary requirements</span>
+        <span>Allergies and diets</span>
         <RequirementsEditor requirements={requirements} onChange={setRequirements} />
       </div>
     </div>
@@ -177,10 +179,27 @@ function HikerIdentificationPanel({
   mode, setMode, query, setQuery, searching, hikers, hikerOptions, selectedHikerId, setSelectedHikerId, selectedHiker,
   temporary, setTemporary, full, setFull, handleSubmit, submitting,
 }) {
+  // from "no hiker found" to a new account or a guest: what was searched is not typed again
+  function startWith(nextMode) {
+    const text = query.trim()
+    const isEmail = text.includes('@')
+    const isPhone = !isEmail && /^\+?[\d\s()-]{6,}$/.test(text)
+    if (nextMode === 'FULL_NEW') {
+      const [firstName = '', ...rest] = text.split(/\s+/)
+      if (isEmail) setFull({ ...full, email: text })
+      else if (isPhone) setFull({ ...full, phone: text })
+      else setFull({ ...full, firstName, lastName: rest.join(' ') })
+    } else if (isPhone) {
+      setTemporary({ ...temporary, phone: text })
+    } else if (!isEmail) {
+      setTemporary({ ...temporary, name: text })
+    }
+    setMode(nextMode)
+  }
+
   return <section className="slot-panel" aria-labelledby="hiker-identification-title">
     <div className="section-heading">
-      <div><span className="section-step">02</span><h2 id="hiker-identification-title">Hiker identification</h2></div>
-      <p>Choose how to attach the booking.</p>
+      <div><span className="section-step">02</span><h2 id="hiker-identification-title">Who is it for?</h2></div>
     </div>
     <Radio.Group
       className="hiker-mode-options"
@@ -188,7 +207,7 @@ function HikerIdentificationPanel({
       onChange={(event) => { setMode(event.target.value); setSelectedHikerId('') }}
     >
       <Radio.Button value="EXISTING">Existing hiker</Radio.Button>
-      <Radio.Button value="TEMPORARY">Quick guest</Radio.Button>
+      <Radio.Button value="TEMPORARY">Guest without account</Radio.Button>
       <Radio.Button value="FULL_NEW">New account</Radio.Button>
     </Radio.Group>
     {mode === 'EXISTING' && <ExistingHikerFields
@@ -200,7 +219,7 @@ function HikerIdentificationPanel({
       selectedHikerId={selectedHikerId}
       setSelectedHikerId={setSelectedHikerId}
       selectedHiker={selectedHiker}
-      setMode={setMode}
+      startWith={startWith}
     />}
     {mode === 'TEMPORARY' && <TemporaryHikerFields temporary={temporary} setTemporary={setTemporary} />}
     {mode === 'FULL_NEW' && <NewHikerFields full={full} setFull={setFull} />}
@@ -211,7 +230,7 @@ function HikerIdentificationPanel({
 }
 
 function ExistingHikerFields({
-  query, setQuery, searching, hikers, hikerOptions, selectedHikerId, setSelectedHikerId, selectedHiker, setMode,
+  query, setQuery, searching, hikers, hikerOptions, selectedHikerId, setSelectedHikerId, selectedHiker, startWith,
 }) {
   return <div className="staff-hiker-fields">
     <label className="form-field">
@@ -235,10 +254,10 @@ function ExistingHikerFields({
         onChange={setSelectedHikerId}
       />
     </label>
-    {query.trim().length >= 2 && !searching && hikers.length === 0 && <p className="staff-mode-note">
+    {query.trim().length >= 2 && !searching && hikers.length === 0 && <p className="staff-mode-note staff-no-match">
       <span>No matching hiker found.</span>
-      <Button type="link" onClick={() => setMode('FULL_NEW')}>Create a new account</Button>
-      <Button type="link" onClick={() => setMode('TEMPORARY')}>Use a quick guest</Button>
+      <Button type="link" onClick={() => startWith('FULL_NEW')}>Create a new account</Button>
+      <Button type="link" onClick={() => startWith('TEMPORARY')}>Guest without account</Button>
     </p>}
     {selectedHiker && <p className="staff-selected-hiker">
       Selected: <strong>{getHikerName(selectedHiker)}</strong>{selectedHiker.email ? ` · ${selectedHiker.email}` : ''}
@@ -266,7 +285,7 @@ function TemporaryHikerFields({ temporary, setTemporary }) {
         placeholder="+39 …"
       />
     </label>
-    <p className="staff-mode-note">Creates a reservation-only guest record without web access.</p>
+    <p className="staff-mode-note">Only a name and a phone, no sign-in.</p>
   </div>
 }
 
@@ -300,7 +319,7 @@ function StaffReservationPage() {
   const [slotId, setSlotId] = useState('')
   const [availability, setAvailability] = useState(null)
   const [partySize, setPartySize] = useState(2)
-  const [requirements, setRequirements] = useState(() => [newRequirement()])
+  const [requirements, setRequirements] = useState([])
   const [mode, setMode] = useState('EXISTING')
   const [query, setQuery] = useState('')
   const [hikers, setHikers] = useState([])
@@ -415,7 +434,6 @@ function StaffReservationPage() {
     <main className="page slot-page staff-reservation-page">
       <header className="slot-page-header">
         <div>
-          <p className="eyebrow">MOUNTAINHUT · STAFF TOOLS</p>
           <h1>Reserve for a hiker</h1>
           <p className="form-intro">Book a table for a walk-in guest or someone calling ahead.</p>
         </div>

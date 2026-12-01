@@ -26,6 +26,8 @@ function App() {
         // wood and warm stone like the alpine club booking sites, walnut for the actions: browner than the error red
         token: {
           colorPrimary: '#7a4b2a',
+          // antd keeps its own blue for link buttons unless told
+          colorLink: '#7a4b2a',
           colorText: '#2b211a',
           colorTextSecondary: '#6b6158',
           colorBorder: '#c9bdaf',

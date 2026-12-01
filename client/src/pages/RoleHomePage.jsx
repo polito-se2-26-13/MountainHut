@@ -7,37 +7,43 @@ const roleByPath = {
   warden: 'Warden',
 }
 
+// small line icons drawn here: the characters used before (◷ ↗ ⌁ ＋) looked broken in some fonts
+function Icon({ children }) {
+  return <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">{children}</svg>
+}
+
+const icons = {
+  clock: <Icon><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></Icon>,
+  calendar: <Icon><rect x="3" y="5" width="18" height="16" rx="2" /><path d="M3 10h18M8 3v4M16 3v4" /></Icon>,
+  list: <Icon><path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01" /></Icon>,
+  person: <Icon><circle cx="12" cy="8" r="4" /><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6" /></Icon>,
+  tables: <Icon><rect x="3" y="3" width="7" height="7" rx="1.5" /><rect x="14" y="3" width="7" height="7" rx="1.5" /><rect x="3" y="14" width="7" height="7" rx="1.5" /><rect x="14" y="14" width="7" height="7" rx="1.5" /></Icon>,
+}
+
 const roleHomeContent = {
   Hiker: {
     image: '/DSC00187.JPG',
     kicker: 'YOUR MOUNTAIN ESCAPE',
-    title: 'Make room for a slower moment.',
-    description: 'Plan a table at the hut or revisit the details of a past booking.',
     actions: [
-      { title: 'Check availability', description: 'Preview open service times and seating for your group.', to: '/availability', icon: '◷' },
-      { title: 'Book a table', description: 'Choose a date and service time for your group.', to: '/customer/book-table', icon: '↗' },
-      { title: 'Booking history', description: 'Review your previous reservations.', to: '/customer/reservations', icon: '⌁' },
+      { title: 'Check availability', description: 'Free times for your group.', to: '/availability', icon: 'clock' },
+      { title: 'Book a table', description: 'Pick a day, a time and the guests.', to: '/customer/book-table', icon: 'calendar' },
+      { title: 'Booking history', description: 'See and change your bookings.', to: '/customer/reservations', icon: 'list' },
     ],
   },
   Employee: {
     image: '/DSC00260.JPG',
-    kicker: 'MOUNTAINHUT · TEAM',
-    title: 'Prepare the day on the mountain.',
-    description: 'Set up service times and table capacity for upcoming guests.',
+    kicker: 'STAFF',
     actions: [
-      { title: 'Reserve for a hiker', description: 'Create a reservation for a walk-in or a caller.', to: '/employee/reservations/new', icon: '↗' },
-      { title: 'Times & tables', description: 'Configure service slots and table layouts.', to: '/employee/slots', icon: '＋' },
+      { title: 'Reserve for a hiker', description: 'Book for someone at the door or on the phone.', to: '/employee/reservations/new', icon: 'person' },
+      { title: 'Times & tables', description: 'Open service times and choose their tables.', to: '/employee/slots', icon: 'tables' },
     ],
   },
   Warden: {
     image: '/DSC00277.JPG',
-    kicker: 'MOUNTAINHUT · MANAGEMENT',
-    title: 'Welcome to your workspace.',
-    description: 'A clear starting point for your MountainHut sessions.',
+    kicker: 'WARDEN',
     actions: [
-      { title: 'Reserve for a hiker', description: 'Create a reservation for a walk-in or a caller.', to: '/employee/reservations/new', icon: '↗' },
-      { title: 'Times & tables', description: 'Configure service slots and table layouts.', to: '/employee/slots', icon: '＋' },
-      { title: 'MountainHut home', description: 'Visit the public MountainHut landing page.', to: '/', icon: '↗' },
+      { title: 'Reserve for a hiker', description: 'Book for someone at the door or on the phone.', to: '/employee/reservations/new', icon: 'person' },
+      { title: 'Times & tables', description: 'Open service times and choose their tables.', to: '/employee/slots', icon: 'tables' },
     ],
   },
 }
@@ -58,22 +64,18 @@ function RoleHomePage() {
     <main className={`role-home-page role-home-${pathRole}`} style={{ '--role-home-image': `url("${content.image}")` }}>
       <section className="role-home-content" aria-labelledby="role-home-title">
         <p className="role-home-kicker">{content.kicker}</p>
-        <p className="role-home-greeting">Welcome back, {session.userProfile.fullName || session.userProfile.email}</p>
-        <h1 id="role-home-title">{content.title}</h1>
-        <p className="role-home-description">{content.description}</p>
+        <h1 id="role-home-title">Welcome back, {session.userProfile.fullName?.split(' ')[0] || session.userProfile.email}</h1>
         <nav className="role-home-actions" aria-label={`${role} actions`}>
           {content.actions.map((action) => (
             <Link className="role-home-card" to={action.to} key={action.title}>
-              <span className="role-home-card-icon" aria-hidden="true">{action.icon}</span>
+              <span className="role-home-card-icon" aria-hidden="true">{icons[action.icon]}</span>
               <span className="role-home-card-copy">
                 <strong>{action.title}</strong>
                 <span>{action.description}</span>
               </span>
-              <span className="role-home-card-arrow" aria-hidden="true">→</span>
             </Link>
           ))}
         </nav>
-        <p className="role-home-role">Signed in as {role}</p>
       </section>
     </main>
   )

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Alert, Button, DatePicker, InputNumber, Modal, Select } from 'antd';
 import dayjs from 'dayjs';
 import { Link, Navigate } from 'react-router';
@@ -27,6 +27,9 @@ function CustomerReservationHistoryPage() {
   const [loading, setLoading] = useState(true);
   const [target, setTarget] = useState(null);
   const [form, setForm] = useState(null);
+  // the same object until the date changes: a new one at every render makes the picker drop what is being typed
+  const formDate = form?.date;
+  const formDay = useMemo(() => (formDate ? dayjs(formDate) : null), [formDate]);
   const [modalOpen, setModalOpen] = useState(false);
   const [slots, setSlots] = useState([]);
   const [slotsDate, setSlotsDate] = useState('');
@@ -152,7 +155,7 @@ function CustomerReservationHistoryPage() {
     if (!modalOpen) return;
     const validationErrors = {};
     if (!Number.isInteger(changeBody.party_size) || changeBody.party_size < 1)
-      validationErrors.party_size = 'Party size must be at least 1.';
+      validationErrors.party_size = 'There must be at least 1 guest.';
     if (
       slotsDate !== form.date ||
       !slots.some(slot => getSlotId(slot) === changeBody.slot_id)
@@ -191,9 +194,8 @@ function CustomerReservationHistoryPage() {
     <main className="page reservation-history-page">
       <header className="reservation-history-header">
         <div>
-          <p className="eyebrow">MOUNTAINHUT · YOUR BOOKINGS</p>
           <h1>Booking history</h1>
-          <p className="form-intro">Review your reservations.</p>
+          <p className="form-intro">A booking can be changed up to 48 hours before the meal.</p>
           <Link className="history-book-button" to="/customer/book-table">
             Book a table
           </Link>
@@ -320,7 +322,7 @@ function CustomerReservationHistoryPage() {
                 <DatePicker
                   className="mh-control"
                   format={DATE_INPUT_FORMATS}
-                  value={form.date ? dayjs(form.date) : null}
+                  value={formDay}
                   disabledDate={date => date.isBefore(dayjs(), 'day')}
                   onChange={value => {
                     setSlots([]);
@@ -382,9 +384,8 @@ function CustomerReservationHistoryPage() {
               <div className="form-field requirements-field change-requirements-field">
                 <div className="requirements-intro">
                   <span>
-                    Special requirements <span className="optional-mark">(optional)</span>
+                    Allergies and diets
                   </span>
-                  <p>Share dietary needs or allergies for your group.</p>
                 </div>
                 <RequirementsEditor
                   requirements={form.requirements}

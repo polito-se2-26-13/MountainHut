@@ -1,11 +1,11 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Button, Checkbox, DatePicker, Form, Input, InputNumber, Select } from 'antd'
 import dayjs from 'dayjs'
 import { Navigate, useLocation } from 'react-router'
 import { apiRequest } from '../api/api.js'
 import { useAuth } from '../auth/AuthContext.jsx'
 import { useToast } from '../components/ToastProvider.jsx'
-import RequirementsEditor, { newRequirement, requirementsBody } from '../components/RequirementsEditor.jsx'
+import RequirementsEditor, { requirementsBody } from '../components/RequirementsEditor.jsx'
 import { DATE_INPUT_FORMATS, formatDate, formatSlotLabel, formatTimeRange, getSlotEnd, getSlotId, getSlotStart, isAtLeast, localDateString, normalizeSlots } from '../utils/slots.js'
 import { emailPattern } from '../utils/validation.js'
 
@@ -35,7 +35,7 @@ function getContactEmailError(email) {
 
 function getPartySizeError(partySize, availability, remainingSeats) {
   const guestCount = Number(partySize)
-  if (!Number.isInteger(guestCount) || guestCount < 1) return 'Party size must be at least 1.'
+  if (!Number.isInteger(guestCount) || guestCount < 1) return 'There must be at least 1 guest.'
   if (availability && guestCount > remainingSeats) return `Only ${remainingSeats} ${seatWord(remainingSeats)} remain for this time.`
   return ''
 }
@@ -79,7 +79,6 @@ function BookingConfirmation({ bookingSuccessData }) {
     <section className="booking-confirmation" role="status" aria-labelledby="booking-confirmation-title">
       <div className="confirmation-icon" aria-hidden="true">✓</div>
       <div className="confirmation-content">
-        <p className="eyebrow">BOOKING CONFIRMED</p>
         <h2 id="booking-confirmation-title">Your table is reserved</h2>
         <p>Reference <strong>{bookingSuccessData.booking_reference}</strong></p>
         <p>{formatDate(bookingSuccessData.bookingDate)} · {formatTimeRange(bookingSuccessData.bookingTime, bookingSuccessData.bookingEndTime)} · {bookingSuccessData.bookedPartySize} {guestWord(bookingSuccessData.bookedPartySize)}</p>
@@ -119,6 +118,8 @@ function CustomerBookingPage() {
   const location = useLocation()
   const availabilitySearch = location.state?.availabilitySearch
   const [slotDate, setSlotDate] = useState(availabilitySearch?.date || localDateString())
+  // the same object until the date changes: a new one at every render makes the picker drop what is being typed
+  const slotDay = useMemo(() => (slotDate ? dayjs(slotDate) : null), [slotDate])
   const [slotOptions, setSlotOptions] = useState([])
   const [slotOptionsDate, setSlotOptionsDate] = useState('')
   const [slotId, setSlotId] = useState(() => initialSlotId(availabilitySearch))
@@ -130,7 +131,7 @@ function CustomerBookingPage() {
   const [alternativeEmail, setAlternativeEmail] = useState('')
   const contactEmail = useAlternativeEmail ? alternativeEmail : accountEmail
   const [contactPhone, setContactPhone] = useState('')
-  const [specialRequirements, setSpecialRequirements] = useState(() => [newRequirement()])
+  const [specialRequirements, setSpecialRequirements] = useState([])
   const [isLoadingSlots, setIsLoadingSlots] = useState(true)
   const [isCheckingAvailability, setIsCheckingAvailability] = useState(false)
   const [isSubmitting, setIsSubmitting] = useState(false)
@@ -277,9 +278,8 @@ function CustomerBookingPage() {
     <main className="page booking-page">
       <header className="booking-header">
         <div>
-          <p className="eyebrow">MOUNTAINHUT · GUEST BOOKING</p>
           <h1>Book a table</h1>
-          <p className="form-intro">Choose a service time, tell us how many are joining, and we’ll take care of the seating.</p>
+          <p className="form-intro">Bookings close 2 hours before the time starts.</p>
         </div>
       </header>
 
@@ -290,7 +290,7 @@ function CustomerBookingPage() {
           <section className="booking-panel" aria-labelledby="choose-time-title">
             <div className="booking-panel-heading">
               <span className="section-step">01</span>
-              <div><h2 id="choose-time-title">Choose your service</h2><p>Select a date and an available time.</p></div>
+              <div><h2 id="choose-time-title">Day and time</h2></div>
             </div>
             <div className="booking-fields booking-time-fields">
               <label className="form-field">
@@ -298,7 +298,7 @@ function CustomerBookingPage() {
                 <DatePicker
                   className="mh-control"
                   format={DATE_INPUT_FORMATS}
-                  value={slotDate ? dayjs(slotDate) : null}
+                  value={slotDay}
                   disabledDate={date => date.isBefore(dayjs(localDateString()), 'day')}
                   onChange={date => handleDateChange(date ? date.format('YYYY-MM-DD') : '')}
                   allowClear={false}
@@ -330,7 +330,7 @@ function CustomerBookingPage() {
           <section className="booking-panel" aria-labelledby="party-size-title">
             <div className="booking-panel-heading">
               <span className="section-step">02</span>
-              <div><h2 id="party-size-title">Your party</h2><p>We’ll arrange the table or tables for your group.</p></div>
+              <div><h2 id="party-size-title">Guests</h2></div>
             </div>
             <label className="form-field party-size-field">
               <span>Number of guests <span className="required-mark" aria-hidden="true">*</span></span>
@@ -343,7 +343,7 @@ function CustomerBookingPage() {
           <section className="booking-panel" aria-labelledby="requirements-title">
             <div className="booking-panel-heading">
               <span className="section-step">03</span>
-              <div><h2 id="requirements-title">Special requirements <span className="optional-mark">(optional)</span></h2><p>Share dietary needs or allergies for your group.</p></div>
+              <div><h2 id="requirements-title">Allergies and diets</h2></div>
             </div>
             <div className="booking-fields">
               <div className="form-field form-field-wide requirements-field">
@@ -355,7 +355,7 @@ function CustomerBookingPage() {
           <section className="booking-panel" aria-labelledby="contact-title">
             <div className="booking-panel-heading">
               <span className="section-step">04</span>
-              <div><h2 id="contact-title">Contact details</h2><p>We’ll send your booking confirmation to this email.</p></div>
+              <div><h2 id="contact-title">Contact</h2></div>
             </div>
             <div className="booking-fields">
               <label className="form-field">
@@ -365,13 +365,13 @@ function CustomerBookingPage() {
               </label>
               <div className="form-field form-field-wide">
                 <span>Confirmation email</span>
-                <p className="field-hint">By default, we’ll send the confirmation to your account email: <strong>{accountEmail || 'No account email available'}</strong></p>
+                <p className="field-hint">The confirmation goes to <strong>{accountEmail || 'your account email'}</strong>.</p>
                 <Checkbox checked={useAlternativeEmail} onChange={(event) => {
                   setUseAlternativeEmail(event.target.checked)
                   setTouched((current) => ({ ...current, contactEmail: false }))
                   clearBookingConfirmation()
                 }}>
-                  I want to send the confirmation to a different email address.
+                  Send it to another email
                 </Checkbox>
                 {useAlternativeEmail && (
                   <label className="form-field alternative-email-field">
@@ -390,14 +390,12 @@ function CustomerBookingPage() {
         </div>
 
         <aside className="booking-summary" aria-label="Booking summary">
-          <p className="eyebrow">YOUR BOOKING</p>
-          <h2>Mountain Hut</h2>
+          <h2>Your booking</h2>
           <div className="summary-divider" />
           <div className="summary-line"><span>Date</span><strong>{slotDate ? formatDate(slotDate) : 'Choose a date'}</strong></div>
           <div className="summary-line"><span>Time</span><strong>{selectedSlot ? formatTimeRange(getSlotStart(selectedSlot), getSlotEnd(selectedSlot)) : 'Choose a time'}</strong></div>
           <div className="summary-line"><span>Guests</span><strong>{partySize || 0}</strong></div>
           {availability && <div className="summary-line"><span>Seats left</span><strong>{remainingSeats}</strong></div>}
-          <p className="summary-note">Reservations must be made at least 2 hours before the service time.</p>
           <Button className="submit-button booking-submit" type="primary" htmlType="submit" disabled={!canSubmit || isSubmitting} loading={isSubmitting}>
             {isSubmitting ? 'Confirming booking…' : 'Confirm booking'}
           </Button>

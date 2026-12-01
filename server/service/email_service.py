@@ -195,58 +195,58 @@ def format_booking_email_html(reservation: ReservationMailDTO) -> str:
   <meta charset="UTF-8">
   <title>Mountain Hut Booking Confirmation</title>
 </head>
-<body style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; background-color: #f8fafc; margin: 0; padding: 24px; color: #1e293b;">
-  <div style="max-width: 600px; margin: 0 auto; background-color: #ffffff; border-radius: 12px; overflow: hidden; border: 1px solid #e2e8f0; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05);">
+<body style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; background-color: #f7f4f0; margin: 0; padding: 24px; color: #2b211a;">
+  <div style="max-width: 600px; margin: 0 auto; background-color: #ffffff; border-radius: 12px; overflow: hidden; border: 1px solid #ddd3c7; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05);">
     
     <!-- Header -->
-    <div style="background-color: #0f172a; color: #ffffff; padding: 28px 24px; text-align: center;">
+    <div style="background-color: #2b211a; color: #ffffff; padding: 28px 24px; text-align: center;">
       <h1 style="margin: 0; font-size: 22px; font-weight: 700; letter-spacing: -0.5px;">Mountain Hut</h1>
-      <p style="margin: 6px 0 0; color: #94a3b8; font-size: 14px;">{'Reservation Updated' if reservation.changed else 'Reservation Confirmation'}</p>
+      <p style="margin: 6px 0 0; color: #d8ccbe; font-size: 14px;">{'Reservation Updated' if reservation.changed else 'Reservation Confirmation'}</p>
     </div>
 
     <!-- Body -->
     <div style="padding: 24px;">
       <p style="margin-top: 0; font-size: 16px;">Dear <strong>{hiker_name}</strong>,</p>
-      <p style="color: #475569; font-size: 15px; line-height: 1.5;">{'Your booking has been changed. Here are the new details:' if reservation.changed else 'Your table reservation is confirmed. Here are the details of your booking:'}</p>
+      <p style="color: #6b6158; font-size: 15px; line-height: 1.5;">{'Your booking has been changed. Here are the new details:' if reservation.changed else 'Your table reservation is confirmed. Here are the details of your booking:'}</p>
 
       <!-- Reference Badge -->
-      <div style="background-color: #f1f5f9; border-left: 4px solid #3b82f6; padding: 14px 18px; margin: 20px 0; border-radius: 0 8px 8px 0;">
-        <span style="font-size: 12px; text-transform: uppercase; color: #64748b; font-weight: 600;">Booking Reference</span>
-        <div style="font-size: 20px; font-weight: 800; color: #0f172a; letter-spacing: 0.5px;">{ref}</div>
+      <div style="background-color: #f1ede7; border-left: 4px solid #7a4b2a; padding: 14px 18px; margin: 20px 0; border-radius: 0 8px 8px 0;">
+        <span style="font-size: 12px; text-transform: uppercase; color: #6b6158; font-weight: 600;">Booking Reference</span>
+        <div style="font-size: 20px; font-weight: 800; color: #2b211a; letter-spacing: 0.5px;">{ref}</div>
       </div>
 
       <!-- Details Table -->
       <table style="width: 100%; border-collapse: collapse; margin-bottom: 24px; font-size: 14px;">
         <tr>
-          <td style="padding: 10px 0; border-bottom: 1px solid #f1f5f9; color: #64748b; width: 40%;">Booking Name</td>
-          <td style="padding: 10px 0; border-bottom: 1px solid #f1f5f9; font-weight: 600;">{booking_name}</td>
+          <td style="padding: 10px 0; border-bottom: 1px solid #f1ede7; color: #6b6158; width: 40%;">Booking Name</td>
+          <td style="padding: 10px 0; border-bottom: 1px solid #f1ede7; font-weight: 600;">{booking_name}</td>
         </tr>
         <tr>
-          <td style="padding: 10px 0; border-bottom: 1px solid #f1f5f9; color: #64748b;">Date</td>
-          <td style="padding: 10px 0; border-bottom: 1px solid #f1f5f9; font-weight: 600;">{date_str}</td>
+          <td style="padding: 10px 0; border-bottom: 1px solid #f1ede7; color: #6b6158;">Date</td>
+          <td style="padding: 10px 0; border-bottom: 1px solid #f1ede7; font-weight: 600;">{date_str}</td>
         </tr>
         <tr>
-          <td style="padding: 10px 0; border-bottom: 1px solid #f1f5f9; color: #64748b;">Time Slot</td>
-          <td style="padding: 10px 0; border-bottom: 1px solid #f1f5f9; font-weight: 600;">{time_slot}</td>
+          <td style="padding: 10px 0; border-bottom: 1px solid #f1ede7; color: #6b6158;">Time Slot</td>
+          <td style="padding: 10px 0; border-bottom: 1px solid #f1ede7; font-weight: 600;">{time_slot}</td>
         </tr>
         <tr>
-          <td style="padding: 10px 0; border-bottom: 1px solid #f1f5f9; color: #64748b;">Party Size</td>
-          <td style="padding: 10px 0; border-bottom: 1px solid #f1f5f9; font-weight: 600;">{party_size} person(s)</td>
+          <td style="padding: 10px 0; border-bottom: 1px solid #f1ede7; color: #6b6158;">Party Size</td>
+          <td style="padding: 10px 0; border-bottom: 1px solid #f1ede7; font-weight: 600;">{party_size} person(s)</td>
         </tr>
         <tr>
-          <td style="padding: 10px 0; border-bottom: 1px solid #f1f5f9; color: #64748b;">Special Requirements</td>
-          <td style="padding: 10px 0; border-bottom: 1px solid #f1f5f9; font-weight: 500; color: #334155;">{special_reqs}</td>
+          <td style="padding: 10px 0; border-bottom: 1px solid #f1ede7; color: #6b6158;">Special Requirements</td>
+          <td style="padding: 10px 0; border-bottom: 1px solid #f1ede7; font-weight: 500; color: #2b211a;">{special_reqs}</td>
         </tr>
       </table>
 
-      <p style="margin-bottom: 0; font-size: 14px; color: #475569;">
+      <p style="margin-bottom: 0; font-size: 14px; color: #6b6158;">
         We look forward to seeing you at the hut!<br>
         <strong>The Mountain Hut Team</strong>
       </p>
     </div>
 
     <!-- Footer -->
-    <div style="background-color: #f8fafc; border-top: 1px solid #e2e8f0; padding: 16px 24px; text-align: center; font-size: 12px; color: #94a3b8;">
+    <div style="background-color: #f7f4f0; border-top: 1px solid #ddd3c7; padding: 16px 24px; text-align: center; font-size: 12px; color: #6b6158;">
       Mountain Hut Hospitality & Refuge System &bull; Automatic notification &bull; Please do not reply directly to this email
     </div>
   </div>
@@ -272,14 +272,14 @@ def format_new_user_email_html(user: UserCreateDTO) -> str:
   <meta charset="UTF-8">
   <title>Mountain Hut - Account Created</title>
 </head>
-<body style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; background-color: #f8fafc; margin: 0; padding: 24px; color: #1e293b;">
+<body style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; background-color: #f7f4f0; margin: 0; padding: 24px; color: #2b211a;">
 
-  <div style="max-width: 600px; margin: 0 auto; background-color: #ffffff; border-radius: 12px; overflow: hidden; border: 1px solid #e2e8f0; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05);">
+  <div style="max-width: 600px; margin: 0 auto; background-color: #ffffff; border-radius: 12px; overflow: hidden; border: 1px solid #ddd3c7; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05);">
 
     <!-- Header -->
-    <div style="background-color: #0f172a; color: #ffffff; padding: 28px 24px; text-align: center;">
+    <div style="background-color: #2b211a; color: #ffffff; padding: 28px 24px; text-align: center;">
       <h1 style="margin: 0; font-size: 22px; font-weight: 700; letter-spacing: -0.5px;">Mountain Hut</h1>
-      <p style="margin: 6px 0 0; color: #94a3b8; font-size: 14px;">Your account has been created</p>
+      <p style="margin: 6px 0 0; color: #d8ccbe; font-size: 14px;">Your account has been created</p>
     </div>
 
     <!-- Body -->
@@ -288,14 +288,14 @@ def format_new_user_email_html(user: UserCreateDTO) -> str:
         Dear <strong>{first_name} {last_name}</strong>,
       </p>
 
-      <p style="color: #475569; font-size: 15px; line-height: 1.5;">
+      <p style="color: #6b6158; font-size: 15px; line-height: 1.5;">
         A Mountain Hut account has been created for you. You can use the credentials below to log in for the first time.
       </p>
 
       <!-- Credentials -->
-      <div style="background-color: #f1f5f9; border-left: 4px solid #3b82f6; padding: 14px 18px; margin: 20px 0; border-radius: 0 8px 8px 0;">
-        <span style="font-size: 12px; text-transform: uppercase; color: #64748b; font-weight: 600;">Temporary Password</span>
-        <div style="font-size: 20px; font-weight: 800; color: #0f172a; letter-spacing: 0.5px; word-break: break-word;">
+      <div style="background-color: #f1ede7; border-left: 4px solid #7a4b2a; padding: 14px 18px; margin: 20px 0; border-radius: 0 8px 8px 0;">
+        <span style="font-size: 12px; text-transform: uppercase; color: #6b6158; font-weight: 600;">Temporary Password</span>
+        <div style="font-size: 20px; font-weight: 800; color: #2b211a; letter-spacing: 0.5px; word-break: break-word;">
           {password}
         </div>
       </div>
@@ -310,19 +310,19 @@ def format_new_user_email_html(user: UserCreateDTO) -> str:
       <!-- Login Button -->
       <div style="text-align: center; margin: 28px 0;">
         <a href="{login_url}"
-           style="display: inline-block; background-color: #2563eb; color: #ffffff; text-decoration: none; padding: 12px 28px; border-radius: 8px; font-size: 15px; font-weight: 600;">
+           style="display: inline-block; background-color: #7a4b2a; color: #ffffff; text-decoration: none; padding: 12px 28px; border-radius: 8px; font-size: 15px; font-weight: 600;">
           Log In to Mountain Hut
         </a>
       </div>
 
-      <p style="margin-bottom: 0; font-size: 14px; color: #475569;">
+      <p style="margin-bottom: 0; font-size: 14px; color: #6b6158;">
         Welcome to Mountain Hut!<br>
         <strong>The Mountain Hut Team</strong>
       </p>
     </div>
 
     <!-- Footer -->
-    <div style="background-color: #f8fafc; border-top: 1px solid #e2e8f0; padding: 16px 24px; text-align: center; font-size: 12px; color: #94a3b8;">
+    <div style="background-color: #f7f4f0; border-top: 1px solid #ddd3c7; padding: 16px 24px; text-align: center; font-size: 12px; color: #6b6158;">
       Mountain Hut Hospitality & Refuge System &bull; Automatic notification &bull; Please do not reply directly to this email
     </div>
 
@@ -346,14 +346,14 @@ def format_change_password_request_html(content: ChangePasswordEmail) -> str:
   <meta charset="UTF-8">
   <title>Mountain Hut - Password Reset</title>
 </head>
-<body style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; background-color: #f8fafc; margin: 0; padding: 24px; color: #1e293b;">
+<body style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; background-color: #f7f4f0; margin: 0; padding: 24px; color: #2b211a;">
 
-  <div style="max-width: 600px; margin: 0 auto; background-color: #ffffff; border-radius: 12px; overflow: hidden; border: 1px solid #e2e8f0; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05);">
+  <div style="max-width: 600px; margin: 0 auto; background-color: #ffffff; border-radius: 12px; overflow: hidden; border: 1px solid #ddd3c7; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05);">
 
     <!-- Header -->
-    <div style="background-color: #0f172a; color: #ffffff; padding: 28px 24px; text-align: center;">
+    <div style="background-color: #2b211a; color: #ffffff; padding: 28px 24px; text-align: center;">
       <h1 style="margin: 0; font-size: 22px; font-weight: 700; letter-spacing: -0.5px;">Mountain Hut</h1>
-      <p style="margin: 6px 0 0; color: #94a3b8; font-size: 14px;">Password Reset Request</p>
+      <p style="margin: 6px 0 0; color: #d8ccbe; font-size: 14px;">Password Reset Request</p>
     </div>
 
     <!-- Body -->
@@ -363,7 +363,7 @@ def format_change_password_request_html(content: ChangePasswordEmail) -> str:
         Hello,
       </p>
 
-      <p style="color: #475569; font-size: 15px; line-height: 1.5;">
+      <p style="color: #6b6158; font-size: 15px; line-height: 1.5;">
         We received a request to reset the password associated with your Mountain Hut account.
         If you made this request, click the button below to choose a new password.
       </p>
@@ -371,12 +371,12 @@ def format_change_password_request_html(content: ChangePasswordEmail) -> str:
       <!-- Reset Button -->
       <div style="text-align: center; margin: 28px 0;">
         <a href="{link}"
-           style="display: inline-block; background-color: #2563eb; color: #ffffff; text-decoration: none; padding: 12px 28px; border-radius: 8px; font-size: 15px; font-weight: 600;">
+           style="display: inline-block; background-color: #7a4b2a; color: #ffffff; text-decoration: none; padding: 12px 28px; border-radius: 8px; font-size: 15px; font-weight: 600;">
           Reset Password
         </a>
       </div>
 
-      <p style="color: #475569; font-size: 14px; line-height: 1.5;">
+      <p style="color: #6b6158; font-size: 14px; line-height: 1.5;">
         This link will expire in <strong>24 hours</strong>.
         For security reasons, it can only be used once.
       </p>
@@ -390,13 +390,13 @@ def format_change_password_request_html(content: ChangePasswordEmail) -> str:
         </p>
       </div>
 
-      <p style="color: #475569; font-size: 14px; line-height: 1.5;">
+      <p style="color: #6b6158; font-size: 14px; line-height: 1.5;">
         If the button doesn't work, you can also copy and paste the following link into your browser:
         <br>
-        <a href="{link}" style="color: #2563eb; word-break: break-all;">{link}</a>
+        <a href="{link}" style="color: #7a4b2a; word-break: break-all;">{link}</a>
       </p>
 
-      <p style="margin-bottom: 0; font-size: 14px; color: #475569;">
+      <p style="margin-bottom: 0; font-size: 14px; color: #6b6158;">
         Best regards,<br>
         <strong>The Mountain Hut Team</strong>
       </p>
@@ -404,7 +404,7 @@ def format_change_password_request_html(content: ChangePasswordEmail) -> str:
     </div>
 
     <!-- Footer -->
-    <div style="background-color: #f8fafc; border-top: 1px solid #e2e8f0; padding: 16px 24px; text-align: center; font-size: 12px; color: #94a3b8;">
+    <div style="background-color: #f7f4f0; border-top: 1px solid #ddd3c7; padding: 16px 24px; text-align: center; font-size: 12px; color: #6b6158;">
       Mountain Hut Hospitality & Refuge System &bull; Automatic notification &bull; Please do not reply directly to this email
     </div>
 
