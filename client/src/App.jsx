@@ -23,15 +23,23 @@ function App() {
   return (
     <ConfigProvider
       theme={{
+        // "wood and stone" style: larch brown on warm stone grey, like the alpine club booking sites
         token: {
-          colorPrimary: '#1769aa',
-          colorText: '#18212f',
-          colorTextSecondary: '#64748b',
-          colorBorder: '#cbd5e1',
-          borderRadius: 8,
-          controlHeight: 46,
-          fontFamily: 'Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
-          fontSize: 14,
+          colorPrimary: '#9c4a1a',
+          colorText: '#2b211a',
+          colorTextSecondary: '#6b6158',
+          colorBorder: '#c9bdaf',
+          colorBgLayout: '#f1ede7',
+          colorSuccess: '#2f6b3a',
+          colorWarning: '#b7791f',
+          colorError: '#b42318',
+          borderRadius: 12,
+          controlHeight: 44,
+          fontFamily: '"Source Sans 3", system-ui, -apple-system, "Segoe UI", sans-serif',
+          fontSize: 16,
+        },
+        components: {
+          Button: { borderRadius: 999, fontWeight: 700, primaryShadow: 'none' },
         },
       }}
     >
