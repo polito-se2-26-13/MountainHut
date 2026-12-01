@@ -38,381 +38,129 @@ def send_with_retry(email_type,content, waits=(5, 10)):
         # flush, otherwise the line waits in a buffer when the output goes to a file or to Docker
         print(f"email not sent, {result.get('subject')}: {result.get('error')}", flush=True)
         
+# MH-97: the three mails are a white card with a walnut line on top, the name of the hut small in walnut, the text, the details
+# in a light box and the links in the sentences, no buttons (chosen by Luca); the plain text has no name at the top and keeps it as signature
+FOOTER = "Sent automatically, please don't reply to this email."
+P = 'style="margin: 0 0 16px;"'
+MUTED = 'style="margin: 0 0 16px; color: #6b6158; font-size: 14px;"'
+LINK = 'style="color: #7a4b2a; font-weight: 600; text-decoration: underline;"'
+
+def email_page(title: str, body: str) -> str:
+    """The HTML page around the body of every mail"""
+    return f"""<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>{title}</title>
+</head>
+<body style="margin: 0; padding: 24px; background-color: #f7f4f0; color: #2b211a; font-family: 'Segoe UI', Helvetica, Arial, sans-serif; font-size: 15px; line-height: 1.6;">
+  <div style="max-width: 560px; margin: 0 auto; padding: 24px; background-color: #ffffff; border: 1px solid #ddd3c7; border-top: 4px solid #7a4b2a; border-radius: 12px;">
+    <p style="margin: 0 0 16px; color: #7a4b2a; font-size: 12px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase;">Mountain Hut</p>
+    <h1 style="margin: 0 0 16px; font-size: 20px; line-height: 1.3;">{title}</h1>
+    {body}
+  </div>
+  <p style="max-width: 560px; margin: 12px auto 0; color: #6b6158; font-size: 12px; text-align: center;">{FOOTER}</p>
+</body>
+</html>"""
+
+def email_row(label: str, value: str) -> str:
+    cell = "padding: 4px 16px 4px 0; vertical-align: top;"
+    return f'<tr><td style="{cell} color: #6b6158;">{label}</td><td style="{cell} font-weight: 600;">{value}</td></tr>'
+
+def booking_heading_and_intro(reservation: ReservationMailDTO) -> tuple[str, str]:
+    """Title and first sentence of the booking mail, the same in the text and in the HTML (MH-03, MH-06)"""
+    guests = f"{reservation.party_size} guest{'' if reservation.party_size == 1 else 's'}"
+    table = f"{guests} on {reservation.date_str}, {reservation.time_slot}"
+    if reservation.changed:
+        return "Your booking has been changed", f"Your booking has been changed, the table is now for {table}."
+    return "Your table is reserved", f"Your table for {table} is reserved."
+
 def format_booking_email_text(reservation: ReservationMailDTO) -> str:
-    """
-    Generate plain text confirmation email for a reservation (MH-03).
-    Includes:
-    - booking reference
-    - date and time slot
-    - party size
-    - possible party requirements (allergies)
-    - name of the hiker who made the reservation
-    """
-    hiker_name=reservation.hiker_name
-    ref= reservation.booking_reference
-    date_str = reservation.date_str
-    time_slot = reservation.time_slot
-    party_size = reservation.party_size
-    booking_name=reservation.booking_name
+    """Plain text of the booking mail: who booked, when, how many and the requirements, no table numbers (MH-03, PO #24)"""
+    _, intro = booking_heading_and_intro(reservation)
     # PO issues #4 and #29: one line per requirement, the allergies marked
     special_reqs = "".join(
-        f"\n  - {'ALLERGY: ' if r.has_allergy else ''}{r.description}" for r in reservation.special_reqs
-    ) or "    None specified"
-    text = f"""============================================================
-           MOUNTAIN HUT - {'RESERVATION UPDATED' if reservation.changed else 'RESERVATION CONFIRMATION'}
-============================================================
+        f"\n- {'ALLERGY: ' if r.has_allergy else ''}{r.description}" for r in reservation.special_reqs
+    ) or " None specified"
+    return f"""Hello {reservation.hiker_name},
 
-Dear {hiker_name},
+{intro}
 
-{'Your booking has been changed. Here are the new details.' if reservation.changed else 'Thank you for booking with Mountain Hut! Your reservation is confirmed.'}
+Reference: {reservation.booking_reference}
+Booked under: {reservation.booking_name}
+Allergies and diets:{special_reqs}
 
-------------------------------------------------------------
-BOOKING DETAILS (Reference: {ref})
-------------------------------------------------------------
-* Booking Name:        {booking_name}
-* Booking Reference:   {ref}
-* Date:                {date_str}
-* Time Slot:           {time_slot}
-* Party Size:          {party_size} person(s)
-* Special Requests:{special_reqs}
+See you at the hut.
+Mountain Hut
 
-We look forward to welcoming you to the hut!
-
-Warm regards,
-The Mountain Hut Team
-============================================================
-"""
-    return text.strip()
+--
+{FOOTER}"""
 
 def format_new_user_email_text(user: UserCreateDTO) -> str:
-    """
-    Generate plain text email for a newly created hiker account.
-    Includes the user's name, temporary password and login link.
-    """
+    """Plain text of the mail with the temporary password of an account made by the staff (MH-07)"""
+    return f"""Hello {user.firstName} {user.lastName},
 
-    first_name = str(user.firstName)
-    last_name = str(user.lastName)
-    password = user.password
+The hut staff created a Mountain Hut account for you when they booked your table. Your temporary password is:
 
-    login_url = f"{FRONTEND_URL}/login"
+{user.password}
 
-    text = f"""============================================================
-           MOUNTAIN HUT - ACCOUNT CREATED
-============================================================
+Log in with this email address and the password above, and choose your own password: {FRONTEND_URL}/login
 
-Dear {first_name} {last_name},
+Mountain Hut
 
-A Mountain Hut account has been created for you.
-You can use the credentials below to log in for the first time.
-
-------------------------------------------------------------
-ACCOUNT CREDENTIALS
-------------------------------------------------------------
-* Username: {user.email}
-* Temporary Password: {password}
-
-IMPORTANT:
-You will be required to change your password the first time
-you log in.
-
-------------------------------------------------------------
-LOGIN
-------------------------------------------------------------
-Access Mountain Hut using the following link:
-
-{login_url}
-
-Welcome to Mountain Hut!
-
-Warm regards,
-The Mountain Hut Team
-============================================================
-"""
-    return text.strip()
+--
+{FOOTER}"""
 
 def format_change_password_request_text(content: ChangePasswordEmail) -> str:
-    """
-    Generate plain text email for password recovery.
-    The reset link expires after 24 hours.
-    """
+    """Plain text of the password recovery mail; the link lasts 24 hours (TOKEN_LIFESPAN_HOURS_FORGOT)"""
+    return f"""Hello,
 
-    link = str(content.link)
+Someone asked to reset the password of the Mountain Hut account with this email address. To choose a new password, open this link:
 
-    text = f"""============================================================
-           MOUNTAIN HUT - PASSWORD RESET REQUEST
-============================================================
+{content.link}
 
-Hello,
+The link works once and for 24 hours. If you did not ask for it, ignore this email and your password stays as it is.
 
-We received a request to reset the password associated
-with your Mountain Hut account.
+Mountain Hut
 
-If you made this request, use the link below to choose
-a new password:
-
-{link}
-
-------------------------------------------------------------
-IMPORTANT INFORMATION
-------------------------------------------------------------
-
-* This link will expire in 24 hours.
-* The link can only be used once.
-
-If you did not request a password reset, you can safely
-ignore and delete this email.
-
-Your password will remain unchanged.
-
-------------------------------------------------------------
-
-Best regards,
-The Mountain Hut Team
-
-============================================================
-"""
-    return text.strip()
+--
+{FOOTER}"""
 
 def format_booking_email_html(reservation: ReservationMailDTO) -> str:
-    """
-    Generate a clean, responsive HTML email template for booking confirmation (MH-03).
-    """
+    """HTML of the booking mail, with the same content as the plain text (MH-03)"""
+    heading, intro = booking_heading_and_intro(reservation)
     # name and requests are typed by the user: escaped, so they reach the mail as text and not as HTML or links
-    hiker_name=escape(reservation.hiker_name)
-    ref= reservation.booking_reference
-    date_str = reservation.date_str
-    time_slot = reservation.time_slot
-    party_size = reservation.party_size
-    # typed in the booking form, so as text like the name above, not as HTML
-    booking_name=escape(reservation.booking_name)
     special_reqs = "<br>".join(
         f'<strong style="color: #c2410c;">Allergy: {escape(r.description)}</strong>' if r.has_allergy else escape(r.description)
         for r in reservation.special_reqs
     ) or "None specified"
-    html = f"""<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <title>Mountain Hut Booking Confirmation</title>
-</head>
-<body style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; background-color: #f7f4f0; margin: 0; padding: 24px; color: #2b211a;">
-  <div style="max-width: 600px; margin: 0 auto; background-color: #ffffff; border-radius: 12px; overflow: hidden; border: 1px solid #ddd3c7; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05);">
-    
-    <!-- Header -->
-    <div style="background-color: #2b211a; color: #ffffff; padding: 28px 24px; text-align: center;">
-      <h1 style="margin: 0; font-size: 22px; font-weight: 700; letter-spacing: -0.5px;">Mountain Hut</h1>
-      <p style="margin: 6px 0 0; color: #d8ccbe; font-size: 14px;">{'Reservation Updated' if reservation.changed else 'Reservation Confirmation'}</p>
+    body = f"""<p {P}>Hello {escape(reservation.hiker_name)},</p>
+    <p {P}>{intro}</p>
+    <div style="background-color: #f7f4f0; border-radius: 8px; padding: 12px 16px;">
+    <table style="border-collapse: collapse; font-size: 15px;">
+      {email_row("Reference", reservation.booking_reference)}
+      {email_row("Booked under", escape(reservation.booking_name))}
+      {email_row("Allergies and diets", special_reqs)}
+    </table>
     </div>
-
-    <!-- Body -->
-    <div style="padding: 24px;">
-      <p style="margin-top: 0; font-size: 16px;">Dear <strong>{hiker_name}</strong>,</p>
-      <p style="color: #6b6158; font-size: 15px; line-height: 1.5;">{'Your booking has been changed. Here are the new details:' if reservation.changed else 'Your table reservation is confirmed. Here are the details of your booking:'}</p>
-
-      <!-- Reference Badge -->
-      <div style="background-color: #f1ede7; border-left: 4px solid #7a4b2a; padding: 14px 18px; margin: 20px 0; border-radius: 0 8px 8px 0;">
-        <span style="font-size: 12px; text-transform: uppercase; color: #6b6158; font-weight: 600;">Booking Reference</span>
-        <div style="font-size: 20px; font-weight: 800; color: #2b211a; letter-spacing: 0.5px;">{ref}</div>
-      </div>
-
-      <!-- Details Table -->
-      <table style="width: 100%; border-collapse: collapse; margin-bottom: 24px; font-size: 14px;">
-        <tr>
-          <td style="padding: 10px 0; border-bottom: 1px solid #f1ede7; color: #6b6158; width: 40%;">Booking Name</td>
-          <td style="padding: 10px 0; border-bottom: 1px solid #f1ede7; font-weight: 600;">{booking_name}</td>
-        </tr>
-        <tr>
-          <td style="padding: 10px 0; border-bottom: 1px solid #f1ede7; color: #6b6158;">Date</td>
-          <td style="padding: 10px 0; border-bottom: 1px solid #f1ede7; font-weight: 600;">{date_str}</td>
-        </tr>
-        <tr>
-          <td style="padding: 10px 0; border-bottom: 1px solid #f1ede7; color: #6b6158;">Time Slot</td>
-          <td style="padding: 10px 0; border-bottom: 1px solid #f1ede7; font-weight: 600;">{time_slot}</td>
-        </tr>
-        <tr>
-          <td style="padding: 10px 0; border-bottom: 1px solid #f1ede7; color: #6b6158;">Party Size</td>
-          <td style="padding: 10px 0; border-bottom: 1px solid #f1ede7; font-weight: 600;">{party_size} person(s)</td>
-        </tr>
-        <tr>
-          <td style="padding: 10px 0; border-bottom: 1px solid #f1ede7; color: #6b6158;">Special Requirements</td>
-          <td style="padding: 10px 0; border-bottom: 1px solid #f1ede7; font-weight: 500; color: #2b211a;">{special_reqs}</td>
-        </tr>
-      </table>
-
-      <p style="margin-bottom: 0; font-size: 14px; color: #6b6158;">
-        We look forward to seeing you at the hut!<br>
-        <strong>The Mountain Hut Team</strong>
-      </p>
-    </div>
-
-    <!-- Footer -->
-    <div style="background-color: #f7f4f0; border-top: 1px solid #ddd3c7; padding: 16px 24px; text-align: center; font-size: 12px; color: #6b6158;">
-      Mountain Hut Hospitality & Refuge System &bull; Automatic notification &bull; Please do not reply directly to this email
-    </div>
-  </div>
-</body>
-</html>"""
-    return html
+    <p style="margin: 24px 0 0;">See you at the hut.</p>"""
+    return email_page(heading, body)
 
 def format_new_user_email_html(user: UserCreateDTO) -> str:
-    """
-    Generate an HTML email for a newly created hiker account.
-    The user must change the password at the first login.
-    """
-
-    first_name = escape(str(user.firstName))
-    last_name = escape(str(user.lastName))
-    password = escape(user.password)
-
-    login_url = f"{FRONTEND_URL}/login"
-
-    html = f"""<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <title>Mountain Hut - Account Created</title>
-</head>
-<body style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; background-color: #f7f4f0; margin: 0; padding: 24px; color: #2b211a;">
-
-  <div style="max-width: 600px; margin: 0 auto; background-color: #ffffff; border-radius: 12px; overflow: hidden; border: 1px solid #ddd3c7; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05);">
-
-    <!-- Header -->
-    <div style="background-color: #2b211a; color: #ffffff; padding: 28px 24px; text-align: center;">
-      <h1 style="margin: 0; font-size: 22px; font-weight: 700; letter-spacing: -0.5px;">Mountain Hut</h1>
-      <p style="margin: 6px 0 0; color: #d8ccbe; font-size: 14px;">Your account has been created</p>
-    </div>
-
-    <!-- Body -->
-    <div style="padding: 24px;">
-      <p style="margin-top: 0; font-size: 16px;">
-        Dear <strong>{first_name} {last_name}</strong>,
-      </p>
-
-      <p style="color: #6b6158; font-size: 15px; line-height: 1.5;">
-        A Mountain Hut account has been created for you. You can use the credentials below to log in for the first time.
-      </p>
-
-      <!-- Credentials -->
-      <div style="background-color: #f1ede7; border-left: 4px solid #7a4b2a; padding: 14px 18px; margin: 20px 0; border-radius: 0 8px 8px 0;">
-        <span style="font-size: 12px; text-transform: uppercase; color: #6b6158; font-weight: 600;">Temporary Password</span>
-        <div style="font-size: 20px; font-weight: 800; color: #2b211a; letter-spacing: 0.5px; word-break: break-word;">
-          {password}
-        </div>
-      </div>
-
-      <!-- First Login Warning -->
-      <div style="background-color: #fff7ed; border-left: 4px solid #f97316; padding: 14px 18px; margin: 20px 0; border-radius: 0 8px 8px 0;">
-        <p style="margin: 0; font-size: 14px; color: #9a3412; line-height: 1.5;">
-          <strong>Important:</strong> You will be required to change this password the first time you log in.
-        </p>
-      </div>
-
-      <!-- Login Button -->
-      <div style="text-align: center; margin: 28px 0;">
-        <a href="{login_url}"
-           style="display: inline-block; background-color: #7a4b2a; color: #ffffff; text-decoration: none; padding: 12px 28px; border-radius: 8px; font-size: 15px; font-weight: 600;">
-          Log In to Mountain Hut
-        </a>
-      </div>
-
-      <p style="margin-bottom: 0; font-size: 14px; color: #6b6158;">
-        Welcome to Mountain Hut!<br>
-        <strong>The Mountain Hut Team</strong>
-      </p>
-    </div>
-
-    <!-- Footer -->
-    <div style="background-color: #f7f4f0; border-top: 1px solid #ddd3c7; padding: 16px 24px; text-align: center; font-size: 12px; color: #6b6158;">
-      Mountain Hut Hospitality & Refuge System &bull; Automatic notification &bull; Please do not reply directly to this email
-    </div>
-
-  </div>
-</body>
-</html>"""
-
-    return html
+    """HTML of the mail with the temporary password of an account made by the staff (MH-07)"""
+    body = f"""<p {P}>Hello {escape(str(user.firstName))} {escape(str(user.lastName))},</p>
+    <p {P}>The hut staff created a Mountain Hut account for you when they booked your table. Your temporary password is:</p>
+    <div style="margin: 0 0 16px; background-color: #f7f4f0; border-radius: 8px; padding: 12px 16px; font-family: Consolas, Menlo, monospace; font-size: 20px; font-weight: 700; word-break: break-all;">{escape(user.password)}</div>
+    <p {P}><a href="{FRONTEND_URL}/login" {LINK}>Log in to Mountain Hut</a> with this email address and the password above, and choose your own password.</p>"""
+    return email_page("Your account is ready", body)
 
 def format_change_password_request_html(content: ChangePasswordEmail) -> str:
-    """
-    Generate an HTML email for password recovery.
-    The reset link expires after 24 hours.
-    """
-
+    """HTML of the password recovery mail; the link lasts 24 hours (TOKEN_LIFESPAN_HOURS_FORGOT)"""
     link = escape(str(content.link))
-
-    html = f"""<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <title>Mountain Hut - Password Reset</title>
-</head>
-<body style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; background-color: #f7f4f0; margin: 0; padding: 24px; color: #2b211a;">
-
-  <div style="max-width: 600px; margin: 0 auto; background-color: #ffffff; border-radius: 12px; overflow: hidden; border: 1px solid #ddd3c7; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05);">
-
-    <!-- Header -->
-    <div style="background-color: #2b211a; color: #ffffff; padding: 28px 24px; text-align: center;">
-      <h1 style="margin: 0; font-size: 22px; font-weight: 700; letter-spacing: -0.5px;">Mountain Hut</h1>
-      <p style="margin: 6px 0 0; color: #d8ccbe; font-size: 14px;">Password Reset Request</p>
-    </div>
-
-    <!-- Body -->
-    <div style="padding: 24px;">
-
-      <p style="margin-top: 0; font-size: 16px;">
-        Hello,
-      </p>
-
-      <p style="color: #6b6158; font-size: 15px; line-height: 1.5;">
-        We received a request to reset the password associated with your Mountain Hut account.
-        If you made this request, click the button below to choose a new password.
-      </p>
-
-      <!-- Reset Button -->
-      <div style="text-align: center; margin: 28px 0;">
-        <a href="{link}"
-           style="display: inline-block; background-color: #7a4b2a; color: #ffffff; text-decoration: none; padding: 12px 28px; border-radius: 8px; font-size: 15px; font-weight: 600;">
-          Reset Password
-        </a>
-      </div>
-
-      <p style="color: #6b6158; font-size: 14px; line-height: 1.5;">
-        This link will expire in <strong>24 hours</strong>.
-        For security reasons, it can only be used once.
-      </p>
-
-      <!-- Security Warning -->
-      <div style="background-color: #fff7ed; border-left: 4px solid #f97316; padding: 14px 18px; margin: 20px 0; border-radius: 0 8px 8px 0;">
-        <p style="margin: 0; font-size: 14px; color: #9a3412; line-height: 1.5;">
-          <strong>Didn't request a password reset?</strong><br>
-          If you did not make this request, you can safely ignore and delete this email.
-          Your password will remain unchanged.
-        </p>
-      </div>
-
-      <p style="color: #6b6158; font-size: 14px; line-height: 1.5;">
-        If the button doesn't work, you can also copy and paste the following link into your browser:
-        <br>
-        <a href="{link}" style="color: #7a4b2a; word-break: break-all;">{link}</a>
-      </p>
-
-      <p style="margin-bottom: 0; font-size: 14px; color: #6b6158;">
-        Best regards,<br>
-        <strong>The Mountain Hut Team</strong>
-      </p>
-
-    </div>
-
-    <!-- Footer -->
-    <div style="background-color: #f7f4f0; border-top: 1px solid #ddd3c7; padding: 16px 24px; text-align: center; font-size: 12px; color: #6b6158;">
-      Mountain Hut Hospitality & Refuge System &bull; Automatic notification &bull; Please do not reply directly to this email
-    </div>
-
-  </div>
-</body>
-</html>"""
-
-    return html
+    body = f"""<p {P}>Hello,</p>
+    <p {P}>Someone asked to reset the password of the Mountain Hut account with this email address. <a href="{link}" {LINK}>Choose a new password</a>.</p>
+    <p {MUTED}>The link works once and for 24 hours. If you did not ask for it, ignore this email and your password stays as it is.</p>"""
+    return email_page("Reset your password", body)
 
 def email_subject(reservation: ReservationMailDTO) -> str:
   return f"Mountain Hut Booking {'Updated' if reservation.changed else 'Confirmation'} [{reservation.booking_reference}]"
@@ -425,14 +173,14 @@ def send_booking_confirmation_email(reservation: ReservationMailDTO) -> Dict[str
   return sender_email(subject,to_email,text_content,html_content)
 
 def send_password_to_user_email(user:UserCreateDTO):
-  subject="First login in Mountain Hut"
+  subject="Your Mountain Hut account"
   to_email=user.email
   text_content= format_new_user_email_text(user)
   html_content= format_new_user_email_html(user)
   return sender_email(subject,to_email,text_content,html_content)
 
 def send_reset_password_to_user_email(content:ChangePasswordEmail):
-  subject="Reset password in Mountain Hut"
+  subject="Reset your Mountain Hut password"
   to_email=content.email
   text_content= format_change_password_request_text(content)
   html_content= format_change_password_request_html(content)

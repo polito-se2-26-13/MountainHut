@@ -227,7 +227,7 @@ async def test_confirmation_email_follows_the_product_owner(test_db, monkeypatch
         assert res.booking_reference in body
         assert (date.today() + timedelta(days=7)).strftime("%d/%m/%Y") in body
         assert "12:30-13:30" in body
-        assert "4 person(s)" in body
+        assert "4 guests" in body
         assert "Gluten-free bread" in body
         assert "T1" not in body and "T2" not in body
         assert "Assigned" not in body and "adjacent" not in body and "2 hours" not in body
