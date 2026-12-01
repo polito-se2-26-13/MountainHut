@@ -584,25 +584,6 @@ header .back-link {
   grid-column: 1 / -1;
 }
 
-.form-field input,
-.form-field select {
-  width: 100%;
-  min-height: 2.9rem;
-  padding: 0.65rem 0.75rem;
-  border: 1px solid #cbd5e1;
-  border-radius: 0.5rem;
-  background: #fff;
-  color: #18212f;
-  font: inherit;
-  font-weight: 400;
-}
-
-.form-field input:focus,
-.form-field select:focus {
-  border-color: #1769aa;
-  outline: 3px solid rgb(23 105 170 / 16%);
-}
-
 .form-field [aria-invalid="true"] {
   border-color: #c62828;
 }
@@ -628,22 +609,6 @@ header .back-link {
   width: 100%;
   min-height: 3rem;
   margin-top: 1.75rem;
-  border: 0;
-  border-radius: 0.5rem;
-  background: #1769aa;
-  color: #fff;
-  cursor: pointer;
-  font: inherit;
-  font-weight: 650;
-}
-
-.submit-button:hover:not(:disabled) {
-  background: #125486;
-}
-
-.submit-button:disabled {
-  cursor: wait;
-  opacity: 0.65;
 }
 
 .required-note {
@@ -930,27 +895,8 @@ header .back-link {
   flex: 1;
 }
 
-.secondary-button,
-.add-table-button {
-  border: 1px solid #cbd5e1;
-  border-radius: 0.5rem;
-  background: #fff;
-  color: #334155;
-  cursor: pointer;
-  font: inherit;
-  font-size: 0.85rem;
-  font-weight: 600;
-}
-
 .copy-button {
-  min-height: 2.9rem;
-  padding: 0.6rem 1rem;
   white-space: nowrap;
-}
-
-.secondary-button:disabled {
-  cursor: not-allowed;
-  opacity: 0.55;
 }
 
 .table-list {
@@ -1024,12 +970,6 @@ header .back-link {
   font-size: 0.85rem;
 }
 
-.add-table-button {
-  padding: 0.65rem 0.85rem;
-  border-color: #bfdbfe;
-  color: #1769aa;
-}
-
 .table-actions {
   display: flex;
   align-items: center;
@@ -1042,13 +982,7 @@ header .back-link {
 }
 
 .clear-selection-button {
-  min-height: 2.9rem;
-  padding: 0.65rem 0.85rem;
   white-space: nowrap;
-}
-
-.add-table-button:hover {
-  background: #eff6ff;
 }
 
 .slot-form-footer {
@@ -1162,23 +1096,6 @@ header .back-link {
 
 .booking-time-fields {
   grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-
-.booking-fields textarea {
-  width: 100%;
-  min-height: 6rem;
-  padding: 0.7rem 0.75rem;
-  border: 1px solid #cbd5e1;
-  border-radius: 0.5rem;
-  color: #18212f;
-  font: inherit;
-  font-weight: 400;
-  resize: vertical;
-}
-
-.booking-fields textarea:focus {
-  border-color: #1769aa;
-  outline: 3px solid rgb(23 105 170 / 16%);
 }
 
 .booking-fields [aria-invalid="true"] {
@@ -1792,16 +1709,6 @@ header .back-link {
 }
 
 @media (max-width: 560px) {
-  /* Keep mobile browsers from auto-zooming focused native controls. This
-     preserves the viewport coordinates used to place native select menus. */
-  .booking-page .form-field input,
-  .booking-page .form-field select,
-  .booking-page .form-field textarea,
-  .slot-page .form-field input,
-  .slot-page .form-field select {
-    font-size: 16px;
-  }
-
   .page {
     width: min(100% - 1.25rem, 72rem);
     padding-top: 2rem;
@@ -2074,155 +1981,12 @@ header .back-link {
   min-width: 0;
 }
 
-.form-field .ant-input:not(textarea),
-.form-field .ant-input-affix-wrapper,
-.form-field .ant-picker,
-.form-field .ant-select-single .ant-select-selector,
-.form-field .ant-input-number {
-  box-sizing: border-box;
-  height: 46px;
-  min-height: 46px;
-  border-color: #cbd5e1;
-  border-radius: 0.5rem;
-  background: #fff;
-  color: #18212f;
-  font-family: inherit;
-  font-size: 0.9rem;
-  font-weight: 400;
-  box-shadow: none;
-}
-
-.form-field .ant-input:not(textarea),
-.form-field .ant-input-affix-wrapper,
-.form-field .ant-picker {
-  padding: 0 0.75rem;
-}
-
-.form-field .ant-input-affix-wrapper .ant-input {
-  height: auto;
-  min-height: auto;
-  padding: 0;
-  border: 0;
-  line-height: 1.5;
-}
-
-.form-field .ant-input-affix-wrapper .ant-input:focus {
-  border: 0;
-  outline: 0;
-  box-shadow: none;
-}
-
-.form-field .ant-select-single {
-  height: 46px;
-}
-
-.form-field .ant-select-single .ant-select-selector {
-  align-items: center;
-  padding: 0 0.75rem;
-}
-
-.form-field .ant-select-single .ant-select-selection-item,
-.form-field .ant-select-single .ant-select-selection-placeholder {
-  line-height: 1.5;
-}
-
-.form-field .ant-picker-input > input {
-  height: auto;
-  min-height: 0;
-  padding: 0;
-  line-height: 1.5;
-}
-
-.form-field .ant-input-number-input-wrap input {
-  height: 44px;
-  min-height: 0;
-  padding: 0 0.75rem;
-  color: #18212f;
-  font: inherit;
-  line-height: 1.5;
-}
-
 .form-field textarea.ant-input {
-  height: auto;
   min-height: 6rem;
-  padding: 0.7rem 0.75rem;
   resize: vertical;
 }
 
-.form-field .ant-input:hover,
-.form-field .ant-input-affix-wrapper:hover,
-.form-field .ant-picker:hover,
-.form-field .ant-select:hover .ant-select-selector,
-.form-field .ant-input-number:hover {
-  border-color: #1769aa;
-}
-
-.form-field .ant-input:focus,
-.form-field .ant-input-affix-wrapper-focused,
-.form-field .ant-picker-focused,
-.form-field .ant-select-focused .ant-select-selector,
-.form-field .ant-input-number-focused {
-  border-color: #1769aa;
-  box-shadow: 0 0 0 3px rgb(23 105 170 / 16%);
-}
-
-.form-field [aria-invalid="true"],
-.form-field .ant-input[aria-invalid="true"] {
-  border-color: #c62828;
-}
-
-.ant-btn.submit-button {
-  display: inline-flex;
-  min-height: 3rem;
-  align-items: center;
-  justify-content: center;
-  border: 0;
-  border-radius: 0.5rem;
-  background: #1769aa;
-  box-shadow: none;
-  color: #fff;
-  font-family: inherit;
-  font-size: 0.95rem;
-  font-weight: 650;
-}
-
-.ant-btn.submit-button:hover:not(:disabled) {
-  background: #125486;
-  color: #fff;
-}
-
-.ant-btn.secondary-button,
-.ant-btn.add-table-button {
-  height: auto;
-  font-family: inherit;
-}
-
-.ant-btn.secondary-button {
-  border-color: #cbd5e1;
-  border-radius: 0.5rem;
-  color: #334155;
-  font-size: 0.85rem;
-  font-weight: 600;
-}
-
-.ant-btn.add-table-button {
-  border-color: #bfdbfe;
-  border-radius: 0.5rem;
-  color: #1769aa;
-  font-size: 0.85rem;
-  font-weight: 600;
-}
-
 @media (max-width: 560px) {
-  .form-field .ant-input:not(textarea),
-  .form-field .ant-input-affix-wrapper,
-  .form-field .ant-picker,
-  .form-field .ant-select,
-  .form-field .ant-input-number,
-  .form-field .ant-select-single .ant-select-selector {
-    font-size: 16px;
-  }
-
   .ant-picker-dropdown,
   .ant-select-dropdown {
     max-width: calc(100vw - 1rem);
