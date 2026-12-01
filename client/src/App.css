@@ -27,26 +27,34 @@
   width: min(100% - 2rem, 74rem);
 }
 
-.reservation-history-header {
+/* one header for the pages of the hiker and of the staff */
+.reservation-history-header,
+.booking-header,
+.slot-page-header {
   display: flex;
-  align-items: center;
+  align-items: flex-end;
   justify-content: space-between;
   gap: 2rem;
   margin-bottom: 2rem;
 }
 
-.reservation-history-header .back-link {
+.reservation-history-header .back-link,
+.booking-header .back-link,
+.slot-page-header .back-link {
   margin: 0 0 1.5rem;
-  color: var(--mh-primary);
-  text-decoration: none;
 }
 
-.reservation-history-header h1 {
+.reservation-history-header h1,
+.booking-header h1,
+.slot-page-header h1 {
   margin-bottom: 0.5rem;
   font-size: clamp(2rem, 5vw, 3rem);
 }
 
-.reservation-history-header .form-intro {
+.reservation-history-header .form-intro,
+.booking-header .form-intro,
+.slot-page-header .form-intro {
+  max-width: 42rem;
   margin: 0;
 }
 
@@ -58,9 +66,8 @@
   margin: 1.35rem 0 0;
   padding: 0.75rem 1.2rem;
   border: 1px solid var(--mh-primary);
-  border-radius: 0.55rem;
+  border-radius: 999px;
   background: var(--mh-primary);
-  box-shadow: 0 0.5rem 1.4rem rgb(156 74 26 / 18%);
   color: #fff;
   font-weight: 700;
   text-decoration: none;
@@ -72,11 +79,13 @@
   background: var(--mh-primary-hover);
 }
 
+/* the same empty state as the empty table list of the staff */
 .reservation-history-empty {
-  padding: 1.25rem 1.5rem;
-  border: 1px solid var(--mh-border);
+  padding: 2.2rem 1rem;
+  border: 1px dashed var(--mh-border);
   border-radius: 0.8rem;
   background: #fff;
+  text-align: center;
 }
 
 .reservation-history-list li {
@@ -84,10 +93,8 @@
   gap: 0.45rem;
   padding: 1.25rem 1.5rem;
   border: 1px solid var(--mh-border);
-  border-left: 4px solid var(--mh-primary);
   border-radius: 0.8rem;
   background: #fff;
-  box-shadow: 0 0.5rem 1.5rem rgb(43 33 26 / 6%);
   color: var(--mh-muted);
 }
 
@@ -756,34 +763,12 @@
   padding: 2.5rem 0 4rem;
 }
 
-.slot-page-header {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 2rem;
-  margin-bottom: 2rem;
-}
-
-.slot-page-header .back-link {
-  margin: 0 0 1.5rem;
-  color: var(--mh-primary);
-  text-decoration: none;
-}
-
 .eyebrow {
   margin-bottom: 0.6rem;
   color: var(--mh-primary);
   font-size: 0.72rem;
   font-weight: 750;
   letter-spacing: 0.12em;
-}
-
-.slot-page-header h1 {
-  font-size: clamp(1.9rem, 5vw, 2.7rem);
-}
-
-.slot-page-header .form-intro {
-  margin: 0;
 }
 
 .capacity-card {
@@ -810,14 +795,6 @@
 .slot-form {
   display: grid;
   gap: 1.25rem;
-}
-
-.slot-panel {
-  padding: clamp(1.25rem, 3vw, 2rem);
-  border: 1px solid var(--mh-border);
-  border-radius: 0.9rem;
-  background: #fff;
-  box-shadow: 0 0.4rem 1.5rem rgb(43 33 26 / 4%);
 }
 
 .section-heading {
@@ -1014,30 +991,6 @@
   padding: 2.5rem 0 4rem;
 }
 
-.booking-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 2rem;
-  margin-bottom: 2rem;
-}
-
-.booking-header .back-link {
-  margin: 0 0 1.5rem;
-  color: var(--mh-primary);
-  text-decoration: none;
-}
-
-.booking-header h1 {
-  margin-bottom: 0.5rem;
-  font-size: clamp(2rem, 5vw, 3rem);
-}
-
-.booking-header .form-intro {
-  max-width: 42rem;
-  margin: 0;
-}
-
 .booking-layout {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 19rem;
@@ -1050,16 +1003,18 @@
   gap: 1.1rem;
 }
 
+/* one flat white panel on the stone background, for the hiker and the staff */
 .booking-panel,
-.booking-summary {
+.booking-summary,
+.slot-panel {
   border: 1px solid var(--mh-border);
   border-radius: 0.9rem;
   background: #fff;
-  box-shadow: 0 0.4rem 1.5rem rgb(43 33 26 / 4%);
 }
 
-.booking-panel {
-  padding: clamp(1.2rem, 3vw, 1.75rem);
+.booking-panel,
+.slot-panel {
+  padding: clamp(1.25rem, 3vw, 1.75rem);
 }
 
 .booking-panel-heading {
@@ -1527,7 +1482,7 @@
   gap: 0.7rem;
   margin-top: 0.3rem;
   padding: 0.7rem 1rem;
-  border-radius: 0.5rem;
+  border-radius: 999px;
   background: var(--mh-primary);
   color: #fff;
   font-weight: 650;
