@@ -21,6 +21,8 @@
   font-family: "Source Sans 3", system-ui, -apple-system, "Segoe UI", sans-serif;
   color: var(--mh-text);
   background: var(--mh-stone);
+  /* room for the scrollbar is kept, so the page does not jump sideways when a list makes it taller */
+  scrollbar-gutter: stable;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
