@@ -1545,21 +1545,33 @@
     width: 100%;
   }
 
+  /* side by side the service time was cut to "Choose a servi…" */
   .slot-form-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .table-list {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .slot-definition-action {
-    grid-column: 1 / -1;
-    align-items: flex-end;
+  /* the empty label only lined the button up with the fields of the same row */
+  .slot-definition-action > span {
+    display: none;
   }
 
   .define-slot-button {
-    width: auto;
+    width: 100%;
+  }
+
+  /* Save stays in reach while the employee scrolls the tables */
+  .slot-form-footer {
+    position: sticky;
+    z-index: 5;
+    bottom: 0;
+    margin: 0 -0.625rem;
+    padding: 0.75rem 0.625rem max(0.75rem, env(safe-area-inset-bottom));
+    border-top: 1px solid var(--mh-border);
+    background: var(--mh-stone);
   }
 
   .save-slot-button {

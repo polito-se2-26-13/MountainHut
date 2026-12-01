@@ -169,7 +169,7 @@ function EmployeeSlotConfigPage() {
     <main className="page slot-page">
       <header className="slot-page-header">
         <div>
-          <p className="eyebrow">MOUNTAINHUT · EMPLOYEE TOOLS</p>
+          <p className="eyebrow">MOUNTAINHUT · STAFF TOOLS</p>
           <h1>Service slots &amp; table setup</h1>
           <p className="form-intro">Choose a defined service time and the physical tables available on that date.</p>
         </div>
@@ -193,6 +193,7 @@ function EmployeeSlotConfigPage() {
                 className="mh-control"
                 format={DATE_INPUT_FORMATS}
                 value={slotDate ? dayjs(slotDate) : null}
+                disabledDate={date => date.isBefore(dayjs(localDateString()), 'day')}
                 onChange={date => setSlotDate(date ? date.format('YYYY-MM-DD') : '')}
                 allowClear={false}
               />

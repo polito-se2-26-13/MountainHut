@@ -139,7 +139,8 @@ function ReservationDetailsPanel({
     <div className="staff-fields-grid">
       <label className="form-field">
         <span>Date</span>
-        <DatePicker className="mh-control" format={DATE_INPUT_FORMATS} value={dayjs(date)} onChange={changeDate} allowClear={false} />
+        <DatePicker className="mh-control" format={DATE_INPUT_FORMATS} value={dayjs(date)} onChange={changeDate} allowClear={false}
+          disabledDate={(value) => value.isBefore(dayjs(localDateString()), 'day')} />
       </label>
       <label className="form-field">
         <span>Service time</span>
@@ -414,7 +415,7 @@ function StaffReservationPage() {
     <main className="page slot-page staff-reservation-page">
       <header className="slot-page-header">
         <div>
-          <p className="eyebrow">MOUNTAINHUT · EMPLOYEE TOOLS</p>
+          <p className="eyebrow">MOUNTAINHUT · STAFF TOOLS</p>
           <h1>Reserve for a hiker</h1>
           <p className="form-intro">Book a table for a walk-in guest or someone calling ahead.</p>
         </div>
