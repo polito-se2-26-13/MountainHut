@@ -81,7 +81,6 @@ function AvailabilityPage() {
 
       <section className="availability-search booking-panel" aria-labelledby="availability-slots-title">
         <div className="booking-panel-heading">
-          <span className="section-step">01</span>
           <div><h2 id="availability-slots-title">Available service times</h2><p>Select a time to see seating details and continue to booking.</p></div>
         </div>
         <div className="booking-fields availability-fields availability-filter-fields">

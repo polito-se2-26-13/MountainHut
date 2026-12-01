@@ -1130,11 +1130,15 @@
   max-width: 18rem;
 }
 
-.availability-hint {
+/* the same box for the output while loading and the p after it, so the panel does not jump;
+   .booking-panel beats the output rule of antd Form, which adds 15px on top and the big text */
+.booking-panel .availability-hint {
   display: block;
-  margin-top: 0.85rem;
+  margin: 0.85rem 0 0;
+  padding: 0;
   color: var(--mh-muted);
   font-size: 0.82rem;
+  line-height: 1.5;
 }
 
 .availability-card {

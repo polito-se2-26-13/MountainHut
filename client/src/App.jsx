@@ -40,6 +40,8 @@ function App() {
         },
         components: {
           Button: { borderRadius: 999, fontWeight: 700, primaryShadow: 'none' },
+          // the − and + of the party size get 44 px, big enough for a thumb
+          InputNumber: { paddingInline: 14 },
         },
       }}
     >

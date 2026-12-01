@@ -6,7 +6,13 @@ const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || '/api';
 export async function apiRequest(path, options = {}) {
   const { skipAuthRedirect = false, ...requestOptions } = options
   const normalizedPath = path.startsWith('/') ? path : `/${path}`;
-  const response = await fetch(`${API_BASE_URL}${normalizedPath}`, requestOptions);
+  let response;
+  try {
+    response = await fetch(`${API_BASE_URL}${normalizedPath}`, requestOptions);
+  } catch {
+    // no answer at all (no network, server down): the browser's "Failed to fetch" means nothing to a hiker
+    throw new Error('The hut cannot be reached right now. Check your connection and try again.');
+  }
   // the login sent with the request expired or is no longer valid: sign out and go back to the login page
   if (response.status === 401 && requestOptions.headers?.Authorization && !skipAuthRedirect) {
     forgetStoredSession();
