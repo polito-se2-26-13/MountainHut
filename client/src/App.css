@@ -221,9 +221,9 @@
   justify-content: center;
   margin: 0;
   padding: 0.8rem 1.35rem;
-  border: 1px solid var(--mh-primary);
-  border-radius: 0.55rem;
-  color: var(--mh-primary);
+  border: 1px solid rgb(255 255 255 / 70%);
+  border-radius: 999px;
+  color: #fff;
   font-size: 0.95rem;
   font-weight: 700;
   text-decoration: none;
@@ -276,8 +276,21 @@
   position: absolute;
   z-index: -1;
   inset: 0;
-  background: linear-gradient(90deg, rgb(249 247 237 / 82%) 0%, rgb(249 247 237 / 64%) 40%, rgb(249 247 237 / 14%) 100%),
-    linear-gradient(0deg, rgb(249 247 237 / 16%), transparent 58%);
+  background: rgb(28 20 14 / 45%);
+  content: '';
+}
+
+/* the bottom edge of the photo cut like a mountain ridge */
+.home-page::after,
+.role-home-page::after {
+  position: absolute;
+  z-index: -1;
+  right: 0;
+  bottom: -1px;
+  left: 0;
+  height: clamp(2.5rem, 6vw, 4.5rem);
+  background: var(--mh-stone);
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 70' preserveAspectRatio='none'%3E%3Cpath d='M0 70V44l90-14 80 16 90-32 70 24 80-14 90 26 90-30 70 14 100-28 80 34 90-14 80 20 90-28 100 18v34Z'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
   content: '';
 }
 
@@ -289,7 +302,7 @@
 
 .role-home-kicker {
   margin: 0 0 1rem;
-  color: var(--mh-primary);
+  color: var(--mh-amber);
   font-size: 0.76rem;
   font-weight: 750;
   letter-spacing: 0.2em;
@@ -297,14 +310,14 @@
 
 .role-home-greeting {
   margin: 0 0 0.5rem;
-  color: var(--mh-muted);
+  color: var(--mh-on-wood-muted);
   font-size: 1rem;
 }
 
 .role-home-content h1 {
   max-width: 15ch;
   margin: 0;
-  color: var(--mh-text);
+  color: #fff;
   font-size: clamp(2.7rem, 6.5vw, 5.7rem);
   line-height: 1.02;
   text-wrap: balance;
@@ -313,7 +326,7 @@
 .role-home-description {
   max-width: 42rem;
   margin: 1rem 0 0;
-  color: var(--mh-muted);
+  color: var(--mh-on-wood-muted);
   font-size: clamp(1rem, 1.7vw, 1.2rem);
   line-height: 1.6;
 }
@@ -336,7 +349,7 @@
   padding: 1.35rem 1.5rem;
   border: 1px solid rgb(255 255 255 / 48%);
   border-radius: 1rem;
-  background: rgb(255 255 255 / 78%);
+  background: rgb(255 255 255 / 94%);
   box-shadow: 0 1rem 2.8rem rgb(43 33 26 / 18%);
   color: var(--mh-text);
   text-decoration: none;
@@ -347,7 +360,7 @@
 
 .role-home-card:hover {
   transform: translateY(-4px);
-  background: rgb(255 255 255 / 90%);
+  background: #fff;
   box-shadow: 0 1.25rem 3rem rgb(43 33 26 / 26%);
 }
 
@@ -391,7 +404,7 @@
 
 .role-home-role {
   margin: 1.5rem 0 0;
-  color: var(--mh-muted);
+  color: var(--mh-on-wood-muted);
   font-size: 0.85rem;
 }
 
@@ -399,12 +412,8 @@
   .role-home-page {
     align-items: flex-end;
     padding-top: 7rem;
-    padding-bottom: 2.5rem;
+    padding-bottom: 3.5rem;
     background-position: 58% center;
-  }
-
-  .role-home-page::before {
-    background: linear-gradient(0deg, rgb(249 247 237 / 92%) 0%, rgb(249 247 237 / 78%) 58%, rgb(249 247 237 / 18%) 100%);
   }
 
   .role-home-content h1 {
@@ -427,26 +436,19 @@
   position: absolute;
   z-index: -1;
   inset: 0;
-  background: linear-gradient(
-    45deg,
-    rgb(249 247 237 / 98%) 0%,
-    rgb(249 247 237 / 91%) 22%,
-    rgb(249 247 237 / 67%) 37%,
-    rgb(249 247 237 / 22%) 53%,
-    transparent 67%
-  );
+  background: rgb(28 20 14 / 45%);
   content: '';
 }
 
 .home-hero-copy {
   width: min(100%, 58rem);
-  color: var(--mh-text);
+  color: var(--mh-on-wood);
   animation: home-copy-enter 550ms ease-out both;
 }
 
 .home-kicker {
   margin: 0 0 0.75rem;
-  color: var(--mh-primary);
+  color: var(--mh-amber);
   font-size: 0.76rem;
   font-weight: 750;
   letter-spacing: 0.2em;
@@ -454,14 +456,14 @@
 
 .home-hero-copy h1 {
   margin: 0;
-  color: var(--mh-text);
+  color: #fff;
   font-size: clamp(3.3rem, 8vw, 6.7rem);
   line-height: 0.98;
 }
 
 .home-welcome {
   margin-top: 1.1rem;
-  color: var(--mh-text);
+  color: var(--mh-on-wood);
   font-size: clamp(1.35rem, 3vw, 2.1rem);
   font-weight: 550;
   line-height: 1.25;
@@ -469,13 +471,8 @@
 
 .home-description {
   margin-top: 0.55rem;
-  color: var(--mh-muted);
+  color: var(--mh-on-wood-muted);
   font-size: clamp(0.98rem, 1.5vw, 1.12rem);
-}
-
-.home-actions a:last-child {
-  background: rgb(255 255 255 / 72%);
-  backdrop-filter: blur(5px);
 }
 
 .home-actions a:hover {
@@ -487,12 +484,12 @@
   box-shadow: 0 0.7rem 1.7rem rgb(156 74 26 / 28%);
 }
 
-.home-actions a:last-child:hover {
-  background: #fff;
+.home-actions a:not(:first-child):hover {
+  background: rgb(255 255 255 / 14%);
 }
 
 .home-actions a:focus-visible {
-  outline: 3px solid var(--mh-text);
+  outline: 3px solid #fff;
   outline-offset: 4px;
 }
 
@@ -1775,17 +1772,7 @@
 
   .home-page {
     background-position: 66% center;
-    padding-bottom: 2.5rem;
-  }
-
-  .home-page::before {
-    background: linear-gradient(
-      45deg,
-      rgb(249 247 237 / 98%) 0%,
-      rgb(249 247 237 / 92%) 35%,
-      rgb(249 247 237 / 52%) 61%,
-      transparent 80%
-    );
+    padding-bottom: 3.5rem;
   }
 
   .home-hero-copy h1 {
