@@ -1,3 +1,20 @@
+import dayjs from 'dayjs'
+
+// one way to write a day in every page: Tue 8 Dec 2026
+export const DATE_FORMAT = 'ddd D MMM YYYY'
+// a picker shows 8 Dec 2026 and also takes a typed 2026-12-08 or 08/12/2026;
+// no weekday there, because antd cannot read a typed ddd back and then never calls onChange
+export const DATE_INPUT_FORMATS = ['D MMM YYYY', 'YYYY-MM-DD', 'DD/MM/YYYY']
+
+export function formatDate(date) {
+  return date ? dayjs(date).format(DATE_FORMAT) : ''
+}
+
+// 12:00 – 13:30, without the seconds a time may carry
+export function formatTimeRange(start, end) {
+  return `${start.slice(0, 5)} – ${end.slice(0, 5)}`
+}
+
 // GET /api/slots answers with a list of SlotDetail, in camelCase
 export function normalizeSlots(response) {
   return Array.isArray(response) ? response : []
@@ -16,7 +33,7 @@ export function getSlotEnd(slot) {
 }
 
 export function formatSlotLabel(slot) {
-  return `${slot.startTime} – ${slot.endTime}${slot.mealType ? ` · ${slot.mealType}` : ''}`
+  return `${formatTimeRange(slot.startTime, slot.endTime)}${slot.mealType ? ` · ${slot.mealType}` : ''}`
 }
 
 // today in the browser's time zone, as YYYY-MM-DD (toISOString alone would give the UTC day)

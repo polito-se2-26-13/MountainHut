@@ -5,14 +5,9 @@ import { Navigate } from 'react-router';
 import { apiRequest } from '../api/api.js';
 import { useAuth } from '../auth/AuthContext.jsx';
 import { useToast } from '../components/ToastProvider.jsx';
-import { getSlotId, localDateString, normalizeSlots } from '../utils/slots.js';
+import { DATE_INPUT_FORMATS, formatDate, formatSlotLabel, getSlotId, localDateString, normalizeSlots } from '../utils/slots.js';
 
 const staffRoles = new Set(['Employee', 'Warden']);
-
-function slotLabel(slot) {
-  const mealType = slot.mealType ? ' · ' + slot.mealType : '';
-  return slot.startTime + '–' + slot.endTime + mealType;
-}
 
 // times are "HH:MM", so comparing the strings compares the times
 function overlaps(a, b) {
@@ -196,7 +191,7 @@ function EmployeeSlotConfigPage() {
               <span>Date <span className="required-mark">*</span></span>
               <DatePicker
                 className="mh-control"
-                format="YYYY-MM-DD"
+                format={DATE_INPUT_FORMATS}
                 value={slotDate ? dayjs(slotDate) : null}
                 onChange={date => setSlotDate(date ? date.format('YYYY-MM-DD') : '')}
                 allowClear={false}
@@ -212,7 +207,7 @@ function EmployeeSlotConfigPage() {
                 loading={isLoading}
                 options={availableTimeSlots.map(slot => ({
                   value: String(slot.id),
-                  label: slotLabel(slot),
+                  label: formatSlotLabel(slot),
                   // greyed out when it overlaps a slot already saved on this date: the backend refuses it,
                   // and the same times would only save that slot again (changing a slot is MH-19)
                   disabled: copySourceOptions.some(saved => overlaps(slot, saved)),
@@ -242,7 +237,7 @@ function EmployeeSlotConfigPage() {
                 placeholder={copySourceOptions.length ? 'Choose a saved time slot' : 'No saved slots for this date'}
                 onChange={setSelectedSourceSlotId}
                 disabled={isLoading || !copySourceOptions.length}
-                options={copySourceOptions.map(slot => ({ value: String(getSlotId(slot)), label: `${slot.date} ${slotLabel(slot)}` }))}
+                options={copySourceOptions.map(slot => ({ value: String(getSlotId(slot)), label: `${formatDate(slot.date)} ${formatSlotLabel(slot)}` }))}
               />
             </label>
             <Button className="secondary-button copy-button" htmlType="button" onClick={copyTables} disabled={isLoading || !copySourceOptions.length}>

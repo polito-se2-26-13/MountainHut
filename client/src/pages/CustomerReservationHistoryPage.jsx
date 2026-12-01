@@ -6,7 +6,7 @@ import { apiRequest } from '../api/api.js';
 import { useAuth } from '../auth/AuthContext.jsx';
 import { useToast } from '../components/ToastProvider.jsx';
 import RequirementsEditor, { requirementsBody, withIds } from '../components/RequirementsEditor.jsx';
-import { formatSlotLabel, getSlotId, getSlotStart, isAtLeast, normalizeSlots } from '../utils/slots.js';
+import { DATE_INPUT_FORMATS, formatDate, formatSlotLabel, formatTimeRange, getSlotId, getSlotStart, isAtLeast, normalizeSlots } from '../utils/slots.js';
 
 const CHANGE_WINDOW_MS = 48 * 60 * 60 * 1000;
 
@@ -218,7 +218,7 @@ function CustomerReservationHistoryPage() {
                   <strong>{reservation.booking_reference || 'Booking'}</strong>
                   {reservation.date && (
                     <span>
-                      {reservation.date} · {reservation.start_time}–{reservation.end_time}
+                      {formatDate(reservation.date)} · {formatTimeRange(reservation.start_time, reservation.end_time)}
                     </span>
                   )}
                   <span>
@@ -319,7 +319,7 @@ function CustomerReservationHistoryPage() {
                 </span>
                 <DatePicker
                   className="mh-control"
-                  format="YYYY-MM-DD"
+                  format={DATE_INPUT_FORMATS}
                   value={form.date ? dayjs(form.date) : null}
                   disabledDate={date => date.isBefore(dayjs(), 'day')}
                   onChange={value => {

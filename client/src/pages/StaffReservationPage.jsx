@@ -6,7 +6,7 @@ import { apiRequest } from '../api/api.js'
 import { useAuth } from '../auth/AuthContext.jsx'
 import { useToast } from '../components/ToastProvider.jsx'
 import RequirementsEditor, { newRequirement, requirementsBody } from '../components/RequirementsEditor.jsx'
-import { formatSlotLabel, getSlotEnd, getSlotId, getSlotStart, localDateString, normalizeSlots } from '../utils/slots.js'
+import { DATE_INPUT_FORMATS, formatDate, formatSlotLabel, formatTimeRange, getSlotEnd, getSlotId, getSlotStart, localDateString, normalizeSlots } from '../utils/slots.js'
 import { emailPattern } from '../utils/validation.js'
 
 const staffRoles = new Set(['Employee', 'Warden'])
@@ -139,7 +139,7 @@ function ReservationDetailsPanel({
     <div className="staff-fields-grid">
       <label className="form-field">
         <span>Date</span>
-        <DatePicker className="mh-control" format="YYYY-MM-DD" value={dayjs(date)} onChange={changeDate} allowClear={false} />
+        <DatePicker className="mh-control" format={DATE_INPUT_FORMATS} value={dayjs(date)} onChange={changeDate} allowClear={false} />
       </label>
       <label className="form-field">
         <span>Service time</span>
@@ -471,7 +471,7 @@ function StaffReservationPage() {
         {confirmation && <div className="staff-confirmation">
           <p>Reference <strong>{confirmation.booking_reference}</strong></p>
           <p>
-            {date} · {getSlotStart(confirmation.slot)}–{getSlotEnd(confirmation.slot)} · {confirmation.partySize} {getPartyLabel(confirmation.partySize)}
+            {formatDate(date)} · {formatTimeRange(getSlotStart(confirmation.slot), getSlotEnd(confirmation.slot))} · {confirmation.partySize} {getPartyLabel(confirmation.partySize)}
           </p>
           {confirmation.assigned_tables?.length > 0 && <p>
             Tables: <strong>{confirmation.assigned_tables.map((table) => table.table_number).join(', ')}</strong>

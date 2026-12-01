@@ -6,7 +6,7 @@ import { apiRequest } from '../api/api.js'
 import { useAuth } from '../auth/AuthContext.jsx'
 import { useToast } from '../components/ToastProvider.jsx'
 import RequirementsEditor, { newRequirement, requirementsBody } from '../components/RequirementsEditor.jsx'
-import { formatSlotLabel, getSlotEnd, getSlotId, getSlotStart, isAtLeast, localDateString, normalizeSlots } from '../utils/slots.js'
+import { DATE_INPUT_FORMATS, formatDate, formatSlotLabel, formatTimeRange, getSlotEnd, getSlotId, getSlotStart, isAtLeast, localDateString, normalizeSlots } from '../utils/slots.js'
 import { emailPattern } from '../utils/validation.js'
 
 const TWO_HOURS_MS = 2 * 60 * 60 * 1000
@@ -82,7 +82,7 @@ function BookingConfirmation({ bookingSuccessData }) {
         <p className="eyebrow">BOOKING CONFIRMED</p>
         <h2 id="booking-confirmation-title">Your table is reserved</h2>
         <p>Reference <strong>{bookingSuccessData.booking_reference}</strong></p>
-        <p>{bookingSuccessData.bookingDate} · {bookingSuccessData.bookingTime}–{bookingSuccessData.bookingEndTime} · {bookingSuccessData.bookedPartySize} {guestWord(bookingSuccessData.bookedPartySize)}</p>
+        <p>{formatDate(bookingSuccessData.bookingDate)} · {formatTimeRange(bookingSuccessData.bookingTime, bookingSuccessData.bookingEndTime)} · {bookingSuccessData.bookedPartySize} {guestWord(bookingSuccessData.bookedPartySize)}</p>
       </div>
     </section>
   )
@@ -297,7 +297,7 @@ function CustomerBookingPage() {
                 <span>Date <span className="required-mark" aria-hidden="true">*</span></span>
                 <DatePicker
                   className="mh-control"
-                  format="YYYY-MM-DD"
+                  format={DATE_INPUT_FORMATS}
                   value={slotDate ? dayjs(slotDate) : null}
                   disabledDate={date => date.isBefore(dayjs(localDateString()), 'day')}
                   onChange={date => handleDateChange(date ? date.format('YYYY-MM-DD') : '')}
@@ -393,8 +393,8 @@ function CustomerBookingPage() {
           <p className="eyebrow">YOUR BOOKING</p>
           <h2>Mountain Hut</h2>
           <div className="summary-divider" />
-          <div className="summary-line"><span>Date</span><strong>{slotDate || 'Choose a date'}</strong></div>
-          <div className="summary-line"><span>Time</span><strong>{selectedSlot ? `${getSlotStart(selectedSlot)} – ${getSlotEnd(selectedSlot)}` : 'Choose a time'}</strong></div>
+          <div className="summary-line"><span>Date</span><strong>{slotDate ? formatDate(slotDate) : 'Choose a date'}</strong></div>
+          <div className="summary-line"><span>Time</span><strong>{selectedSlot ? formatTimeRange(getSlotStart(selectedSlot), getSlotEnd(selectedSlot)) : 'Choose a time'}</strong></div>
           <div className="summary-line"><span>Guests</span><strong>{partySize || 0}</strong></div>
           {availability && <div className="summary-line"><span>Seats left</span><strong>{remainingSeats}</strong></div>}
           <p className="summary-note">Reservations must be made at least 2 hours before the service time.</p>

@@ -4,7 +4,7 @@ import dayjs from 'dayjs'
 import { Link } from 'react-router'
 import { apiRequest } from '../api/api.js'
 import { useAuth } from '../auth/AuthContext.jsx'
-import { isAtLeast, localDateString, normalizeSlots } from '../utils/slots.js'
+import { DATE_INPUT_FORMATS, formatDate, formatTimeRange, isAtLeast, localDateString, normalizeSlots } from '../utils/slots.js'
 
 const TWO_HOURS_MS = 2 * 60 * 60 * 1000
 
@@ -49,7 +49,7 @@ function AvailabilityPage() {
   if (loading) {
     slotContent = <output className="availability-empty">Loading available times…</output>
   } else if (slots.length === 0) {
-    slotContent = <output className="availability-empty">No available service times for {date}. Choose another date or group size.</output>
+    slotContent = <output className="availability-empty">No available service times for {formatDate(date)}. Choose another date or group size.</output>
   } else {
     slotContent = (
       <ul className="availability-slot-list">
@@ -58,7 +58,7 @@ function AvailabilityPage() {
           return <li key={slot.slot_id}>
             <button className={`availability-slot${active ? ' selected' : ''}`} type="button"
               aria-pressed={Boolean(active)} onClick={() => setSelected({ key: requestKey, slot })}>
-              <span><strong>{slot.start_time}–{slot.end_time}</strong>{slot.meal_type && <small>{slot.meal_type}</small>}</span>
+              <span><strong>{formatTimeRange(slot.start_time, slot.end_time)}</strong>{slot.meal_type && <small>{slot.meal_type}</small>}</span>
               <span className="availability-slot-seats">{slot.remaining_seats} seats left <span aria-hidden="true">→</span></span>
             </button>
           </li>
@@ -86,7 +86,7 @@ function AvailabilityPage() {
         <div className="booking-fields availability-fields availability-filter-fields">
           <label className="form-field">
             <span>Date</span>
-            <DatePicker className="mh-control" format="YYYY-MM-DD" value={date ? dayjs(date) : null}
+            <DatePicker className="mh-control" format={DATE_INPUT_FORMATS} value={date ? dayjs(date) : null}
               disabledDate={(value) => value.isBefore(dayjs(localDateString()), 'day')}
               onChange={(value) => setDate(value?.format('YYYY-MM-DD') || localDateString())} allowClear={false} />
           </label>
@@ -104,7 +104,7 @@ function AvailabilityPage() {
         <div className="availability-result-content">
           <p className="eyebrow">GOOD NEWS</p>
           <h2>There is availability</h2>
-          <p>Your party of {partySize} can be seated for {selectedSlot.start_time}–{selectedSlot.end_time}. {selectedSlot.remaining_seats} seats remain.</p>
+          <p>Your party of {partySize} can be seated for {formatTimeRange(selectedSlot.start_time, selectedSlot.end_time)}. {selectedSlot.remaining_seats} seats remain.</p>
           {selectedSlot.layout_summary && <p className="layout-summary"><strong>Seating preview:</strong> {selectedSlot.layout_summary}</p>}
           <Link className="submit-button availability-book" to={bookingPath} state={{ availabilitySearch: {
             date, partySize, slotId: selectedSlot.slot_id,
