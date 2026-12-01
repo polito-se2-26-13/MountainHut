@@ -16,7 +16,8 @@ function AvailabilityPage() {
   const [selected, setSelected] = useState(null)
   const requestKey = `${date}:${partySize}`
   const isCurrentResult = availabilityResult?.key === requestKey
-  const slots = isCurrentResult ? availabilityResult.slots : []
+  // the last list stays on screen while the next one loads, so the page does not jump at every + or −
+  const slots = availabilityResult?.slots ?? []
   const loading = !isCurrentResult
   const error = isCurrentResult ? availabilityResult.error : ''
   const selectedSlot = selected?.key === requestKey ? selected.slot : null
@@ -46,17 +47,13 @@ function AvailabilityPage() {
   }, [date, partySize, requestKey])
 
   let slotContent
-  if (loading) {
-    slotContent = <output className="availability-empty">Loading available times…</output>
-  } else if (slots.length === 0) {
-    slotContent = <output className="availability-empty">No available service times for {formatDate(date)}. Choose another date or group size.</output>
-  } else {
+  if (slots.length) {
     slotContent = (
-      <ul className="availability-slot-list">
+      <ul className={`availability-slot-list${loading ? ' availability-updating' : ''}`} aria-busy={loading}>
         {slots.map((slot) => {
           const active = selectedSlot && slot.slot_id === selectedSlot.slot_id
           return <li key={slot.slot_id}>
-            <button className={`availability-slot${active ? ' selected' : ''}`} type="button"
+            <button className={`availability-slot${active ? ' selected' : ''}`} type="button" disabled={loading}
               aria-pressed={Boolean(active)} onClick={() => setSelected({ key: requestKey, slot })}>
               <span><strong>{formatTimeRange(slot.start_time, slot.end_time)}</strong>{slot.meal_type && <small>{slot.meal_type}</small>}</span>
               <span className="availability-slot-seats">{slot.remaining_seats} seats left <span aria-hidden="true">→</span></span>
@@ -65,6 +62,10 @@ function AvailabilityPage() {
         })}
       </ul>
     )
+  } else if (loading) {
+    slotContent = <output className="availability-empty">Loading available times…</output>
+  } else {
+    slotContent = <output className="availability-empty">No available service times for {formatDate(date)}. Choose another date or group size.</output>
   }
 
   return (

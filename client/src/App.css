@@ -1429,6 +1429,15 @@
   list-style: none;
 }
 
+/* the list of the last search, faded until the new one arrives */
+.availability-updating {
+  opacity: 0.55;
+}
+
+.availability-updating .availability-slot {
+  cursor: progress;
+}
+
 .availability-slot { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 1rem; padding: 0.95rem 1rem; border: 1px solid var(--mh-border); border-radius: 0.7rem; background: #fff; color: var(--mh-text); text-align: left; cursor: pointer; transition: border-color 140ms ease, background 140ms ease, box-shadow 140ms ease; }
 .availability-slot:hover, .availability-slot.selected { border-color: var(--mh-primary); background: var(--mh-primary-soft); box-shadow: 0 0 0 2px var(--mh-primary-soft); }
 .availability-slot > span:first-child { display: flex; flex-wrap: wrap; gap: 0.3rem 0.65rem; align-items: baseline; }
