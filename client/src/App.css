@@ -1423,23 +1423,6 @@
   text-align: left;
 }
 
-.account-menu-link {
-  display: flex;
-  align-items: center;
-  gap: 0.6rem;
-  margin: 0;
-  padding: 0.65rem 0.75rem;
-  border-radius: 0.5rem;
-  color: var(--mh-primary);
-  font-size: 0.85rem;
-  font-weight: 650;
-  text-decoration: none;
-}
-
-.account-menu-link:hover {
-  background: var(--mh-primary-soft);
-}
-
 .account-signout:hover {
   background: #fef3f2;
 }
@@ -1496,12 +1479,6 @@
 .availability-slot small { color: var(--mh-muted); }
 .availability-slot-seats { color: var(--mh-success); font-size: 0.88rem; font-weight: 650; white-space: nowrap; }
 
-.availability-submit {
-  min-width: 12rem;
-  margin-top: 1.25rem;
-  padding: 0.7rem 1.2rem;
-}
-
 .availability-error {
   display: block;
   margin-top: 0.75rem;
@@ -1541,17 +1518,6 @@
 .availability-result h2 { margin: 0 0 0.4rem; color: var(--mh-text); font-size: 1.3rem; }
 .availability-result-content > p { margin: 0.3rem 0; font-size: 0.9rem; }
 .layout-summary { padding-top: 0.25rem; }
-
-.availability-layout {
-  display: grid;
-  gap: 0.45rem;
-  margin: 0.85rem 0 1rem;
-  padding: 0;
-  list-style: none;
-}
-
-.availability-layout li { display: flex; flex-wrap: wrap; gap: 0.35rem 0.7rem; font-size: 0.85rem; }
-.availability-layout li span { color: var(--mh-muted); }
 
 .availability-book {
   display: inline-flex;
