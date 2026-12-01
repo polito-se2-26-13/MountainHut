@@ -311,8 +311,6 @@
   margin: 0;
   color: #12313a;
   font-size: clamp(2.7rem, 6.5vw, 5.7rem);
-  font-weight: 740;
-  letter-spacing: -0.05em;
   line-height: 1.02;
   text-wrap: balance;
 }
@@ -463,8 +461,6 @@
   margin: 0;
   color: #12313a;
   font-size: clamp(3.3rem, 8vw, 6.7rem);
-  font-weight: 750;
-  letter-spacing: -0.055em;
   line-height: 0.98;
 }
 
