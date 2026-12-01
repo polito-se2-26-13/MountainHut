@@ -23,9 +23,9 @@ function App() {
   return (
     <ConfigProvider
       theme={{
-        // "wood and stone" style: larch brown on warm stone grey, like the alpine club booking sites
+        // wood and warm stone like the alpine club booking sites, walnut for the actions: browner than the error red
         token: {
-          colorPrimary: '#9c4a1a',
+          colorPrimary: '#7a4b2a',
           colorText: '#2b211a',
           colorTextSecondary: '#6b6158',
           colorBorder: '#c9bdaf',

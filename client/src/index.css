@@ -1,8 +1,8 @@
 :root {
-  /* "wood and stone" palette, the same values as the antd theme in App.jsx */
-  --mh-primary: #9c4a1a;
-  --mh-primary-hover: #7d3a13;
-  --mh-primary-soft: #f8e9dc;
+  /* wood and stone, with walnut for the actions; the same values as the antd theme in App.jsx */
+  --mh-primary: #7a4b2a;
+  --mh-primary-hover: #5f3a20;
+  --mh-primary-soft: #efe3d8;
   --mh-wood: #2b211a;
   --mh-on-wood: #f6f1ea;
   --mh-on-wood-muted: #d8ccbe;
@@ -16,6 +16,8 @@
   --mh-warning: #b7791f;
   --mh-error: #b42318;
   --mh-radius: 12px;
+  /* height of the mountain ridge at the bottom of the two homes; their content keeps clear of it */
+  --mh-ridge: clamp(2.5rem, 6vw, 4.5rem);
   --mh-font-title: Oswald, "Arial Narrow", sans-serif;
 
   font-family: "Source Sans 3", system-ui, -apple-system, "Segoe UI", sans-serif;

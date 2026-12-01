@@ -237,11 +237,11 @@
   transition: transform 160ms ease, background-color 160ms ease, box-shadow 160ms ease;
 }
 
+/* it keeps the light border of the other two: walnut alone would get lost on the dark photo */
 .home-actions a:first-child {
-  border-color: var(--mh-primary);
   background: var(--mh-primary);
   color: #fff;
-  box-shadow: 0 0.5rem 1.4rem rgb(156 74 26 / 22%);
+  box-shadow: 0 0.5rem 1.4rem rgb(122 75 42 / 22%);
 }
 
 .home-page {
@@ -254,7 +254,7 @@
   justify-content: flex-end;
   overflow: hidden;
   margin: 0;
-  padding: 0 clamp(1.25rem, 7vw, 7rem) clamp(2.5rem, 8vh, 6rem);
+  padding: 0 clamp(1.25rem, 7vw, 7rem) calc(var(--mh-ridge) + clamp(2.5rem, 9vh, 6rem));
   isolation: isolate;
   background-color: var(--mh-wood);
   background-image: url('/DSC00372.jpg');
@@ -270,7 +270,7 @@
   min-height: 100svh;
   align-items: center;
   margin: 0;
-  padding: clamp(5.5rem, 11vh, 8rem) clamp(1.25rem, 8vw, 8rem) clamp(3rem, 8vh, 6rem);
+  padding: clamp(5.5rem, 11vh, 8rem) clamp(1.25rem, 8vw, 8rem) calc(var(--mh-ridge) + clamp(2rem, 6vh, 4rem));
   overflow: hidden;
   isolation: isolate;
   background-color: var(--mh-text);
@@ -295,7 +295,7 @@
   right: 0;
   bottom: -1px;
   left: 0;
-  height: clamp(2.5rem, 6vw, 4.5rem);
+  height: var(--mh-ridge);
   background: var(--mh-stone);
   mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 70' preserveAspectRatio='none'%3E%3Cpath d='M0 70V44l90-14 80 16 90-32 70 24 80-14 90 26 90-30 70 14 100-28 80 34 90-14 80 20 90-28 100 18v34Z'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
   content: '';
@@ -338,10 +338,11 @@
   line-height: 1.6;
 }
 
+/* wide enough that a card title such as "Check availability" stays on one line */
 .role-home-actions {
   display: grid;
-  width: min(100%, 53rem);
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+  width: min(100%, 64rem);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr));
   gap: 1rem;
   margin-top: clamp(2rem, 5vh, 3.5rem);
 }
@@ -372,7 +373,7 @@
 }
 
 .role-home-card:focus-visible {
-  outline: 3px solid rgb(156 74 26 / 45%);
+  outline: 3px solid rgb(122 75 42 / 45%);
   outline-offset: 4px;
 }
 
@@ -419,7 +420,7 @@
   .role-home-page {
     align-items: flex-end;
     padding-top: 7rem;
-    padding-bottom: 3.5rem;
+    padding-bottom: calc(var(--mh-ridge) + 2rem);
     background-position: 58% center;
   }
 
@@ -488,7 +489,7 @@
 
 .home-actions a:first-child:hover {
   background: var(--mh-primary-hover);
-  box-shadow: 0 0.7rem 1.7rem rgb(156 74 26 / 28%);
+  box-shadow: 0 0.7rem 1.7rem rgb(122 75 42 / 28%);
 }
 
 .home-actions a:not(:first-child):hover {
@@ -902,14 +903,14 @@
 }
 
 .table-choice-card:hover {
-  border-color: rgb(156 74 26 / 45%);
+  border-color: rgb(122 75 42 / 45%);
   background: var(--mh-primary-soft);
 }
 
 .table-choice-card-selected {
   border-color: var(--mh-primary);
   background: var(--mh-primary-soft);
-  box-shadow: 0 0 0 2px rgb(156 74 26 / 10%);
+  box-shadow: 0 0 0 2px rgb(122 75 42 / 10%);
 }
 
 .table-index {
@@ -942,8 +943,10 @@
   font-size: 0.85rem;
 }
 
+/* the two buttons go on two lines on a small phone instead of making the page wider than the screen */
 .table-actions {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 0.75rem;
   margin-top: 0.9rem;
@@ -1329,7 +1332,7 @@
 }
 
 .account-avatar:focus-visible {
-  outline: 3px solid rgb(156 74 26 / 35%);
+  outline: 3px solid rgb(122 75 42 / 35%);
   outline-offset: 3px;
 }
 
@@ -1718,7 +1721,7 @@
 
   .home-page {
     background-position: 66% center;
-    padding-bottom: 3.5rem;
+    padding-bottom: calc(var(--mh-ridge) + 2rem);
   }
 
   .home-hero-copy h1 {
