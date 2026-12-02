@@ -235,13 +235,19 @@ function CustomerReservationHistoryPage() {
                     {reservation.start_time && `${formatTimeRange(reservation.start_time, reservation.end_time)} · `}
                     {reservation.party_size} guest{reservation.party_size === 1 ? '' : 's'}
                   </strong>
-                  {reservation.special_requirements?.length > 0 && (
-                    <span>{reservation.special_requirements.map(item => item.description).join(', ')}</span>
-                  )}
                   <span className="reservation-meta">
                     <span className={`reservation-status reservation-status-${reservation.status?.toLowerCase()}`}>
                       {statusLabel(reservation.status)}
                     </span>
+                    {/* a label instead of a line of its own, so every card has the same height;
+                        the whole text is in the tooltip, for screen readers and in "Modify booking" */}
+                    {reservation.special_requirements?.length > 0 && (() => {
+                      const text = reservation.special_requirements.map(item => item.description).join(', ')
+                      const allergy = reservation.special_requirements.some(item => item.has_allergy)
+                      return <span className={allergy ? 'reservation-needs reservation-needs-allergy' : 'reservation-needs'} title={text}>
+                        {allergy ? 'Allergy' : 'Special diet'}<span className="sr-only">: {text}</span>
+                      </span>
+                    })()}
                     <span>{reservation.booking_reference}</span>
                   </span>
                   {/* the contact name of the booking form: the name the table is held under at the hut */}

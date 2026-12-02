@@ -87,7 +87,12 @@ function BookingConfirmation({ bookingSuccessData }) {
   )
 }
 
-function AvailabilityFeedback({ isLoadingSlots, slotOptions, isCheckingAvailability, availability, isSlotOpen, remainingSeats }) {
+// always one box of the same height under the day and time, whatever it says, so the panels below do not move
+function AvailabilityFeedback(props) {
+  return <div className="availability-feedback"><AvailabilityMessage {...props} /></div>
+}
+
+function AvailabilityMessage({ isLoadingSlots, slotOptions, isCheckingAvailability, availability, isSlotOpen, remainingSeats }) {
   if (isLoadingSlots) {
     return <output className="availability-hint">Finding service times for your selected date…</output>
   }
@@ -97,7 +102,7 @@ function AvailabilityFeedback({ isLoadingSlots, slotOptions, isCheckingAvailabil
   if (isCheckingAvailability) {
     return <output className="availability-hint">Checking remaining seats…</output>
   }
-  if (!availability) return null
+  if (!availability) return <p className="availability-hint">Choose a service time to see the free seats.</p>
 
   const isAvailable = isSlotOpen && remainingSeats > 0
   const statusText = isAvailable ? 'Time available' : 'This time is not available'
@@ -335,8 +340,10 @@ function CustomerBookingPage() {
             <label className="form-field party-size-field">
               <span>Number of guests <span className="required-mark" aria-hidden="true">*</span></span>
               <InputNumber className="mh-control" mode="spinner" min={1} step={1} value={partySize} onChange={(value) => { setPartySize(value ?? ''); clearBookingConfirmation() }} onBlur={() => setTouched((current) => ({ ...current, partySize: true }))} aria-invalid={Boolean(touched.partySize && partySizeError)} />
-              {touched.partySize && partySizeError && <small className="field-error">{partySizeError}</small>}
-              {availability && !partySizeError && <small className="field-hint">Up to {remainingSeats} guests can be booked for this time.</small>}
+              {/* one line kept for the error or the hint, empty until a time is chosen, so the guests panel keeps its height */}
+              {touched.partySize && partySizeError
+                ? <small className="field-error field-message">{partySizeError}</small>
+                : <small className="field-hint field-message">{availability && !partySizeError ? `Up to ${remainingSeats} guests can be booked for this time.` : '\u00a0'}</small>}
             </label>
           </section>
 
@@ -395,11 +402,14 @@ function CustomerBookingPage() {
           <div className="summary-line"><span>Date</span><strong>{slotDate ? formatDate(slotDate) : 'Choose a date'}</strong></div>
           <div className="summary-line"><span>Time</span><strong>{selectedSlot ? formatTimeRange(getSlotStart(selectedSlot), getSlotEnd(selectedSlot)) : 'Choose a time'}</strong></div>
           <div className="summary-line"><span>Guests</span><strong>{partySize || 0}</strong></div>
-          {availability && <div className="summary-line"><span>Seats left</span><strong>{remainingSeats}</strong></div>}
+          <div className="summary-line"><span>Seats left</span><strong>{availability ? remainingSeats : '–'}</strong></div>
           <Button className="submit-button booking-submit" type="primary" htmlType="submit" disabled={!canSubmit || isSubmitting} loading={isSubmitting}>
             {isSubmitting ? 'Confirming booking…' : 'Confirm booking'}
           </Button>
-          {!canSubmit && !isSubmitting && <small className="submit-hint">Select an available time and enter valid guest and contact details to continue.</small>}
+          {/* hidden, not removed, when the booking can be sent: the summary keeps its height */}
+          <small className={canSubmit || isSubmitting ? 'submit-hint submit-hint-hidden' : 'submit-hint'} aria-hidden={canSubmit || isSubmitting}>
+            Select an available time and enter valid guest and contact details to continue.
+          </small>
         </aside>
       </Form>
     </main>

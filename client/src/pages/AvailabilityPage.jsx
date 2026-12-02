@@ -70,10 +70,16 @@ function AvailabilityPage() {
         })}
       </ul>
     )
-  } else if (loading) {
+  } else if (!availabilityResult) {
+    // only before the first answer, when there is nothing to keep on screen
     slotContent = <output className="availability-empty">Loading available times…</output>
   } else {
-    slotContent = <output className="availability-empty">No available service times for {formatDate(date)}. Choose another date or group size.</output>
+    // like the list, the last answer stays, dimmed, while the next one loads: a "Loading" line in its place
+    // changed the height at every + or −; the date is the one of that answer
+    const answeredDate = availabilityResult.key.split(':')[0]
+    slotContent = <output className={`availability-empty${loading ? ' availability-updating' : ''}`} aria-busy={loading}>
+      No available service times for {formatDate(answeredDate)}. Choose another date or group size.
+    </output>
   }
 
   return (
@@ -82,7 +88,8 @@ function AvailabilityPage() {
         <div>
           <Link className="back-link" to={session?.isAuthenticated ? `/home/${session.userProfile.role.toLowerCase()}` : '/'}>← Back</Link>
           <h1>Check availability</h1>
-          <p className="form-intro">See which times still have room for your group.</p>
+          {/* the note stays up here: at the bottom it moved every time the list of times changed */}
+          <p className="form-intro">See which times still have room for your group. Seats are held only once you book.</p>
         </div>
       </header>
 
@@ -117,7 +124,6 @@ function AvailabilityPage() {
           } }}>{bookingPath === '/login' ? 'Sign in to book' : 'Book now'} <span aria-hidden="true">→</span></Link>
         </div>
       </section>}
-      <p className="availability-footnote">Seats are held only once you book.</p>
     </main>
   )
 }

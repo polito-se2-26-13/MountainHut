@@ -41,6 +41,12 @@ body {
   margin: 0;
 }
 
+/* an open antd window narrows the body by the width of the scrollbar ("html body { width: calc(100% - 15px) }"),
+   which moved the whole page sideways: the room of the scrollbar is already kept by scrollbar-gutter */
+:root body {
+  width: auto;
+}
+
 #root {
   min-height: 100vh;
 }
@@ -51,6 +57,12 @@ a {
 
 /* the two homes never scroll, so they keep no room for a scrollbar: it would show as a pale strip next to the photo */
 html:has(.home-page, .role-home-page) {
+  scrollbar-gutter: auto;
+}
+
+/* the same for the sign-in, registration and password pages: they fit in the window and do not change height
+   while they are used (errors go on the line of the label), so the strip would only be empty space */
+html:has(.register-page) {
   scrollbar-gutter: auto;
 }
 

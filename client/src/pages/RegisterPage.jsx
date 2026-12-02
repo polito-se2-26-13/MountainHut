@@ -24,7 +24,7 @@ function validateField(name, values) {
   const value = values[name]
 
   if (optionalFields.includes(name)) return ''
-  if (!value.trim()) return 'This field is required.'
+  if (!value.trim()) return 'Required.'
   if (name === 'email' && value && !emailPattern.test(value.trim())) return 'Enter a valid email address.'
   if (name === 'password' && value && value.length < 8) return 'Password must be at least 8 characters.'
   if (name === 'confirmPassword' && value !== values.password) return 'Passwords do not match.'
@@ -101,52 +101,54 @@ function RegisterPage() {
 
   return (
     <main className="page register-page">
-      <section className="register-card" aria-labelledby="register-title">
+      {/* as wide as the sign-in card */}
+      <section className="register-card login-card" aria-labelledby="register-title">
         <Link className="back-link" to="/">← Home</Link>
         <h1 id="register-title">Create your account</h1>
         <p className="form-intro">With an account you can book, change and cancel your tables.</p>
 
         <Form className="mh-form" onFinish={handleSubmit} noValidate>
-          <div className="form-grid">
-            <label className="form-field">
+          {/* short fields side by side (first and last name, password and its confirmation), so the form fits in the window where it can */}
+          <div className="register-grid">
+            <label className="form-field field-first">
               <span>First name <span className="required-mark" aria-hidden="true">*</span></span>
               <Input className="mh-control" name="firstName" required autoComplete="given-name" value={values.firstName} onChange={handleChange} onBlur={handleBlur} aria-invalid={Boolean(showError('firstName'))} />
               {showError('firstName') && <small className="field-error">{showError('firstName')}</small>}
             </label>
 
-            <label className="form-field">
+            <label className="form-field field-last">
               <span>Last name <span className="required-mark" aria-hidden="true">*</span></span>
               <Input className="mh-control" name="lastName" required autoComplete="family-name" value={values.lastName} onChange={handleChange} onBlur={handleBlur} aria-invalid={Boolean(showError('lastName'))} />
               {showError('lastName') && <small className="field-error">{showError('lastName')}</small>}
             </label>
 
-            <label className="form-field form-field-wide">
+            <label className="form-field field-email">
               <span>Email <span className="required-mark" aria-hidden="true">*</span></span>
               <Input className="mh-control" name="email" type="email" required autoComplete="email" value={values.email} onChange={handleChange} onBlur={handleBlur} aria-invalid={Boolean(showError('email'))} />
               {showError('email') && <small className="field-error">{showError('email')}</small>}
             </label>
 
-            <label className="form-field">
+            <label className="form-field field-password">
               <span>Password <span className="required-mark" aria-hidden="true">*</span></span>
               <Input.Password className="mh-control" name="password" required autoComplete="new-password" visibilityToggle={false} value={values.password} onChange={handleChange} onBlur={handleBlur} aria-invalid={Boolean(showError('password'))} />
-              <small className={showError('password') ? 'field-error' : 'field-hint'}>{showError('password') || 'Use at least 8 characters.'}</small>
+              <small className={showError('password') ? 'field-error field-message' : 'field-hint field-message'}>{showError('password') || 'Use at least 8 characters.'}</small>
             </label>
 
-            <label className="form-field">
+            <label className="form-field field-confirm">
               <span>Confirm password <span className="required-mark" aria-hidden="true">*</span></span>
               <Input.Password className="mh-control" name="confirmPassword" required autoComplete="new-password" visibilityToggle={false} value={values.confirmPassword} onChange={handleChange} onBlur={handleBlur} aria-invalid={Boolean(showError('confirmPassword'))} />
               {showError('confirmPassword') && <small className="field-error">{showError('confirmPassword')}</small>}
             </label>
 
-            <label className="form-field">
+            <label className="form-field field-phone">
               <span>Phone <span className="required-mark" aria-hidden="true">*</span></span>
               <Input className="mh-control" name="phone" type="tel" required autoComplete="tel" value={values.phone} onChange={handleChange} onBlur={handleBlur} aria-invalid={Boolean(showError('phone'))} />
               {showError('phone') && <small className="field-error">{showError('phone')}</small>}
             </label>
 
-            <label className="form-field">
+            <label className="form-field field-emergency">
               <span>Emergency contact <span className="optional-mark">(optional)</span></span>
-              <Input className="mh-control" name="emergencyContact" maxLength={255} placeholder="Name and phone of someone to call" value={values.emergencyContact} onChange={handleChange} />
+              <Input className="mh-control" name="emergencyContact" maxLength={255} placeholder="Name and phone" value={values.emergencyContact} onChange={handleChange} />
             </label>
 
           </div>

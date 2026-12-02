@@ -20,10 +20,19 @@ function isSelectableSlot(slot, date) {
   return hasOpenStatus && isBeforeSlotStart(date, getSlotStart(slot))
 }
 
-function getHikerSearchField(query) {
-  if (query.includes('@')) return 'email'
-  if (/[+\d][\d\s()-]{5,}/.test(query)) return 'phone'
-  return 'name'
+// name and email together, as the label promises ("hiker1" is part of an email without the @);
+// the phone when the text has only what a phone has ("340", "+39 340 12"), otherwise "hiker1" would match every phone with a 1
+// "+393401234567" as people read it, "+39 340 123 4567"; other numbers stay as they were saved
+function formatPhone(phone) {
+  const parts = /^\+39(\d{3})(\d{3})(\d{3,4})$/.exec(phone || '')
+  return parts ? `+39 ${parts[1]} ${parts[2]} ${parts[3]}` : phone
+}
+
+function getHikerSearchParams(query) {
+  const text = query.trim()
+  const params = new URLSearchParams({ name: text, email: text })
+  if (/^[+\d\s()-]+$/.test(text) && /\d/.test(text)) params.set('phone', text)
+  return params.toString()
 }
 
 function validateHiker(mode, selectedHiker, temporary, full) {
@@ -102,12 +111,6 @@ function getTimePlaceholder(loading, slotCount) {
   return 'No future times available'
 }
 
-function getHikerSearchPlaceholder(searching, hikerCount) {
-  if (searching) return 'Searching…'
-  if (hikerCount) return 'Select a hiker'
-  return 'No matching hikers'
-}
-
 function getPartyLabel(count) {
   if (count === 1) return 'hiker'
   return 'hikers'
@@ -176,7 +179,7 @@ function ReservationDetailsPanel({
 }
 
 function HikerIdentificationPanel({
-  mode, setMode, query, setQuery, searching, hikers, hikerOptions, selectedHikerId, setSelectedHikerId, selectedHiker,
+  mode, setMode, query, setQuery, searching, searched, hikers, hikerOptions, selectedHikerId, setSelectedHikerId,
   temporary, setTemporary, full, setFull, handleSubmit, submitting,
 }) {
   // from "no hiker found" to a new account or a guest: what was searched is not typed again
@@ -214,11 +217,11 @@ function HikerIdentificationPanel({
       query={query}
       setQuery={setQuery}
       searching={searching}
+      searched={searched}
       hikers={hikers}
       hikerOptions={hikerOptions}
       selectedHikerId={selectedHikerId}
       setSelectedHikerId={setSelectedHikerId}
-      selectedHiker={selectedHiker}
       startWith={startWith}
     />}
     {mode === 'TEMPORARY' && <TemporaryHikerFields temporary={temporary} setTemporary={setTemporary} />}
@@ -230,10 +233,11 @@ function HikerIdentificationPanel({
 }
 
 function ExistingHikerFields({
-  query, setQuery, searching, hikers, hikerOptions, selectedHikerId, setSelectedHikerId, selectedHiker, startWith,
+  query, setQuery, searching, searched, hikers, hikerOptions, selectedHikerId, setSelectedHikerId, startWith,
 }) {
+  const noMatch = searched && hikers.length === 0 && query.trim().length >= 2
   return <div className="staff-hiker-fields">
-    <label className="form-field">
+    <label className="form-field staff-search-field">
       <span>Find by name, phone or email</span>
       <Input
         className="mh-control"
@@ -242,26 +246,23 @@ function ExistingHikerFields({
         placeholder="Type at least 2 characters"
       />
     </label>
-    <label className="form-field">
-      <span>Search results</span>
-      <Select
-        className="mh-control"
-        showSearch={false}
+    {/* one box of the same height before, during and after the search: the results scroll inside it and the page never jumps;
+        while the next search runs the last answer stays, dimmed */}
+    <div className={searching ? 'staff-hiker-results staff-hiker-results-updating' : 'staff-hiker-results'} aria-busy={searching}>
+      {hikers.length > 0 && <Radio.Group
+        className="staff-hiker-list"
+        aria-label="Search results"
         value={selectedHikerId || undefined}
-        placeholder={getHikerSearchPlaceholder(searching, hikers.length)}
-        loading={searching}
         options={hikerOptions}
-        onChange={setSelectedHikerId}
-      />
-    </label>
-    {query.trim().length >= 2 && !searching && hikers.length === 0 && <p className="staff-mode-note staff-no-match">
-      <span>No matching hiker found.</span>
-      <Button type="link" onClick={() => startWith('FULL_NEW')}>Create a new account</Button>
-      <Button type="link" onClick={() => startWith('TEMPORARY')}>Guest without account</Button>
-    </p>}
-    {selectedHiker && <p className="staff-selected-hiker">
-      Selected: <strong>{getHikerName(selectedHiker)}</strong>{selectedHiker.email ? ` · ${selectedHiker.email}` : ''}
-    </p>}
+        onChange={(event) => setSelectedHikerId(event.target.value)}
+      />}
+      {noMatch && <p className="staff-results-empty">
+        <span>No matching hiker found.</span>
+        <Button type="link" onClick={() => startWith('FULL_NEW')}>Create a new account</Button>
+        <Button type="link" onClick={() => startWith('TEMPORARY')}>Guest without account</Button>
+      </p>}
+      {hikers.length === 0 && !noMatch && <p className="staff-results-empty">The hikers found appear here.</p>}
+    </div>
   </div>
 }
 
@@ -293,19 +294,19 @@ function NewHikerFields({ full, setFull }) {
   return <div className="staff-hiker-fields">
     <label className="form-field">
       <span>First name <b className="required-mark">*</b></span>
-      <Input className="mh-control" value={full.firstName} onChange={(event) => setFull({ ...full, firstName: event.target.value })} />
+      <Input className="mh-control" value={full.firstName} placeholder="Hiker’s first name" onChange={(event) => setFull({ ...full, firstName: event.target.value })} />
     </label>
     <label className="form-field">
       <span>Last name <b className="required-mark">*</b></span>
-      <Input className="mh-control" value={full.lastName} onChange={(event) => setFull({ ...full, lastName: event.target.value })} />
+      <Input className="mh-control" value={full.lastName} placeholder="Hiker’s last name" onChange={(event) => setFull({ ...full, lastName: event.target.value })} />
     </label>
     <label className="form-field">
       <span>Email <b className="required-mark">*</b></span>
-      <Input className="mh-control" type="email" value={full.email} onChange={(event) => setFull({ ...full, email: event.target.value })} />
+      <Input className="mh-control" type="email" value={full.email} placeholder="name@example.com" onChange={(event) => setFull({ ...full, email: event.target.value })} />
     </label>
     <label className="form-field">
       <span>Phone <b className="required-mark">*</b></span>
-      <Input className="mh-control" value={full.phone} onChange={(event) => setFull({ ...full, phone: event.target.value })} />
+      <Input className="mh-control" value={full.phone} placeholder="+39 …" onChange={(event) => setFull({ ...full, phone: event.target.value })} />
     </label>
     <p className="staff-mode-note">The server will create an account and return a temporary password.</p>
   </div>
@@ -329,13 +330,21 @@ function StaffReservationPage() {
   const [loadingSlots, setLoadingSlots] = useState(true)
   const [loadingAvailability, setLoadingAvailability] = useState(false)
   const [searching, setSearching] = useState(false)
+  // a search answered for the text typed so far, so "no matching hiker" is said only after an answer
+  const [searched, setSearched] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   const [confirmation, setConfirmation] = useState(null)
   const selectedSlot = slots.find((slot) => String(getSlotId(slot)) === String(slotId))
   const remaining = availability?.remaining_seats ?? 0
   const selectedHiker = hikers.find((hiker) => String(hiker.id) === String(selectedHikerId))
   const hikerOptions = useMemo(() => hikers.map((hiker) => ({
-    value: String(hiker.id), label: `${getHikerName(hiker)} · ${hiker.phone || hiker.email}`,
+    value: String(hiker.id),
+    // name, email and phone in three columns, like a list of contacts
+    label: <span className="staff-hiker-option">
+      <span className="staff-hiker-name">{getHikerName(hiker)}</span>
+      <span>{hiker.email}</span>
+      <span>{formatPhone(hiker.phone)}</span>
+    </span>,
   })), [hikers])
 
   useEffect(() => {
@@ -374,15 +383,15 @@ function StaffReservationPage() {
 
   useEffect(() => {
     if (mode !== 'EXISTING' || query.trim().length < 2 || !session?.isAuthenticated) {
-      queueMicrotask(() => setHikers([]))
+      queueMicrotask(() => { setHikers([]); setSearching(false); setSearched(false) })
       return undefined
     }
     let active = true
+    // searching from the first letter, not from the request: "No matching hiker found" does not flash while the user types
+    queueMicrotask(() => { if (active) setSearching(true) })
     const timer = setTimeout(() => {
-      setSearching(true)
-      const searchField = getHikerSearchField(query)
-      apiRequest(`/users/find?${searchField}=${encodeURIComponent(query.trim())}`, { headers: { Authorization: `Bearer ${session.token}` } })
-        .then((result) => { if (active) setHikers(result) })
+      apiRequest(`/users/find?${getHikerSearchParams(query)}`, { headers: { Authorization: `Bearer ${session.token}` } })
+        .then((result) => { if (active) { setHikers(result); setSearched(true) } })
         .catch((error) => { if (active) notify(error.message || 'Could not search hikers.') })
         .finally(() => { if (active) setSearching(false) })
     }, 250)
@@ -468,11 +477,11 @@ function StaffReservationPage() {
           query={query}
           setQuery={setQuery}
           searching={searching}
+          searched={searched}
           hikers={hikers}
           hikerOptions={hikerOptions}
           selectedHikerId={selectedHikerId}
           setSelectedHikerId={setSelectedHikerId}
-          selectedHiker={selectedHiker}
           temporary={temporary}
           setTemporary={setTemporary}
           full={full}

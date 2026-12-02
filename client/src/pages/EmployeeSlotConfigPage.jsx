@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Button, DatePicker, Form, Input, InputNumber, Modal, Select, TimePicker } from 'antd';
+import { AutoComplete, Button, DatePicker, Form, Input, InputNumber, Modal, Select, TimePicker } from 'antd';
 import dayjs from 'dayjs';
 import { Navigate } from 'react-router';
 import { apiRequest } from '../api/api.js';
@@ -69,8 +69,8 @@ function EmployeeSlotConfigPage() {
     apiRequest(`/slots?date=${encodeURIComponent(slotDate)}`, { headers: { Authorization: `Bearer ${session.token}` } }).then(savedSlots => {
       if (!active) return;
       setCopySourceOptions(normalizeSlots(savedSlots));
+      // the chosen tables stay: preparing the next day often starts from the same ones
       setSelectedSourceSlotId('');
-      setSelectedTableIds([]);
       setSelectedTimeId('');
     }).catch(error => {
       if (active) notify(error.message || 'Could not load the slots saved on this date.');
@@ -88,10 +88,19 @@ function EmployeeSlotConfigPage() {
     }
     return [...byTime.values()].sort((a, b) => a.startTime.localeCompare(b.startTime));
   }, [timeSlots]);
+  // the saved slots of every day whose tables can be reused (MH-02: "reused from previous slots", PO #17),
+  // the closest to the chosen date first, an earlier day before a later one; a slot with no tables has nothing to give
+  const sourceSlots = useMemo(() => timeSlots
+    .filter(slot => !slot.isDraft && slot.date && slot.tableCount !== 0)
+    .map(slot => ({ slot, distance: Math.abs(dayjs(slot.date).diff(dayjs(slotDate), 'day')), later: slot.date > slotDate }))
+    .sort((a, b) => a.distance - b.distance || a.later - b.later || a.slot.startTime.localeCompare(b.slot.startTime))
+    .map(item => item.slot), [timeSlots, slotDate]);
   const selectedTables = tables.filter(table => selectedTableIds.includes(String(table.id)));
   const totalCapacity = selectedTables.reduce((total, table) => total + table.capacity, 0);
   // the tables shown under their area, in the order the areas first appear
   const tableAreas = [...new Set(tables.map(areaOf))];
+  // the areas typed so far, offered when a new table is defined
+  const knownAreas = [...new Set(tables.map(table => (table.location || '').trim()).filter(Boolean))];
 
   if (!session?.isAuthenticated || !staffRoles.has(session.userProfile.role)) return <Navigate to="/login" replace />;
 
@@ -121,11 +130,13 @@ function EmployeeSlotConfigPage() {
       newTableForm.setFields([{ name: 'tableNumber', errors: ['This table number already exists.'] }]);
       return;
     }
+    // "terrace" or "Terrace " joins the existing Terrace instead of starting a second area
+    const typedArea = (values.location || '').trim();
     const draftTable = {
       id: `draft-table-${Date.now()}`,
       tableNumber: values.tableNumber.trim(),
       capacity: values.capacity,
-      location: (values.location || '').trim(),
+      location: knownAreas.find(area => area.toLowerCase() === typedArea.toLowerCase()) || typedArea,
       isDraft: true,
     };
     setTables(current => [...current, draftTable]);
@@ -135,14 +146,35 @@ function EmployeeSlotConfigPage() {
     notify('Table added to this unsaved configuration.', 'success');
   }
 
-  function copyTables() {
-    if (!selectedSourceSlotId) { notify('Choose a saved time slot to copy first.'); return; }
-    const source = copySourceOptions.find(slot => String(getSlotId(slot)) === String(selectedSourceSlotId));
-    if (!source) { notify('The selected saved time slot is no longer available.'); return; }
-    const ids = new Set(source.tables.map(table => String(table.id ?? table.tableId ?? '')));
-    const numbers = new Set(source.tables.map(table => String(table.tableNumber).toLowerCase()));
-    setSelectedTableIds(tables.filter(table => ids.has(String(table.id)) || numbers.has(String(table.tableNumber).toLowerCase())).map(table => String(table.id)));
-    notify(`Selected ${source.tables.length} table${source.tables.length === 1 ? '' : 's'} from the saved slot.`, 'success');
+  // a service time starts from the tables it had the last time it was saved, on any day: the employee only checks them
+  function chooseTime(id) {
+    setSelectedTimeId(id);
+    const chosen = timeSlots.find(slot => String(slot.id) === String(id));
+    const key = slot => `${slot.startTime}-${slot.endTime}-${slot.mealType ?? ''}`;
+    const lastTime = chosen && sourceSlots.find(slot => key(slot) === key(chosen));
+    if (lastTime) applyTablesOf(lastTime);
+  }
+
+  // the tables of a saved slot become the selection, matched by their exact name (the server does not tell
+  // "T1" and "t1" apart, but the page lists the names as they were saved), never an unsaved table of this page
+  async function applyTablesOf(source) {
+    if (!source) return;
+    setSelectedSourceSlotId(String(source.id));
+    const auth = { headers: { Authorization: `Bearer ${session.token}` } };
+    try {
+      const saved = normalizeSlots(await apiRequest(`/slots?date=${encodeURIComponent(source.date)}`, auth));
+      const names = (saved.find(slot => String(getSlotId(slot)) === String(source.id))?.tables ?? []).map(table => table.tableNumber);
+      if (!names.length) { notify('That slot has no tables, so the selection stays as it is.'); return; }
+      let known = tables.filter(table => !table.isDraft);
+      if (names.some(name => !known.some(table => table.tableNumber === name))) {
+        // a table added by a colleague after this page was opened
+        known = await apiRequest('/slots/tables', auth);
+        setTables(current => [...known, ...current.filter(table => table.isDraft)]);
+      }
+      const ids = known.filter(table => names.includes(table.tableNumber)).map(table => String(table.id));
+      setSelectedTableIds(ids);
+      if (ids.length < names.length) notify(`${names.length - ids.length} of its tables could not be found, check the selection.`);
+    } catch (error) { notify(error.message || 'Could not read the tables of that slot.'); }
   }
 
   async function handleSubmit() {
@@ -169,6 +201,10 @@ function EmployeeSlotConfigPage() {
       notify(`Saved for ${formatDate(slotDate)}.`, 'success');
       const savedSlots = await apiRequest(`/slots?date=${encodeURIComponent(slotDate)}`, { headers: { Authorization: `Bearer ${session.token}` } });
       setCopySourceOptions(normalizeSlots(savedSlots));
+      // the slot just saved can now give its tables to the next ones
+      const times = await apiRequest('/slots/times', { headers: { Authorization: `Bearer ${session.token}` } });
+      setTimeSlots(current => [...(Array.isArray(times) ? times : []), ...current.filter(slot => slot.isDraft)]);
+      setSelectedSourceSlotId('');
       // the saved time is now greyed out, so it does not stay selected
       setSelectedTimeId('');
     } catch (error) { notify(error.message || 'Could not save this time slot.'); }
@@ -212,7 +248,7 @@ function EmployeeSlotConfigPage() {
                 className="mh-control"
                 value={selectedTimeId || undefined}
                 placeholder={isLoading ? 'Loading service times…' : 'Choose a service time'}
-                onChange={setSelectedTimeId}
+                onChange={chooseTime}
                 loading={isLoading}
                 options={availableTimeSlots.map(slot => ({
                   value: String(slot.id),
@@ -236,22 +272,19 @@ function EmployeeSlotConfigPage() {
           <div className="section-heading">
             <div><span className="section-step">02</span><h2 id="tables-title">Tables</h2></div>
           </div>
-          <div className="copy-toolbar">
-            <label className="form-field copy-select-field">
-              <span>Copy table selection from a saved slot</span>
-              <Select
-                className="mh-control"
-                value={selectedSourceSlotId || undefined}
-                placeholder={copySourceOptions.length ? 'Choose a saved time slot' : 'No saved slots for this date'}
-                onChange={setSelectedSourceSlotId}
-                disabled={isLoading || !copySourceOptions.length}
-                options={copySourceOptions.map(slot => ({ value: String(getSlotId(slot)), label: `${formatDate(slot.date)} ${formatSlotLabel(slot)}` }))}
-              />
-            </label>
-            <Button className="secondary-button copy-button" htmlType="button" onClick={copyTables} disabled={isLoading || !copySourceOptions.length}>
-              Copy table selection
-            </Button>
-          </div>
+          <label className="form-field slot-source-field">
+            <span>Start from the tables of</span>
+            <Select
+              className="mh-control"
+              showSearch
+              optionFilterProp="label"
+              value={selectedSourceSlotId || undefined}
+              placeholder={sourceSlots.length ? 'Choose a saved slot of any day' : 'No saved slots yet'}
+              onChange={id => applyTablesOf(sourceSlots.find(slot => String(slot.id) === String(id)))}
+              disabled={!sourceSlots.length}
+              options={sourceSlots.map(slot => ({ value: String(slot.id), label: `${formatDate(slot.date)} ${formatSlotLabel(slot)}` }))}
+            />
+          </label>
           {tables.length ? <fieldset className="table-list" aria-label="Defined tables">
             {tableAreas.map(area => <div className="table-area" key={area}>
               <h3 className="table-area-title">{area}</h3>
@@ -331,7 +364,11 @@ function EmployeeSlotConfigPage() {
             <InputNumber min={1} step={1} className="mh-control" />
           </Form.Item>
           <Form.Item name="location" label="Area (optional)">
-            <Input placeholder="e.g. Terrace" />
+            <AutoComplete
+              placeholder="e.g. Terrace"
+              options={knownAreas.map(area => ({ value: area }))}
+              filterOption={(typed, option) => option.value.toLowerCase().includes(typed.toLowerCase())}
+            />
           </Form.Item>
           <Button type="primary" htmlType="submit">Create table</Button>
         </Form>

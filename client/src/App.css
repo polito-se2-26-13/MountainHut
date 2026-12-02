@@ -161,6 +161,21 @@
   font-weight: 700;
 }
 
+/* allergies and diets as a small label next to the status, amber when there is an allergy */
+.reservation-needs {
+  padding: 1px 10px;
+  border-radius: 999px;
+  background: var(--mh-stone);
+  color: var(--mh-text);
+  font-weight: 600;
+  cursor: help;
+}
+
+.reservation-needs-allergy {
+  background: rgb(183 121 31 / 14%);
+  color: #7a4f12;
+}
+
 .reservation-status-cancelled {
   background: var(--mh-stone);
   color: var(--mh-muted);
@@ -579,6 +594,37 @@
   color: var(--mh-muted);
 }
 
+/* the registration in the width of the sign-in card: short fields side by side */
+.register-grid {
+  display: grid;
+  grid-template-areas:
+    "first last"
+    "email email"
+    "password confirm"
+    "phone emergency";
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.field-first { grid-area: first; }
+.field-last { grid-area: last; }
+.field-email { grid-area: email; }
+.field-phone { grid-area: phone; }
+.field-emergency { grid-area: emergency; }
+.field-password { grid-area: password; }
+.field-confirm { grid-area: confirm; }
+
+@media (max-width: 600px) {
+  .register-grid {
+    grid-template-areas:
+      "first last"
+      "email email"
+      "phone phone"
+      "password confirm"
+      "emergency emergency";
+  }
+}
+
 .login-fields {
   display: grid;
   gap: 1.2rem;
@@ -618,6 +664,36 @@
 
 .form-field [aria-invalid="true"] {
   border-color: var(--mh-error);
+}
+
+/* an error goes on the line of its label, on the right, instead of a new line under the field: the form keeps its height;
+   .field-message is a line that is always there (a hint that becomes an error) and stays under the field */
+.form-field:has(> .field-error:not(.field-message)) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 0.45rem 0.75rem;
+}
+
+.form-field:has(> .field-error:not(.field-message)) > * {
+  grid-column: 1 / -1;
+}
+
+.form-field:has(> .field-error:not(.field-message)) > :first-child {
+  grid-row: 1;
+  grid-column: 1;
+}
+
+.form-field:has(> .field-error:not(.field-message)) > .field-error {
+  grid-row: 1;
+  grid-column: 2;
+  text-align: right;
+}
+
+/* the line of an error of the whole form, kept also when empty */
+.form-error {
+  min-height: 1.35em;
+  margin: 0;
 }
 
 .required-mark,
@@ -879,28 +955,15 @@
   white-space: nowrap;
 }
 
-.copy-toolbar {
-  display: flex;
-  align-items: flex-end;
-  gap: 0.8rem;
-  padding: 1rem;
-  border: 1px solid var(--mh-border);
-  border-radius: 0.7rem;
-  background: var(--mh-stone);
+.slot-source-field {
+  max-width: 32rem;
 }
 
-.copy-select-field {
-  flex: 1;
-}
-
-.copy-button {
-  white-space: nowrap;
-}
-
-/* the tables are shown under their area (Main hall, Terrace...), each area with its own row of cards */
+/* the tables are shown under their area (Main hall, Terrace...): the area on the left, its tables as small chips on the right,
+   so all the areas fit on one screen; on a phone the area goes above its tables */
 .table-list {
   display: grid;
-  gap: 1.1rem;
+  gap: 0.6rem;
   margin-top: 1.25rem;
   margin-inline: 0;
   padding: 0;
@@ -908,30 +971,38 @@
   min-inline-size: 0;
 }
 
+.table-area {
+  display: grid;
+  grid-template-columns: 9rem minmax(0, 1fr);
+  align-items: start;
+  gap: 0.75rem;
+}
+
 .table-area-title {
-  margin: 0 0 0.5rem;
+  margin: 0;
+  padding-top: 0.7rem;
   color: var(--mh-muted);
-  font-size: 0.95rem;
+  font-size: 0.9rem;
   letter-spacing: 0.06em;
 }
 
 .table-area-cards {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 0.75rem;
+  grid-template-columns: repeat(auto-fill, minmax(7.5rem, 1fr));
+  gap: 0.5rem;
 }
 
+/* one line, "T1  6 seats", and still 44 px high for a finger */
 .table-row {
-  display: grid;
-  grid-template-columns: 1fr;
+  display: flex;
   align-items: center;
-  justify-items: start;
-  gap: 0.35rem;
+  justify-content: space-between;
+  gap: 0.5rem;
   min-width: 0;
-  min-height: 5rem;
-  padding: 0.8rem;
+  min-height: 2.75rem;
+  padding: 0.4rem 0.75rem;
   border: 1px solid var(--mh-border);
-  border-radius: 0.75rem;
+  border-radius: 0.6rem;
   background: #fff;
   color: var(--mh-text);
   cursor: pointer;
@@ -945,10 +1016,11 @@
   background: var(--mh-primary-soft);
 }
 
+/* chosen: walnut border and fill, not only a change of colour */
 .table-choice-card-selected {
   border-color: var(--mh-primary);
   background: var(--mh-primary-soft);
-  box-shadow: 0 0 0 2px rgb(122 75 42 / 10%);
+  box-shadow: inset 0 0 0 1px var(--mh-primary);
 }
 
 .table-index {
@@ -960,6 +1032,7 @@
 .table-choice-card > span:last-child {
   color: var(--mh-muted);
   font-size: 0.875rem;
+  white-space: nowrap;
 }
 
 .empty-tables {
@@ -1180,32 +1253,41 @@
   max-width: 18rem;
 }
 
-/* the same box for the output while loading and the p after it, so the panel does not jump;
-   .booking-panel beats the output rule of antd Form, which adds 15px on top and the big text */
+/* the same box for every message under the day and time, with the height of the "Time available" card,
+   so the panels below do not jump while the times and the seats load */
+.availability-feedback {
+  display: flex;
+  align-items: center;
+  min-height: 4.1rem;
+  margin-top: 1rem;
+}
+
+/* .booking-panel beats the output rule of antd Form, which adds 15px on top and the big text */
 .booking-panel .availability-hint {
   display: block;
-  margin: 0.85rem 0 0;
+  margin: 0;
   padding: 0;
   color: var(--mh-muted);
   font-size: 0.9rem;
   line-height: 1.5;
 }
 
+/* green and red of the theme (--mh-success, --mh-error), not the bright ones of the old style */
 .availability-card {
   display: flex;
   align-items: center;
   gap: 0.65rem;
-  margin-top: 1rem;
+  width: 100%;
   padding: 0.8rem 0.9rem;
-  border: 1px solid #bbf7d0;
+  border: 1px solid rgb(47 107 58 / 30%);
   border-radius: 0.65rem;
-  background: #f0fdf4;
+  background: rgb(47 107 58 / 8%);
   color: var(--mh-success);
 }
 
 .availability-card.unavailable {
-  border-color: #fecaca;
-  background: #fef2f2;
+  border-color: rgb(180 35 24 / 30%);
+  background: rgb(180 35 24 / 6%);
   color: var(--mh-error);
 }
 
@@ -1214,11 +1296,11 @@
   height: 0.65rem;
   flex: 0 0 auto;
   border-radius: 50%;
-  background: #22c55e;
+  background: var(--mh-success);
 }
 
 .availability-card.unavailable .availability-dot {
-  background: #ef4444;
+  background: var(--mh-error);
 }
 
 .availability-card output {
@@ -1271,6 +1353,30 @@
   color: var(--mh-muted);
   font-size: 0.875rem;
   text-align: center;
+}
+
+.submit-hint-hidden {
+  visibility: hidden;
+}
+
+/* what opens after a click (a requirement, the other email) grows in, instead of pushing the page down at once */
+@keyframes mh-open {
+  from {
+    max-height: 0;
+    overflow: hidden;
+    opacity: 0;
+  }
+
+  to {
+    max-height: 8rem;
+    overflow: hidden;
+    opacity: 1;
+  }
+}
+
+.requirement-card,
+.alternative-email-field {
+  animation: mh-open 220ms ease-out;
 }
 
 .site-nav {
@@ -1460,7 +1566,7 @@
 
 .availability-empty {
   display: block;
-  margin: 1rem 0 0;
+  margin: 1.2rem 0 0;
   padding: 1rem;
   border: 1px dashed var(--mh-border);
   border-radius: 0.65rem;
@@ -1546,7 +1652,6 @@
 }
 
 .availability-book:hover { background: var(--mh-primary-hover); }
-.availability-footnote { margin-top: 1rem; color: var(--mh-muted); font-size: 0.9rem; }
 
 @media (max-width: 680px) {
   .availability-page { width: min(100% - 1.25rem, 58rem); }
@@ -1590,7 +1695,6 @@
 
   .slot-page-header,
   .section-heading,
-  .copy-toolbar,
   .slot-form-footer {
     align-items: stretch;
     flex-direction: column;
@@ -1605,8 +1709,13 @@
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .table-area-cards {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+  .table-area {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.4rem;
+  }
+
+  .table-area-title {
+    padding-top: 0.4rem;
   }
 
   /* the empty label only lined the button up with the fields of the same row */
@@ -1677,6 +1786,9 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .staff-hiker-fields,
+  .requirement-card,
+  .alternative-email-field,
   .history-book-button,
   .role-home-content,
   .role-home-card,
@@ -1844,11 +1956,26 @@
   white-space: normal;
 }
 
-.staff-hiker-fields {
-  margin-bottom: 1rem;
+/* the chosen way is filled, not only outlined: before, its grey text looked less chosen than the other two */
+.hiker-mode-options .ant-radio-button-wrapper-checked {
+  background: var(--mh-primary-soft);
+  color: var(--mh-primary);
+  font-weight: 700;
 }
 
-.staff-selected-hiker,
+/* each way of naming the hiker has its own height, without empty room; the new one fades in after the click on its tab */
+.staff-hiker-fields {
+  align-content: start;
+  margin-bottom: 1rem;
+  animation: mh-fade 160ms ease-out;
+}
+
+@keyframes mh-fade {
+  from {
+    opacity: 0;
+  }
+}
+
 .staff-mode-note {
   margin: 0;
   color: var(--mh-muted);
@@ -1856,15 +1983,103 @@
   line-height: 1.5;
 }
 
-/* "no hiker found" and its two links on one line, at the same height */
-.staff-no-match {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 0.25rem 1.25rem;
+/* the search and its results take the whole width */
+.staff-search-field,
+.staff-hiker-results {
+  grid-column: 1 / -1;
 }
 
-.staff-no-match .ant-btn {
+/* one box with the same height before, during and after a search: the rows scroll inside, the page does not move */
+.staff-hiker-results {
+  height: 11.5rem;
+  overflow-y: auto;
+  border: 1px solid var(--mh-border);
+  border-radius: var(--mh-radius);
+  background: #fff;
+}
+
+/* the last answer while the next search runs, dimmed like the free times of the availability page */
+.staff-hiker-results-updating {
+  opacity: 0.55;
+}
+
+.staff-hiker-list {
+  display: grid;
+  width: 100%;
+}
+
+/* a row per hiker, chosen by clicking anywhere on it: no radio circle, the chosen row is walnut on the left and filled */
+.staff-hiker-list .ant-radio-wrapper {
+  margin: 0;
+  padding: .65rem 1rem;
+  border-bottom: 1px solid var(--mh-border);
+}
+
+.staff-hiker-list .ant-radio {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+
+.staff-hiker-list .ant-radio-wrapper > span:last-child {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+}
+
+.staff-hiker-list .ant-radio-wrapper:hover {
+  background: var(--mh-stone);
+}
+
+.staff-hiker-list .ant-radio-wrapper:has(:focus-visible) {
+  outline: 2px solid var(--mh-primary);
+  outline-offset: -2px;
+}
+
+.staff-hiker-list .ant-radio-wrapper-checked,
+.staff-hiker-list .ant-radio-wrapper-checked:hover {
+  background: var(--mh-primary-soft);
+  box-shadow: inset 3px 0 0 var(--mh-primary);
+}
+
+.staff-hiker-option {
+  display: grid;
+  grid-template-columns: minmax(9rem, 16rem) minmax(0, 1fr) auto;
+  gap: 0.15rem 1rem;
+  color: var(--mh-muted);
+  font-size: 0.9rem;
+}
+
+.staff-hiker-name {
+  color: var(--mh-text);
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+
+.staff-hiker-option > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* the hint before a search and "no hiker found" with its two links, in the middle of the same box */
+.staff-results-empty {
+  display: flex;
+  flex-wrap: wrap;
+  align-content: center;
+  align-items: baseline;
+  justify-content: center;
+  gap: 0.25rem 1.25rem;
+  height: 100%;
+  margin: 0;
+  padding: 0 1rem;
+  color: var(--mh-muted);
+  font-size: .9rem;
+  text-align: center;
+}
+
+.staff-results-empty .ant-btn {
   height: auto;
   padding: 0;
   font-size: 0.95rem;
@@ -1903,7 +2118,8 @@
 .password-flow-page {
   display: grid;
   min-height: calc(100vh - 2rem);
-  place-items: center;
+  /* at the top like the sign-in card: in the middle, every line that appears or goes moved the whole card */
+  place-items: start center;
 }
 
 .password-flow-page .register-card {
@@ -1949,6 +2165,13 @@
   .staff-fields-grid .staff-requirements,
   .staff-hiker-fields > p {
     grid-column: auto;
+  }
+  /* on a phone the name goes on its own line and email and phone under it */
+  .staff-hiker-option {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .staff-hiker-name {
+    grid-column: 1 / -1;
   }
   .hiker-mode-options {
     flex-direction: column;

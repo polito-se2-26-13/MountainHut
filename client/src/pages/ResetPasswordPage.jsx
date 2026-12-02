@@ -73,7 +73,8 @@ function ResetPasswordPage() {
           <span>Confirm new password</span>
           <Input.Password autoComplete="new-password" value={confirmation} onChange={(event) => setConfirmation(event.target.value)} />
         </label>
-        {error && <p className="field-error" role="alert">{error}</p>}
+        {/* always there, empty without an error, so the button does not move when one appears */}
+        <p className="field-error form-error" role="alert">{error}</p>
         <Button className="submit-button" type="primary" htmlType="submit" loading={loading}>Set password</Button>
       </Form>
     </section>

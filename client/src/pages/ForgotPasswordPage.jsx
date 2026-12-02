@@ -37,7 +37,8 @@ function ForgotPasswordPage() {
             <span>Email</span>
             <Input type="email" autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} />
           </label>
-          {error && <p className="field-error" role="alert">{error}</p>}
+          {/* always there, empty without an error, so the button does not move when one appears */}
+          <p className="field-error form-error" role="alert">{error}</p>
           <Button className="submit-button" type="primary" htmlType="submit" loading={loading}>Send reset link</Button>
         </Form>
       </>}
