@@ -93,7 +93,8 @@ def reservationEmailDto_to_email(
         spReq:list,
         hikerName:str,
         booking_name:str,
-        changed:bool=False,):
+        changed:bool=False,
+        cancelled:bool=False):
     
     return ReservationMailDTO(
         booking_reference=ref,
@@ -104,6 +105,7 @@ def reservationEmailDto_to_email(
         special_reqs=spReq,
         hiker_name=hikerName,
         changed=changed,
+        cancelled=cancelled,
         booking_name=booking_name
     )
 

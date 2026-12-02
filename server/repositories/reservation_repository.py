@@ -176,6 +176,14 @@ class ReservationRepository:
                     reservation_id=reservation_id, slot_table_id=slot_table.id, assigned_seats=seats))
             await session.commit()
 
+    async def transaction_delete_reservation(self, reservation_id: int) -> None:
+        """Deletes a reservation and releases its assigned table seats (MH-08)."""
+        async with await self._get_session() as session:
+            reservation = await session.get(ReservationDAO, reservation_id)
+            if reservation is not None:
+                await session.delete(reservation)
+                await session.commit()
+
     async def get_reservation_by_reference(self,reference:str)->tuple[ReservationDAO,list[AssignedTableInfo]]:
         async with await self._get_session() as session:
             result =await session.execute(select(

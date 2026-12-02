@@ -67,17 +67,21 @@ def email_row(label: str, value: str) -> str:
     cell = "padding: 4px 16px 4px 0; vertical-align: top;"
     return f'<tr><td style="{cell} color: #6b6158;">{label}</td><td style="{cell} font-weight: 600;">{value}</td></tr>'
 
-def booking_heading_and_intro(reservation: ReservationMailDTO) -> tuple[str, str]:
-    """Title and first sentence of the booking mail, the same in the text and in the HTML (MH-03, MH-06)"""
+def booking_sentences(reservation: ReservationMailDTO) -> tuple[str, str, str]:
+    """Title, first sentence and last line of the booking mail, the same in the text and in the HTML (MH-03, MH-06, MH-08)"""
     guests = f"{reservation.party_size} guest{'' if reservation.party_size == 1 else 's'}"
     table = f"{guests} on {reservation.date_str}, {reservation.time_slot}"
+    if reservation.cancelled:
+        # the hut no longer waits for the hiker, so the mail ends with the chance to book again
+        return ("Your booking has been cancelled", f"Your booking for {table} has been cancelled.",
+                "You are welcome to book again whenever you like.")
     if reservation.changed:
-        return "Your booking has been changed", f"Your booking has been changed, the table is now for {table}."
-    return "Your table is reserved", f"Your table for {table} is reserved."
+        return "Your booking has been changed", f"Your booking has been changed, the table is now for {table}.", "See you at the hut."
+    return "Your table is reserved", f"Your table for {table} is reserved.", "See you at the hut."
 
 def format_booking_email_text(reservation: ReservationMailDTO) -> str:
     """Plain text of the booking mail: who booked, when, how many and the requirements, no table numbers (MH-03, PO #24)"""
-    _, intro = booking_heading_and_intro(reservation)
+    _, intro, closing = booking_sentences(reservation)
     # PO issues #4 and #29: one line per requirement, the allergies marked
     special_reqs = "".join(
         f"\n- {'ALLERGY: ' if r.has_allergy else ''}{r.description}" for r in reservation.special_reqs
@@ -90,7 +94,7 @@ Reference: {reservation.booking_reference}
 Booked under: {reservation.booking_name}
 Allergies and diets:{special_reqs}
 
-See you at the hut.
+{closing}
 Mountain Hut
 
 --
@@ -128,7 +132,7 @@ Mountain Hut
 
 def format_booking_email_html(reservation: ReservationMailDTO) -> str:
     """HTML of the booking mail, with the same content as the plain text (MH-03)"""
-    heading, intro = booking_heading_and_intro(reservation)
+    heading, intro, closing = booking_sentences(reservation)
     # name and requests are typed by the user: escaped, so they reach the mail as text and not as HTML or links
     special_reqs = "<br>".join(
         f'<strong style="color: #c2410c;">Allergy: {escape(r.description)}</strong>' if r.has_allergy else escape(r.description)
@@ -143,7 +147,7 @@ def format_booking_email_html(reservation: ReservationMailDTO) -> str:
       {email_row("Allergies and diets", special_reqs)}
     </table>
     </div>
-    <p style="margin: 24px 0 0;">See you at the hut.</p>"""
+    <p style="margin: 24px 0 0;">{closing}</p>"""
     return email_page(heading, body)
 
 def format_new_user_email_html(user: UserCreateDTO) -> str:
@@ -163,7 +167,13 @@ def format_change_password_request_html(content: ChangePasswordEmail) -> str:
     return email_page("Reset your password", body)
 
 def email_subject(reservation: ReservationMailDTO) -> str:
-  return f"Mountain Hut Booking {'Updated' if reservation.changed else 'Confirmation'} [{reservation.booking_reference}]"
+  if reservation.cancelled:
+    label = "Cancelled"
+  elif reservation.changed:
+    label = "Updated"
+  else:
+    label = "Confirmation"
+  return f"Mountain Hut Booking {label} [{reservation.booking_reference}]"
 
 def send_booking_confirmation_email(reservation: ReservationMailDTO) -> Dict[str, Any]:
   subject = email_subject(reservation)
