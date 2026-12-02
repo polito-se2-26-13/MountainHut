@@ -39,6 +39,11 @@ function App() {
           controlHeight: 44,
           fontFamily: '"Source Sans 3", system-ui, -apple-system, "Segoe UI", sans-serif',
           fontSize: 16,
+          // the chosen option of a menu in the light walnut of the chosen tables, the one under the mouse in stone:
+          // antd derived a dark grey from the wood text colour
+          controlItemBgActive: '#efe3d8',
+          controlItemBgActiveHover: '#e8d8ca',
+          controlItemBgHover: '#f1ede7',
         },
         components: {
           Button: { borderRadius: 999, fontWeight: 700, primaryShadow: 'none' },

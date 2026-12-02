@@ -95,6 +95,27 @@ function EmployeeSlotConfigPage() {
     .map(slot => ({ slot, distance: Math.abs(dayjs(slot.date).diff(dayjs(slotDate), 'day')), later: slot.date > slotDate }))
     .sort((a, b) => a.distance - b.distance || a.later - b.later || a.slot.startTime.localeCompare(b.slot.startTime))
     .map(item => item.slot), [timeSlots, slotDate]);
+  // the menu shows only the week before the chosen day and the day itself, grouped by day, the closest day first,
+  // each slot with its number of tables; the slot the tables came from is kept in it also when it is older
+  const sourceGroups = useMemo(() => {
+    const from = dayjs(slotDate).subtract(7, 'day').format('YYYY-MM-DD');
+    const shown = sourceSlots
+      .filter(slot => (slot.date >= from && slot.date <= slotDate) || String(slot.id) === String(selectedSourceSlotId))
+      .sort((a, b) => b.date.localeCompare(a.date) || a.startTime.localeCompare(b.startTime));
+    const days = new Map();
+    for (const slot of shown) {
+      if (!days.has(slot.date)) days.set(slot.date, { label: formatDate(slot.date), options: [] });
+      days.get(slot.date).options.push({
+        value: String(slot.id),
+        // a server older than tableCount gives no number: then the line says only the time
+        label: Number.isInteger(slot.tableCount)
+          ? `${formatSlotLabel(slot)} · ${slot.tableCount} ${slot.tableCount === 1 ? 'table' : 'tables'}`
+          : formatSlotLabel(slot),
+        search: `${formatDate(slot.date)} ${formatSlotLabel(slot)}`,
+      });
+    }
+    return [...days.values()];
+  }, [sourceSlots, slotDate, selectedSourceSlotId]);
   const selectedTables = tables.filter(table => selectedTableIds.includes(String(table.id)));
   const totalCapacity = selectedTables.reduce((total, table) => total + table.capacity, 0);
   // the tables shown under their area, in the order the areas first appear
@@ -151,7 +172,9 @@ function EmployeeSlotConfigPage() {
     setSelectedTimeId(id);
     const chosen = timeSlots.find(slot => String(slot.id) === String(id));
     const key = slot => `${slot.startTime}-${slot.endTime}-${slot.mealType ?? ''}`;
-    const lastTime = chosen && sourceSlots.find(slot => key(slot) === key(chosen));
+    // the last day before the chosen one with this time; only when there is none, the closest day after it
+    const same = chosen ? sourceSlots.filter(slot => key(slot) === key(chosen)) : [];
+    const lastTime = same.filter(slot => slot.date < slotDate).sort((a, b) => b.date.localeCompare(a.date))[0] ?? same[0];
     if (lastTime) applyTablesOf(lastTime);
   }
 
@@ -277,12 +300,17 @@ function EmployeeSlotConfigPage() {
             <Select
               className="mh-control"
               showSearch
-              optionFilterProp="label"
+              filterOption={(typed, option) => (option.search || '').toLowerCase().includes(typed.toLowerCase())}
               value={selectedSourceSlotId || undefined}
-              placeholder={sourceSlots.length ? 'Choose a saved slot of any day' : 'No saved slots yet'}
+              // the chosen slot is shown with its day, which in the menu is the title of the group
+              labelRender={({ value }) => {
+                const slot = sourceSlots.find(item => String(item.id) === String(value));
+                return slot ? `${formatDate(slot.date)} ${formatSlotLabel(slot)}` : value;
+              }}
+              placeholder={sourceGroups.length ? 'Choose a slot of the week before' : 'No saved slots in the week before'}
               onChange={id => applyTablesOf(sourceSlots.find(slot => String(slot.id) === String(id)))}
-              disabled={!sourceSlots.length}
-              options={sourceSlots.map(slot => ({ value: String(slot.id), label: `${formatDate(slot.date)} ${formatSlotLabel(slot)}` }))}
+              disabled={!sourceGroups.length}
+              options={sourceGroups}
             />
           </label>
           {tables.length ? <fieldset className="table-list" aria-label="Defined tables">
