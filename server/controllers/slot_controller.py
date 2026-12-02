@@ -1,5 +1,5 @@
 from server.models.DAO.table import TableDAO
-from server.models.DTO.slot_dto import SlotCreation
+from server.models.DTO.slot_dto import CopyWeekResponse, SlotCreation
 from server.repositories.slot_repository import SlotRepository
 from server.repositories.reservation_repository import ReservationRepository
 from server.controllers.reservation_controller import booking_lock
@@ -10,7 +10,7 @@ from server.models.DTO.slot_dto import SlotDetail
 from server.models.DTO.time_dto import TimeResponse
 from server.models.DTO.table_dto import TableResponse
 from server.service.mapper_service import slots_details_to_response
-from datetime import date, datetime, time
+from datetime import date, datetime, time, timedelta
 from typing import Optional
 from zoneinfo import ZoneInfo
 
@@ -80,6 +80,49 @@ class SlotController():
             #add table
             result=await self.repo.transaction_add_table(slotTime,tables)
         return slotTableDto_to_response(slotTime,result)
+
+    async def copyWeek(self, slots: list[SlotCreation]) -> CopyWeekResponse:
+        if not slots:
+            raise UnprocessableContent("at least one slot is required to identify the target week")
+
+        target_week_start = slots[0].date - timedelta(days=slots[0].date.weekday())
+        target_week_end = target_week_start + timedelta(days=6)
+        italy_tz = ZoneInfo("Europe/Rome")
+        if target_week_start <= datetime.now(italy_tz).date():
+            raise UnprocessableContent("the target week has already started")
+        slots_by_date: dict[date, list[SlotCreation]] = {}
+
+        for slot in slots:
+            if not target_week_start <= slot.date <= target_week_end:
+                raise UnprocessableContent("all copied slots must belong to the same week")
+            if slot.startTime.tzinfo or slot.endTime.tzinfo:
+                raise UnprocessableContent("times are Italian times, without a UTC offset")
+            if slot.startTime >= slot.endTime:
+                raise UnprocessableContent("start time must be less then end time")
+            if datetime.combine(slot.date, slot.startTime, tzinfo=italy_tz) < datetime.now(italy_tz):
+                raise UnprocessableContent("the slot is in the past")
+
+            names = set()
+            for table in slot.tables:
+                if table.seats <= 0:
+                    raise UnprocessableContent("seats can not be negative or 0")
+                table.tableNumber = table.tableNumber.strip()
+                if not table.tableNumber or len(table.tableNumber) > 50:
+                    raise UnprocessableContent("a table needs a name of 1 to 50 characters")
+                if table.tableNumber in names:
+                    raise UnprocessableContent(f"table {table.tableNumber} is written twice")
+                names.add(table.tableNumber)
+            slots_by_date.setdefault(slot.date, []).append(slot)
+
+        for daily_slots in slots_by_date.values():
+            daily_slots.sort(key=lambda slot: slot.startTime)
+            for previous, current in zip(daily_slots, daily_slots[1:]):
+                if previous.endTime > current.startTime:
+                    raise ConflictError("the slot overlaps another slot of the same day")
+
+        async with booking_lock:
+            await self.repo.replace_week_schedule(slots, target_week_start, target_week_end)
+        return CopyWeekResponse(slotAdded=len(slots))
 
     async def getSlotTime(self,date:date)->list[SlotDetail]:
         result=await self.repo.get_slot_time(date)
