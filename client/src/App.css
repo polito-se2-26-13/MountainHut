@@ -109,14 +109,23 @@
 
 .booking-change-action {
   display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 0.35rem;
+  flex-direction: row;
+  align-items: center;
+  gap: 0.6rem;
 }
 
-.booking-change-action small {
-  color: #6b7280;
-  text-align: right;
+.booking-cancelled-badge {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #f0f0f0;
+  color: #666;
+  font-size: 0.85em;
+}
+
+.cancel-booking-content > p {
+  margin: 20px 0 0;
+  line-height: 1.55;
 }
 
 @media (max-width: 760px) {

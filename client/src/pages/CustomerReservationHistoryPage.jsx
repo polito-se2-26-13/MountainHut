@@ -21,6 +21,11 @@ function slotPlaceholder(isLoading, availableSlots) {
   return 'No open times for this date';
 }
 
+function reservationHasStarted(reservation) {
+  const start = Date.parse(`${reservation.date}T${reservation.start_time}`);
+  return Number.isFinite(start) && start <= Date.now();
+}
+
 function CustomerReservationHistoryPage() {
   const { session } = useAuth();
   const [reservations, setReservations] = useState([]);
@@ -34,6 +39,9 @@ function CustomerReservationHistoryPage() {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
   const [fieldErrors, setFieldErrors] = useState({});
+  const [cancelTarget, setCancelTarget] = useState(null);
+  const [cancelSubmitting, setCancelSubmitting] = useState(false);
+  const [cancelError, setCancelError] = useState('');
   const notify = useToast();
 
   useEffect(() => {
@@ -187,6 +195,33 @@ function CustomerReservationHistoryPage() {
     }
   }
 
+  async function handleCancelSubmit() {
+    if (!cancelTarget || cancelSubmitting) return;
+    if (reservationHasStarted(cancelTarget)) {
+      setCancelError('This reservation can no longer be cancelled because its service time has started.');
+      return;
+    }
+    setCancelSubmitting(true);
+    setCancelError('');
+    try {
+      await apiRequest(`/reservations/reference/${encodeURIComponent(cancelTarget.booking_reference)}`, {
+        method: 'DELETE',
+        headers: { Authorization: `Bearer ${session.token}` },
+      });
+      setReservations(list => list.map(item =>
+        item.booking_reference === cancelTarget.booking_reference
+          ? { ...item, status: 'CANCELLED' }
+          : item
+      ));
+      setCancelTarget(null);
+      notify('Reservation cancelled. The seats have been released.', 'success');
+    } catch (requestError) {
+      setCancelError(requestError.message);
+    } finally {
+      setCancelSubmitting(false);
+    }
+  }
+
   return (
     <main className="page reservation-history-page">
       <header className="reservation-history-header">
@@ -207,6 +242,7 @@ function CustomerReservationHistoryPage() {
         <ul className="reservation-history-list">
           {reservations.map(reservation => {
             const confirmed = reservation.status === 'CONFIRMED';
+            const canCancel = !reservationHasStarted(reservation);
             const canChange =
               confirmed && isAtLeast(reservation.date, reservation.start_time, CHANGE_WINDOW_MS);
             return (
@@ -223,7 +259,9 @@ function CustomerReservationHistoryPage() {
                   )}
                   <span>
                     {reservation.party_size ?? '—'} guest{reservation.party_size === 1 ? '' : 's'} ·{' '}
-                    {reservation.status || 'Status unavailable'}
+                    {reservation.status === 'CANCELLED' ? (
+                      <span className="booking-cancelled-badge">Cancelled</span>
+                    ) : reservation.status || 'Status unavailable'}
                   </span>
                   {reservation.special_requirements?.length > 0 && (
                     <span>
@@ -256,9 +294,14 @@ function CustomerReservationHistoryPage() {
                     >
                       Modify booking
                     </Button>
-                    {!canChange && (
-                      <small>Changes are only permitted at least 48 hours in advance.</small>
-                    )}
+                    <Button
+                      danger
+                      disabled={!canCancel}
+                      title={!canCancel ? 'Reservations cannot be cancelled after their service time has started.' : undefined}
+                      onClick={() => { setCancelTarget(reservation); setCancelError(''); }}
+                    >
+                      Cancel booking
+                    </Button>
                   </div>
                 )}
               </li>
@@ -266,6 +309,32 @@ function CustomerReservationHistoryPage() {
           })}
         </ul>
       )}
+
+      <Modal
+        open={Boolean(cancelTarget)}
+        title="Cancel Reservation"
+        onCancel={() => { if (!cancelSubmitting) { setCancelTarget(null); setCancelError(''); } }}
+        footer={[
+          <Button key="keep" onClick={() => { setCancelTarget(null); setCancelError(''); }} disabled={cancelSubmitting}>
+            Keep Booking
+          </Button>,
+          <Button key="confirm" danger type="primary" loading={cancelSubmitting} onClick={handleCancelSubmit}>
+            Confirm Cancellation
+          </Button>,
+        ]}
+      >
+        {cancelTarget && (
+          <div className="cancel-booking-content">
+            <div className="change-booking-summary">
+              <span><strong>Booking reference</strong>{cancelTarget.booking_reference}</span>
+              <span><strong>Date and time</strong>{cancelTarget.date} · {cancelTarget.start_time}–{cancelTarget.end_time}</span>
+              <span><strong>Guests</strong>{cancelTarget.party_size}</span>
+            </div>
+            <p>Are you sure you want to cancel this reservation? Your assigned seats will be released immediately for other guests, and this action cannot be undone.</p>
+            {cancelError && <Alert type="error" showIcon title={cancelError} />}
+          </div>
+        )}
+      </Modal>
 
       {target && form && (
         <Modal
