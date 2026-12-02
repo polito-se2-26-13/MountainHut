@@ -125,6 +125,7 @@ def timeSlotDAO_to_response(timeDao:TimeSlotDAO)->TimeResponse:
         startTime=timeDao.start_time.strftime("%H:%M"),
         endTime=timeDao.end_time.strftime("%H:%M"),
         mealType=timeDao.meal_type,
+        tableCount=len(timeDao.slot_tables),
     )
 def tableDAO_to_response(tableDao:TableDAO)->TableResponse:
     return TableResponse(

@@ -36,10 +36,11 @@ class SlotController():
             t.tableNumber=t.tableNumber.strip()
             if not t.tableNumber or len(t.tableNumber)>50:
                 raise UnprocessableContent("a table needs a name of 1 to 50 characters")
-            # the same name twice would save one table only, with the seats of the second
-            if t.tableNumber in names:
+            # the same name twice would save one table only, with the seats of the second;
+            # "T1" and "t1" are the same table, as find_table reads them
+            if t.tableNumber.lower() in names:
                 raise UnprocessableContent(f"table {t.tableNumber} is written twice")
-            names.add(t.tableNumber)
+            names.add(t.tableNumber.lower())
         # the lock of the bookings: no booking lands between the check of the booked seats and the save,
         # and two equal saves sent together cannot both create the slot
         async with booking_lock:
@@ -53,7 +54,7 @@ class SlotController():
             for t in slot.tables:
                 table=await self.repo.find_table(t.tableNumber)
                 if table is not None and t.seats!=table.capacity:
-                    raise ConflictError(f"table {t.tableNumber} has {table.capacity} seats")
+                    raise ConflictError(f"table {table.table_number} has {table.capacity} seats")
                 existing[t.tableNumber]=table
 
             #search time slot, or create it: the employee chooses date and times freely (MH-02)
@@ -70,12 +71,12 @@ class SlotController():
                     if t.seats<booked.get(t.tableNumber,0):
                         raise ConflictError(f"table {t.tableNumber} already has {booked[t.tableNumber]} seats booked")
 
-            # a table used for the first time is created with the seats given
+            # a table used for the first time is created with the seats and the area given
             tables: list[tuple[TableDAO,int]]=[]
             for t in slot.tables:
                 table=existing[t.tableNumber]
                 if table is None:
-                    table=await self.repo.add_table(t.tableNumber,t.seats)
+                    table=await self.repo.add_table(t.tableNumber,t.seats,(t.location or "").strip() or None)
                 tables.append((table,t.seats))
             #add table
             result=await self.repo.transaction_add_table(slotTime,tables)

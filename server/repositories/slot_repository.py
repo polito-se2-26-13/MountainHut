@@ -59,14 +59,17 @@ class SlotRepository:
             return slotTime
 
     async def find_table(self,table_number:str)-> TableDAO|None:
+        """The table with this name, without looking at upper and lower case: "t1" is T1, not a second table
+        with other seats (PO #47); an exact match comes first where a database already has both"""
         async with await self._get_session() as session:
             result=await session.execute(select(TableDAO).where(
-                TableDAO.table_number==table_number))
-            return result.scalar_one_or_none()
+                func.lower(TableDAO.table_number)==table_number.lower())
+                .order_by((TableDAO.table_number==table_number).desc()))
+            return result.scalars().first()
         
-    async def add_table(self,table_number:str,capacity:int)->TableDAO:
+    async def add_table(self,table_number:str,capacity:int,location:str|None=None)->TableDAO:
         async with await self._get_session() as session:
-            table=TableDAO(table_number=table_number,capacity=capacity)
+            table=TableDAO(table_number=table_number,capacity=capacity,location=location)
             session.add(table)
             await session.commit()
             await session.refresh(table)
