@@ -855,7 +855,8 @@ paths:
       description: |
         Cancels a reservation using its booking reference (story MH-08).
         Only authenticated HIKER users can perform this operation, and only on their own reservations.
-        There is no time limit, a reservation can be cancelled at any time.
+        There is no deadline, a reservation can be cancelled at any time until its meal starts:
+        once the time slot has started the booking no longer changes (PO issue #60).
         The seats become available again and the hiker receives an email about the cancellation.
       operationId: deleteReservation
 
@@ -907,6 +908,17 @@ paths:
                 name: NotFoundError
                 message: booking reference not found
                 status: 404
+
+        '409':
+          description: Conflict, the meal of the booking has already started
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AppErrorResponse'
+              example:
+                name: ConflictError
+                message: The meal has already started, so the booking can no longer be cancelled.
+                status: 409
 
         '500':
           description: Internal Server Error

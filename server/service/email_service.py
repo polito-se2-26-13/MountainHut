@@ -58,9 +58,12 @@ def format_booking_email_text(reservation: ReservationMailDTO) -> str:
     special_reqs = "".join(
         f"\n  - {'ALLERGY: ' if r.has_allergy else ''}{r.description}" for r in reservation.special_reqs
     ) or "    None specified"
+    # after a cancellation the hut no longer waits for the hiker, so the mail ends with the chance to book again
+    text_closing = "We look forward to welcoming you to the hut!"
     if reservation.cancelled:
         text_title = "RESERVATION CANCELLED"
         text_intro = "Your reservation has been cancelled. Here are the details of the cancelled booking."
+        text_closing = "You are welcome to book again whenever you like."
     elif reservation.changed:
         text_title = "RESERVATION UPDATED"
         text_intro = "Your booking has been changed. Here are the new details."
@@ -85,7 +88,7 @@ BOOKING DETAILS (Reference: {ref})
 * Party Size:          {party_size} person(s)
 * Special Requests:{special_reqs}
 
-We look forward to welcoming you to the hut!
+{text_closing}
 
 Warm regards,
 The Mountain Hut Team
@@ -198,9 +201,11 @@ def format_booking_email_html(reservation: ReservationMailDTO) -> str:
         f'<strong style="color: #c2410c;">Allergy: {escape(r.description)}</strong>' if r.has_allergy else escape(r.description)
         for r in reservation.special_reqs
     ) or "None specified"
+    html_closing = "We look forward to seeing you at the hut!"
     if reservation.cancelled:
         html_title = "Reservation Cancelled"
         html_intro = "Your table reservation has been cancelled. Here are the details of the cancelled booking:"
+        html_closing = "You are welcome to book again whenever you like."
     elif reservation.changed:
         html_title = "Reservation Updated"
         html_intro = "Your booking has been changed. Here are the new details:"
@@ -258,7 +263,7 @@ def format_booking_email_html(reservation: ReservationMailDTO) -> str:
       </table>
 
       <p style="margin-bottom: 0; font-size: 14px; color: #475569;">
-        We look forward to seeing you at the hut!<br>
+        {html_closing}<br>
         <strong>The Mountain Hut Team</strong>
       </p>
     </div>
