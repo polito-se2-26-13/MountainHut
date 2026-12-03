@@ -31,6 +31,7 @@ function AccountMenu() {
   if (!session?.isAuthenticated || ['/login', '/register', '/forgot-password', '/set-password'].includes(location.pathname)) return null
 
   const role = session.userProfile.role
+  const accountName = session.userProfile.fullName || session.userProfile.email
   // the logo already leads to the home of the role, whose cards are the same links, and the booking page shows the free seats
   const links = getAccountLinks(location.pathname, role)
 
@@ -45,11 +46,13 @@ function AccountMenu() {
       <nav className="site-nav-inner" aria-label="Main navigation">
         <Link className="site-nav-brand" to={`/home/${role.toLowerCase()}`} aria-label="MountainHut dashboard">
           <img src="/logo.png" alt="" />
+          <span className="site-nav-brand-name">Mountain<span>Hut</span></span>
         </Link>
         <div className="site-nav-links">
           {links.map((link) => (
             <Link
               className={location.pathname === link.to ? 'site-nav-link site-nav-link-active' : 'site-nav-link'}
+              aria-current={location.pathname === link.to ? 'page' : undefined}
               to={link.to}
               key={link.to}
             >
@@ -58,8 +61,13 @@ function AccountMenu() {
           ))}
         </div>
         <details className="account-menu" ref={menuRef}>
-          <summary className="account-avatar" aria-label="Open account menu">
-            <span>{initialsForUser(session.userProfile)}</span>
+          <summary className="account-trigger" aria-label={`Account menu for ${accountName}`}>
+            <span className="account-avatar">{initialsForUser(session.userProfile)}</span>
+            <span className="account-trigger-copy">
+              <strong>{accountName}</strong>
+              <small>{role}</small>
+            </span>
+            <span className="account-trigger-chevron" aria-hidden="true">⌄</span>
           </summary>
           <div className="account-dropdown">
             <div className="account-identity">

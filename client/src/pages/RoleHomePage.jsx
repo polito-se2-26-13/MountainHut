@@ -16,7 +16,7 @@ const roleHomeContent = {
     actions: [
       { title: 'Check availability', description: 'Preview open service times and seating for your group.', to: '/availability', icon: '◷' },
       { title: 'Book a table', description: 'Choose a date and service time for your group.', to: '/customer/book-table', icon: '↗' },
-      { title: 'Booking history', description: 'Review your previous reservations.', to: '/customer/reservations', icon: '⌁' },
+      { title: 'Booking history', description: 'Review your previous reservations.', to: '/customer/reservations', icon: '↺', variant: 'history' },
     ],
   },
   Employee: {
@@ -63,7 +63,7 @@ function RoleHomePage() {
         <p className="role-home-description">{content.description}</p>
         <nav className="role-home-actions" aria-label={`${role} actions`}>
           {content.actions.map((action) => (
-            <Link className="role-home-card" to={action.to} key={action.title}>
+            <Link className={`role-home-card${action.variant ? ` role-home-card-${action.variant}` : ''}`} to={action.to} key={action.title}>
               <span className="role-home-card-icon" aria-hidden="true">{action.icon}</span>
               <span className="role-home-card-copy">
                 <strong>{action.title}</strong>

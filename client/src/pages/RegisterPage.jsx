@@ -130,13 +130,13 @@ function RegisterPage() {
 
             <label className="form-field">
               <span>Password <span className="required-mark" aria-hidden="true">*</span></span>
-              <Input.Password className="mh-control" name="password" required autoComplete="new-password" visibilityToggle={false} value={values.password} onChange={handleChange} onBlur={handleBlur} aria-invalid={Boolean(showError('password'))} />
+              <Input.Password className="mh-control" name="password" required autoComplete="new-password" value={values.password} onChange={handleChange} onBlur={handleBlur} aria-invalid={Boolean(showError('password'))} />
               <small className={showError('password') ? 'field-error' : 'field-hint'}>{showError('password') || 'Use at least 8 characters.'}</small>
             </label>
 
             <label className="form-field">
               <span>Confirm password <span className="required-mark" aria-hidden="true">*</span></span>
-              <Input.Password className="mh-control" name="confirmPassword" required autoComplete="new-password" visibilityToggle={false} value={values.confirmPassword} onChange={handleChange} onBlur={handleBlur} aria-invalid={Boolean(showError('confirmPassword'))} />
+              <Input.Password className="mh-control" name="confirmPassword" required autoComplete="new-password" value={values.confirmPassword} onChange={handleChange} onBlur={handleBlur} aria-invalid={Boolean(showError('confirmPassword'))} />
               {showError('confirmPassword') && <small className="field-error">{showError('confirmPassword')}</small>}
             </label>
 
