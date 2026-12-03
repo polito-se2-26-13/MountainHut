@@ -222,6 +222,30 @@
   gap: 0.35rem;
 }
 
+.booking-change-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+
+/* the buttons of a booking cancelled on this page fade out but keep their space, so the card does not change size */
+.booking-change-action-gone {
+  visibility: hidden;
+  opacity: 0;
+  transition: opacity 300ms ease, visibility 0s 300ms;
+}
+
+.cancel-booking-content > p {
+  margin: 1.25rem 0 0;
+  line-height: 1.55;
+}
+
+.cancel-booking-content .cancel-booking-error {
+  min-height: 1.5em;
+  margin-top: 0.75rem;
+  line-height: 1.5;
+}
+
 .booking-change-action small {
   max-width: 15rem;
   color: #6b7280;

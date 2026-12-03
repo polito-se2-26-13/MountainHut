@@ -172,10 +172,12 @@ class ReservationController():
                 raise NotFoundError("booking reference not found")
             if res.user_id != user_id:
                 raise ForbiddenError("you cannot cancel another hiker's reservation")
+            if res.status!=ReservationStatus.CONFIRMED.value:
+                raise ConflictError("only confirmed bookings can be cancelled")
             # PO #8 "at any time" is until the meal: once the slot has started nothing changes (PO #60), the same check as the staff booking
             if not check_time_employee_reservation(res.slot):
                 raise ConflictError("The meal has already started, so the booking can no longer be cancelled.")
-            await self.repo.transaction_delete_reservation(res.id)
+            await self.repo.transaction_cancel_reservation(res.id)
         confirm_by_mail(res,background_tasks,cancelled=True)
 
     async def create_reservation_for_hiker(self,reservation:ReservationHikerCreate,background_tasks:BackgroundTasks|None=None):
