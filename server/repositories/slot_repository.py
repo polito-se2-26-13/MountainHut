@@ -140,10 +140,6 @@ class SlotRepository:
                                 select(TableDAO).where(TableDAO.table_number == table.tableNumber)
                             )
                             existing_table = result.scalar_one_or_none()
-                            if existing_table is not None and existing_table.capacity != table.seats:
-                                raise ConflictError(
-                                    f"table {table.tableNumber} has {existing_table.capacity} seats"
-                                )
                             if existing_table is None:
                                 existing_table = TableDAO(
                                     table_number=table.tableNumber,
@@ -152,7 +148,8 @@ class SlotRepository:
                                 session.add(existing_table)
                                 await session.flush()
                             tables_by_number[table.tableNumber] = existing_table
-                        elif existing_table.capacity != table.seats:
+                        # PO issue 47: a table always has the seats it was defined with
+                        if existing_table.capacity != table.seats:
                             raise ConflictError(
                                 f"table {table.tableNumber} has {existing_table.capacity} seats"
                             )

@@ -14,32 +14,36 @@ from datetime import date, datetime, time, timedelta
 from typing import Optional
 from zoneinfo import ZoneInfo
 
+def check_slot(slot: SlotCreation):
+    """The checks of one slot, the same when it is saved alone and when a week is copied.
+    Done before saving anything, so a refused request leaves no slot or table behind."""
+    # an offset like 12:00+01:00 cannot be compared with a time without it, which gave a 500
+    if slot.startTime.tzinfo or slot.endTime.tzinfo:
+        raise UnprocessableContent("times are Italian times, without a UTC offset")
+    if(slot.startTime>=slot.endTime):
+        raise UnprocessableContent("start time must be less than end time")
+    # slot times are Italian, the server clock may not be (Docker runs in UTC)
+    italy_tz=ZoneInfo("Europe/Rome")
+    if datetime.combine(slot.date,slot.startTime,tzinfo=italy_tz)<datetime.now(italy_tz):
+        raise UnprocessableContent("the slot is in the past")
+    names=set()
+    for t in slot.tables:
+        if t.seats<=0:
+            raise UnprocessableContent("seats can not be negative or 0")
+        t.tableNumber=t.tableNumber.strip()
+        if not t.tableNumber or len(t.tableNumber)>50:
+            raise UnprocessableContent("a table needs a name of 1 to 50 characters")
+        # the same name twice would save one table only, with the seats of the second
+        if t.tableNumber in names:
+            raise UnprocessableContent(f"table {t.tableNumber} is written twice")
+        names.add(t.tableNumber)
+
 class SlotController():
     def __init__(self):
         self.repo=SlotRepository()
 
     async def setUpSlot(self,slot: SlotCreation):
-        # an offset like 12:00+01:00 cannot be compared with a time without it, which gave a 500
-        if slot.startTime.tzinfo or slot.endTime.tzinfo:
-            raise UnprocessableContent("times are Italian times, without a UTC offset")
-        if(slot.startTime>=slot.endTime):
-            raise UnprocessableContent("start time must be less then end time")
-        # slot times are Italian, the server clock may not be (Docker runs in UTC)
-        italy_tz=ZoneInfo("Europe/Rome")
-        if datetime.combine(slot.date,slot.startTime,tzinfo=italy_tz)<datetime.now(italy_tz):
-            raise UnprocessableContent("the slot is in the past")
-        # checked before saving anything, so a refused request leaves no slot or table behind
-        names=set()
-        for t in slot.tables:
-            if t.seats<=0:
-                raise UnprocessableContent("seats can not be negative or 0")
-            t.tableNumber=t.tableNumber.strip()
-            if not t.tableNumber or len(t.tableNumber)>50:
-                raise UnprocessableContent("a table needs a name of 1 to 50 characters")
-            # the same name twice would save one table only, with the seats of the second
-            if t.tableNumber in names:
-                raise UnprocessableContent(f"table {t.tableNumber} is written twice")
-            names.add(t.tableNumber)
+        check_slot(slot)
         # the lock of the bookings: no booking lands between the check of the booked seats and the save,
         # and two equal saves sent together cannot both create the slot
         async with booking_lock:
@@ -95,23 +99,7 @@ class SlotController():
         for slot in slots:
             if not target_week_start <= slot.date <= target_week_end:
                 raise UnprocessableContent("all copied slots must belong to the same week")
-            if slot.startTime.tzinfo or slot.endTime.tzinfo:
-                raise UnprocessableContent("times are Italian times, without a UTC offset")
-            if slot.startTime >= slot.endTime:
-                raise UnprocessableContent("start time must be less then end time")
-            if datetime.combine(slot.date, slot.startTime, tzinfo=italy_tz) < datetime.now(italy_tz):
-                raise UnprocessableContent("the slot is in the past")
-
-            names = set()
-            for table in slot.tables:
-                if table.seats <= 0:
-                    raise UnprocessableContent("seats can not be negative or 0")
-                table.tableNumber = table.tableNumber.strip()
-                if not table.tableNumber or len(table.tableNumber) > 50:
-                    raise UnprocessableContent("a table needs a name of 1 to 50 characters")
-                if table.tableNumber in names:
-                    raise UnprocessableContent(f"table {table.tableNumber} is written twice")
-                names.add(table.tableNumber)
+            check_slot(slot)
             slots_by_date.setdefault(slot.date, []).append(slot)
 
         for daily_slots in slots_by_date.values():
