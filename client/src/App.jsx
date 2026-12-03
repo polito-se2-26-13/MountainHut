@@ -1,5 +1,5 @@
-import { lazy, Suspense } from 'react'
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router'
+import { lazy, Suspense, useLayoutEffect } from 'react'
+import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router'
 import { ConfigProvider } from 'antd'
 import { AuthProvider } from './auth/AuthContext.jsx'
 import AccountMenu from './components/AccountMenu.jsx'
@@ -18,6 +18,30 @@ const AvailabilityPage = lazy(() => import('./pages/AvailabilityPage.jsx'))
 const CustomerReservationHistoryPage = lazy(() => import('./pages/CustomerReservationHistoryPage.jsx'))
 const ForgotPasswordPage = lazy(() => import('./pages/ForgotPasswordPage.jsx'))
 const ResetPasswordPage = lazy(() => import('./pages/ResetPasswordPage.jsx'))
+
+// a new page opens at its top, not at the height the last one was scrolled to
+function Pages() {
+  const { pathname } = useLocation()
+  // in braces: in new browsers scrollTo returns a promise, which React would take for a clean-up function
+  useLayoutEffect(() => { window.scrollTo(0, 0) }, [pathname])
+  return (
+    <Routes>
+      <Route path="/" element={<HomePage />} />
+      <Route path="/login" element={<LoginPage />} />
+      <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+      <Route path="/set-password" element={<ResetPasswordPage />} />
+      <Route path="/register" element={<RegisterPage />} />
+      <Route path="/home/:role" element={<RoleHomePage />} />
+      <Route path="/employee/slots" element={<EmployeeSlotConfigPage />} />
+      <Route path="/employee/reservations/new" element={<StaffReservationPage />} />
+      <Route path="/customer/book-table" element={<CustomerBookingPage />} />
+      <Route path="/availability" element={<AvailabilityPage />} />
+      <Route path="/customer/reservations" element={<CustomerReservationHistoryPage />} />
+      <Route path="/404" element={<NotFoundPage />} />
+      <Route path="*" element={<Navigate to="/404" replace />} />
+    </Routes>
+  )
+}
 
 function App() {
   return (
@@ -57,21 +81,7 @@ function App() {
           <ToastProvider>
             <AccountMenu />
             <Suspense fallback={<output className="route-loading">Loading…</output>}>
-              <Routes>
-                <Route path="/" element={<HomePage />} />
-                <Route path="/login" element={<LoginPage />} />
-                <Route path="/forgot-password" element={<ForgotPasswordPage />} />
-                <Route path="/set-password" element={<ResetPasswordPage />} />
-                <Route path="/register" element={<RegisterPage />} />
-                <Route path="/home/:role" element={<RoleHomePage />} />
-                <Route path="/employee/slots" element={<EmployeeSlotConfigPage />} />
-                <Route path="/employee/reservations/new" element={<StaffReservationPage />} />
-                <Route path="/customer/book-table" element={<CustomerBookingPage />} />
-                <Route path="/availability" element={<AvailabilityPage />} />
-                <Route path="/customer/reservations" element={<CustomerReservationHistoryPage />} />
-                <Route path="/404" element={<NotFoundPage />} />
-                <Route path="*" element={<Navigate to="/404" replace />} />
-              </Routes>
+              <Pages />
             </Suspense>
           </ToastProvider>
         </AuthProvider>

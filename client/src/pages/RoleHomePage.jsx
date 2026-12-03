@@ -22,7 +22,6 @@ const icons = {
 
 const roleHomeContent = {
   Hiker: {
-    image: '/DSC00187.JPG',
     kicker: 'YOUR MOUNTAIN ESCAPE',
     actions: [
       { title: 'Check availability', description: 'Free times for your group.', to: '/availability', icon: 'clock' },
@@ -31,7 +30,6 @@ const roleHomeContent = {
     ],
   },
   Employee: {
-    image: '/DSC00260.JPG',
     kicker: 'STAFF',
     actions: [
       { title: 'Reserve for a hiker', description: 'Book for someone at the door or on the phone.', to: '/employee/reservations/new', icon: 'person' },
@@ -39,7 +37,6 @@ const roleHomeContent = {
     ],
   },
   Warden: {
-    image: '/DSC00277.JPG',
     kicker: 'WARDEN',
     actions: [
       { title: 'Reserve for a hiker', description: 'Book for someone at the door or on the phone.', to: '/employee/reservations/new', icon: 'person' },
@@ -61,7 +58,7 @@ function RoleHomePage() {
   const content = roleHomeContent[role]
 
   return (
-    <main className={`role-home-page role-home-${pathRole}`} style={{ '--role-home-image': `url("${content.image}")` }}>
+    <main className={`role-home-page role-home-${pathRole}`}>
       <section className="role-home-content" aria-labelledby="role-home-title">
         <p className="role-home-kicker">{content.kicker}</p>
         <h1 id="role-home-title">Welcome back, {session.userProfile.fullName?.split(' ')[0] || session.userProfile.email}</h1>

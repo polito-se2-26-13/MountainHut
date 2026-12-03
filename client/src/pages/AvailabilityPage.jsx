@@ -86,7 +86,8 @@ function AvailabilityPage() {
     <main className="page availability-page">
       <header className="booking-header">
         <div>
-          <Link className="back-link" to={session?.isAuthenticated ? `/home/${session.userProfile.role.toLowerCase()}` : '/'}>← Back</Link>
+          {/* with an account the top bar leads home; a visitor without one has no bar, so the link is the way back */}
+          {!session?.isAuthenticated && <Link className="back-link" to="/">← Back</Link>}
           <h1>Check availability</h1>
           {/* the note stays up here: at the bottom it moved every time the list of times changed */}
           <p className="form-intro">See which times still have room for your group. Seats are held only once you book.</p>

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Alert, Button, DatePicker, InputNumber, Modal, Select } from 'antd';
 import dayjs from 'dayjs';
-import { Link, Navigate } from 'react-router';
+import { Navigate } from 'react-router';
 import { apiRequest } from '../api/api.js';
 import { useAuth } from '../auth/AuthContext.jsx';
 import { useToast } from '../components/ToastProvider.jsx';
@@ -240,9 +240,6 @@ function CustomerReservationHistoryPage() {
         <div>
           <h1>Booking history</h1>
           <p className="form-intro">A booking can be changed up to 48 hours before the meal.</p>
-          <Link className="history-book-button" to="/customer/book-table">
-            Book a table
-          </Link>
         </div>
       </header>
       {loading && <p>Loading your bookings…</p>}
@@ -253,9 +250,10 @@ function CustomerReservationHistoryPage() {
         <ul className="reservation-history-list">
           {reservations.map(reservation => {
             const confirmed = reservation.status === 'CONFIRMED';
-            const withActions = confirmed || reservation.justCancelled;
             // PO #8 and #60: a booking can be cancelled until its meal starts
             const canCancel = isAtLeast(reservation.date, reservation.start_time, 0);
+            // once the meal has started nothing can be done with the booking, so it shows no buttons, as a cancelled one
+            const withActions = (confirmed && canCancel) || reservation.justCancelled;
             const changeWindowOpen = isAtLeast(reservation.date, reservation.start_time, CHANGE_WINDOW_MS);
             const canChange = confirmed && changeWindowOpen;
             return (

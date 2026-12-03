@@ -13,6 +13,7 @@ function initialsForUser(user) {
 function getAccountLinks(pathname, role) {
   if (pathname.startsWith('/home/')) return []
   if (role === 'Hiker') return [
+    { label: 'Availability', to: '/availability' },
     { label: 'Book a table', to: '/customer/book-table' },
     { label: 'Booking history', to: '/customer/reservations' },
   ]
@@ -31,7 +32,7 @@ function AccountMenu() {
   if (!session?.isAuthenticated || ['/login', '/register', '/forgot-password', '/set-password'].includes(location.pathname)) return null
 
   const role = session.userProfile.role
-  // the logo already leads to the home of the role, whose cards are the same links, and the booking page shows the free seats
+  // the same pages as the cards of the role's home, in the same order; the logo leads to that home
   const links = getAccountLinks(location.pathname, role)
 
   function handleSignOut() {

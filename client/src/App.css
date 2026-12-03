@@ -23,10 +23,6 @@
   list-style: none;
 }
 
-.reservation-history-page {
-  width: min(100% - 2rem, 74rem);
-}
-
 /* one header for the pages of the hiker and of the staff */
 .reservation-history-header,
 .booking-header,
@@ -56,27 +52,6 @@
 .slot-page-header .form-intro {
   max-width: 42rem;
   margin: 0;
-}
-
-.history-book-button {
-  display: inline-flex;
-  min-height: 3rem;
-  align-items: center;
-  justify-content: center;
-  margin: 1.35rem 0 0;
-  padding: 0.75rem 1.2rem;
-  border: 1px solid var(--mh-primary);
-  border-radius: 999px;
-  background: var(--mh-primary);
-  color: #fff;
-  font-weight: 700;
-  text-decoration: none;
-  transition: background-color 160ms ease, transform 160ms ease;
-}
-
-.history-book-button:hover {
-  transform: translateY(-2px);
-  background: var(--mh-primary-hover);
 }
 
 /* the same empty state as the empty table list of the staff */
@@ -370,7 +345,8 @@
   overflow: hidden;
   isolation: isolate;
   background-color: var(--mh-text);
-  background-image: var(--role-home-image);
+  /* the photo of this login, set by AuthContext */
+  background-image: var(--hut-photo, url('/DSC00187.JPG'));
   background-position: center;
   background-size: cover;
 }
@@ -895,6 +871,61 @@
   padding: 2.5rem 0 4rem;
 }
 
+/* the pages inside open on a window with the photo of the home, the one of this login, so they do not look like another site;
+   every page has the same width (72rem, from .page) and the window the same height, so going from a page to another only the text changes;
+   the window has the dark wood under the photo, so nothing moves and the title reads while it loads */
+main.slot-page,
+main.booking-page,
+main.reservation-history-page,
+main.availability-page {
+  padding-top: 1.75rem;
+}
+
+.slot-page-header,
+.booking-header,
+.reservation-history-header {
+  min-height: 15rem;
+  align-items: center;
+  padding: 2.5rem;
+  border-radius: var(--mh-radius);
+  background-color: var(--mh-wood);
+  /* dark only under the text, which ends before 37rem, then the photo as it is */
+  background-image: linear-gradient(to right, rgb(28 20 14 / 72%), rgb(28 20 14 / 55%) 36rem, rgb(28 20 14 / 0%) 52rem), var(--hut-photo, url('/DSC00187.JPG'));
+  background-position: center 65%;
+  background-size: cover;
+}
+
+.slot-page-header h1,
+.booking-header h1,
+.reservation-history-header h1 {
+  color: var(--mh-on-wood);
+}
+
+.slot-page-header .form-intro,
+.booking-header .form-intro,
+.reservation-history-header .form-intro,
+.booking-header .back-link {
+  color: var(--mh-on-wood-muted);
+}
+
+@media (max-width: 760px) {
+  .slot-page-header,
+  .booking-header,
+  .reservation-history-header {
+    min-height: 0;
+    padding: 1.75rem 1.25rem;
+    /* on a phone the text crosses the whole photo, sky included, so all of it is dark and the small text is as light as the title */
+    background-image: linear-gradient(rgb(28 20 14 / 65%), rgb(28 20 14 / 65%)), var(--hut-photo, url('/DSC00187.JPG'));
+  }
+
+  .slot-page-header .form-intro,
+  .booking-header .form-intro,
+  .reservation-history-header .form-intro,
+  .booking-header .back-link {
+    color: var(--mh-on-wood);
+  }
+}
+
 .eyebrow {
   margin-bottom: 0.6rem;
   color: var(--mh-primary);
@@ -905,7 +936,10 @@
 
 .capacity-card {
   display: grid;
-  min-width: 10rem;
+  /* the same size and place on both staff pages, whatever it says: the third row is kept for the line under the number
+     also on Times & tables, which has none, so on the change of page only the words change */
+  width: 12.5rem;
+  grid-template-rows: auto auto 1.25rem;
   padding: 1rem 1.2rem;
   border: 1px solid var(--mh-primary-soft);
   border-radius: 0.8rem;
@@ -1178,7 +1212,6 @@
 }
 
 .booking-page {
-  width: min(100% - 2rem, 74rem);
   padding: 2.5rem 0 4rem;
 }
 
@@ -1382,9 +1415,10 @@
   font-size: 0.9rem;
 }
 
+/* it stops under the top bar (4.25rem), not behind it */
 .booking-summary {
   position: sticky;
-  top: 1.5rem;
+  top: calc(4.25rem + 1.5rem);
   padding: 1.4rem;
 }
 
@@ -1617,7 +1651,6 @@
 }
 
 .availability-page {
-  width: min(100% - 2rem, 58rem);
   padding: 2.5rem 0 4rem;
 }
 
@@ -1859,7 +1892,6 @@
   .staff-hiker-fields,
   .requirement-card,
   .alternative-email-field,
-  .history-book-button,
   .role-home-content,
   .role-home-card,
   .toast,
@@ -1923,9 +1955,14 @@
     display: none;
   }
 
+  /* the three links of the hiker stay on one row down to a 360px phone */
   .site-nav-links {
-    gap: 0.25rem 0.9rem;
-    margin-left: 0.25rem;
+    gap: 0.25rem 0.75rem;
+    margin-left: 0;
+  }
+
+  .site-nav-link {
+    font-size: 0.8125rem;
   }
 
   .account-dropdown {
