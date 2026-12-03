@@ -25,7 +25,7 @@ def check_slot(slot: SlotCreation):
     # slot times are Italian, the server clock may not be (Docker runs in UTC)
     italy_tz=ZoneInfo("Europe/Rome")
     if datetime.combine(slot.date,slot.startTime,tzinfo=italy_tz)<datetime.now(italy_tz):
-        raise UnprocessableContent("the slot is in the past")
+        raise UnprocessableContent("the service time is in the past")
     names=set()
     for t in slot.tables:
         if t.seats<=0:
@@ -50,7 +50,7 @@ class SlotController():
         async with booking_lock:
             # PO issue 31: two slots of the same day can follow each other but cannot overlap
             if await self.repo.find_overlapping_slot(slot.date,slot.startTime,slot.endTime):
-                raise ConflictError("the slot overlaps another slot of the same day")
+                raise ConflictError("the service time overlaps another one on the same day")
 
             # PO issue 47: a table always has the seats it was defined with, a slot only chooses which tables it uses.
             # Checked before saving anything, so a refused request leaves no slot behind
@@ -107,7 +107,7 @@ class SlotController():
             daily_slots.sort(key=lambda slot: slot.startTime)
             for previous, current in zip(daily_slots, daily_slots[1:]):
                 if previous.endTime > current.startTime:
-                    raise ConflictError("the slot overlaps another slot of the same day")
+                    raise ConflictError("the service time overlaps another one on the same day")
 
         async with booking_lock:
             await self.repo.replace_week_schedule(slots, target_week_start, target_week_end)

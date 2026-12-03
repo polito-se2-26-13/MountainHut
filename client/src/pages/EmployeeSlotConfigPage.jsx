@@ -36,7 +36,7 @@ function formatWeekRange(monday) {
 }
 
 function slotCount(count) {
-  return `${count} slot${count === 1 ? '' : 's'}`;
+  return `${count} service time${count === 1 ? '' : 's'}`;
 }
 
 function EmployeeSlotConfigPage() {
@@ -100,7 +100,7 @@ function EmployeeSlotConfigPage() {
       setSelectedSourceSlotId('');
       setSelectedTimeId('');
     }).catch(error => {
-      if (active) notify(error.message || 'Could not load the slots saved on this date.');
+      if (active) notify(error.message || 'Could not load the service times saved on this date.');
     }).finally(() => { if (active) setIsLoading(false); });
     return () => { active = false; };
   }, [session, slotDate, notify, scheduleReloadKey]);
@@ -185,17 +185,9 @@ function EmployeeSlotConfigPage() {
   const targetWeekSlotCount = slotsByWeek.get(targetWeek)?.length ?? 0;
   const savedWeeksLoading = scheduleLoading && !savedSlots.length;
   const thisMonday = mondayOfWeek(localDateString());
-  // a week in the menus: its days, then in grey this, next or last week by name and its saved slots
+  // a week in the menus is only its days, its slots are on the line below the menu
   function weekOption(monday, disabled = false) {
-    const name = { [-1]: 'last week', 0: 'this week', 1: 'next week' }[Math.round(dayjs(monday).diff(thisMonday, 'week'))];
-    const saved = slotsByWeek.get(monday)?.length ?? 0;
-    // while the saved slots load, the count is not known yet
-    const count = savedWeeksLoading ? '' : saved ? slotCount(saved) : 'no slots yet';
-    return {
-      value: monday,
-      disabled,
-      label: <span className="week-option"><span>{formatWeekRange(monday)}</span><small>{[name, count].filter(Boolean).join(', ')}</small></span>,
-    };
+    return { value: monday, label: formatWeekRange(monday), disabled };
   }
   // any week with saved slots can be copied, in the order of the calendar
   const sourceWeekOptions = [...slotsByWeek.keys()].sort().map(monday => weekOption(monday));
@@ -204,6 +196,12 @@ function EmployeeSlotConfigPage() {
     const monday = thisMonday.add(7 * (index + 1), 'day').format('YYYY-MM-DD');
     return weekOption(monday, monday === sourceWeek);
   });
+
+  function chooseSourceWeek(week) {
+    setSourceWeek(week);
+    // a week is not copied onto itself
+    if (week === targetWeek) setTargetWeek('');
+  }
 
   if (!session?.isAuthenticated || !staffRoles.has(session.userProfile.role)) return <Navigate to="/login" replace />;
 
@@ -245,7 +243,7 @@ function EmployeeSlotConfigPage() {
         },
         body: JSON.stringify(buildCopyWeekPayload()),
       });
-      notify(`${response.slotAdded} slot${response.slotAdded === 1 ? '' : 's'} copied to ${formatWeekRange(targetWeek)}.`, 'success');
+      notify(`${response.slotAdded} service time${response.slotAdded === 1 ? '' : 's'} copied to ${formatWeekRange(targetWeek)}.`, 'success');
       setCopyConfirmOpen(false);
       setScheduleReloadKey(current => current + 1);
       // the copied slots can now give their tables to the next ones, as after a save
@@ -268,7 +266,7 @@ function EmployeeSlotConfigPage() {
       isDraft: true,
     };
     if (copySourceOptions.some(saved => overlaps(draftSlot, saved))) {
-      newTimeForm.setFields([{ name: 'startTime', errors: ['This time overlaps a slot already saved on this date.'] }]);
+      newTimeForm.setFields([{ name: 'startTime', errors: ['This time overlaps a service time already saved on this date.'] }]);
       return;
     }
     setTimeSlots(current => [...current, draftSlot]);
@@ -320,7 +318,7 @@ function EmployeeSlotConfigPage() {
     try {
       const saved = normalizeSlots(await apiRequest(`/slots?date=${encodeURIComponent(source.date)}`, auth));
       const names = (saved.find(slot => String(getSlotId(slot)) === String(source.id))?.tables ?? []).map(table => table.tableNumber);
-      if (!names.length) { notify('That slot has no tables, so the selection stays as it is.'); return; }
+      if (!names.length) { notify('That service time has no tables, so the selection stays as it is.'); return; }
       let known = tables.filter(table => !table.isDraft);
       if (names.some(name => !known.some(table => table.tableNumber === name))) {
         // a table added by a colleague after this page was opened
@@ -330,13 +328,13 @@ function EmployeeSlotConfigPage() {
       const ids = known.filter(table => names.includes(table.tableNumber)).map(table => String(table.id));
       setSelectedTableIds(ids);
       if (ids.length < names.length) notify(`${names.length - ids.length} of its tables could not be found, check the selection.`);
-    } catch (error) { notify(error.message || 'Could not read the tables of that slot.'); }
+    } catch (error) { notify(error.message || 'Could not read the tables of that service time.'); }
   }
 
   async function handleSubmit() {
     const selectedTime = timeSlots.find(slot => String(slot.id) === String(selectedTimeId));
     if (!selectedTime) { notify('Choose a defined service time first.'); return; }
-    if (!selectedTables.length) { notify('Select at least one table for this time slot.'); return; }
+    if (!selectedTables.length) { notify('Select at least one table for this service time.'); return; }
     setIsSaving(true);
     try {
       await apiRequest('/slots', {
@@ -365,7 +363,7 @@ function EmployeeSlotConfigPage() {
       setSelectedSourceSlotId('');
       // the saved time is now greyed out, so it does not stay selected
       setSelectedTimeId('');
-    } catch (error) { notify(error.message || 'Could not save this time slot.'); }
+    } catch (error) { notify(error.message || 'Could not save this service time.'); }
     finally { setIsSaving(false); }
   }
 
@@ -379,7 +377,6 @@ function EmployeeSlotConfigPage() {
         <div className="capacity-card" aria-live="polite">
           <span>Total capacity</span>
           <strong>{totalCapacity}</strong>
-          <small>seats in this slot</small>
         </div>
       </header>
 
@@ -442,7 +439,7 @@ function EmployeeSlotConfigPage() {
                 const slot = sourceSlots.find(item => String(item.id) === String(value));
                 return slot ? `${formatSlotLabel(slot)} on ${formatDate(slot.date)}` : value;
               }}
-              placeholder={sourceGroups.length ? 'Choose a slot of the week before' : 'No saved slots in the week before'}
+              placeholder={sourceGroups.length ? 'Choose one of the week before' : 'None saved in the week before'}
               onChange={id => applyTablesOf(sourceSlots.find(slot => String(slot.id) === String(id)))}
               disabled={!sourceGroups.length}
               options={sourceGroups}
@@ -494,7 +491,7 @@ function EmployeeSlotConfigPage() {
 
       <section className="slot-panel copy-week-panel" aria-labelledby="copy-week-title">
         <div className="section-heading">
-          <div><span className="section-step">03</span><h2 id="copy-week-title">Copy a week</h2></div>
+          <div><h2 id="copy-week-title">Copy a whole week</h2></div>
         </div>
         <div className="copy-week-grid">
           <label className="form-field">
@@ -503,16 +500,15 @@ function EmployeeSlotConfigPage() {
               className="mh-control"
               value={sourceWeek || undefined}
               loading={savedWeeksLoading}
-              placeholder={savedWeeksLoading ? 'Loading the saved weeks…' : scheduleLoadError ? 'Could not load the saved weeks' : sourceWeekOptions.length ? 'Choose a week' : 'No slots saved yet'}
+              placeholder="Choose a week"
               // in the menu too, instead of the empty box of antd
-              notFoundContent={savedWeeksLoading ? 'Loading the saved weeks…' : 'No slots saved yet'}
+              notFoundContent={savedWeeksLoading ? 'Loading the saved weeks…' : 'No service times saved yet'}
               options={sourceWeekOptions}
-              onChange={week => {
-                setSourceWeek(week);
-                // a week is not copied onto itself
-                if (week === targetWeek) setTargetWeek('');
-              }}
+              onChange={chooseSourceWeek}
             />
+            <small className="field-hint">
+              {savedWeeksLoading ? 'Loading the saved weeks…' : scheduleLoadError ? 'Could not load the saved weeks' : sourceWeek ? slotCount(sourceWeekSlots.length) : sourceWeekOptions.length ? 'Any week with saved service times' : 'No service times saved yet'}
+            </small>
           </label>
           <label className="form-field">
             <span>Into the week</span>
@@ -523,6 +519,7 @@ function EmployeeSlotConfigPage() {
               options={targetWeekOptions}
               onChange={setTargetWeek}
             />
+            <small className="field-hint">{!targetWeek ? 'One of the next twelve weeks' : targetWeekSlotCount ? `${slotCount(targetWeekSlotCount)} will be replaced` : 'No service times yet'}</small>
           </label>
         </div>
         <footer className="copy-week-footer">
@@ -531,7 +528,7 @@ function EmployeeSlotConfigPage() {
             className="submit-button save-slot-button"
             type="primary"
             htmlType="button"
-            disabled={!sourceWeek || !targetWeek || scheduleLoading}
+            disabled={!sourceWeek || !targetWeek || !sourceWeekSlots.length || scheduleLoading}
             onClick={copyWeeklySchedule}
           >
             Copy week
@@ -562,10 +559,10 @@ function EmployeeSlotConfigPage() {
             <span>
               <strong>Into the week</strong>
               {targetWeek && formatWeekRange(targetWeek)}
-              <small>{targetWeekSlotCount ? `${slotCount(targetWeekSlotCount)} replaced` : 'No slots yet'}</small>
+              <small>{targetWeekSlotCount ? `${slotCount(targetWeekSlotCount)} replaced` : 'No service times yet'}</small>
             </span>
           </div>
-          <p>The slots saved now in the second week are deleted and replaced by the copy. A week with bookings cannot be replaced.</p>
+          <p>The service times saved now in the second week are deleted and replaced by the copy. A week with bookings cannot be replaced.</p>
           {/* a line kept for the error, so the buttons do not move when it appears */}
           <p className="field-error confirm-window-error" role="alert">{copyWeekError}</p>
         </div>

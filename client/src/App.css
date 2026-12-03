@@ -926,6 +926,8 @@
 
 .slot-form {
   display: grid;
+  /* a long text inside never makes the form wider than the page */
+  grid-template-columns: minmax(0, 1fr);
   gap: 1.25rem;
 }
 
@@ -1068,6 +1070,8 @@
   display: grid;
   justify-items: center;
   gap: 0.3rem;
+  /* the same room above as the table list that takes its place */
+  margin-top: 1.25rem;
   padding: 2.2rem 1rem;
   border: 1px dashed var(--mh-border);
   border-radius: 0.65rem;
@@ -1075,9 +1079,10 @@
   text-align: center;
 }
 
-/* while loading it keeps about the height of the table list, so nothing jumps when the tables arrive */
+/* while loading it keeps the height of the table list of the hut on a computer (205px, its 14 tables in 3 rooms), so nothing
+   jumps when the tables arrive; on a narrower screen the list wraps and is taller, so what is under it still moves down once */
 .empty-tables[aria-busy="true"] {
-  min-height: 18rem;
+  min-height: 12.8rem;
   align-content: center;
 }
 
@@ -1135,19 +1140,6 @@
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 1rem;
-}
-
-/* the days of the week on the left, its name and saved slots in grey on the right */
-.week-option {
-  display: flex;
-  justify-content: space-between;
-  gap: 1rem;
-}
-
-.week-option small {
-  color: var(--mh-muted);
-  font-size: inherit;
-  font-weight: 400;
 }
 
 .copy-week-footer {

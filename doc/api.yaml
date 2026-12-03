@@ -359,7 +359,7 @@ paths:
                   summary: Slot in the past
                   value:
                     name: UnprocessableContent
-                    message: The slot is in the past
+                    message: the service time is in the past
                     status: 422
 
         '500':
@@ -540,7 +540,7 @@ paths:
                   summary: two slots in the request overlap
                   value:
                     name: ConflictError
-                    message: the slot overlaps another slot of the same day
+                    message: the service time overlaps another one on the same day
                     status: 409
                 ReservationConflict:
                   summary: the target week has reservations
