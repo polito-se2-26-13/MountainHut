@@ -1143,7 +1143,7 @@ header .back-link {
 }
 
 .copy-week-panel {
-  margin-bottom: 1.25rem;
+  margin-top: 1.25rem;
 }
 
 .copy-week-grid {
@@ -1160,6 +1160,11 @@ header .back-link {
 
 .copy-week-details p {
   margin: 0.4rem 0;
+}
+
+/* the same size as the count it replaces, so the lines below do not move */
+.copy-week-details .field-error {
+  font-size: inherit;
 }
 
 .copy-week-note {
@@ -1271,8 +1276,7 @@ header .back-link {
   font-weight: 700;
 }
 
-.copy-week-modal-warning,
-.copy-week-modal-error {
+.copy-week-modal-warning {
   display: flex;
   align-items: flex-start;
   gap: 0.75rem;
@@ -1286,8 +1290,7 @@ header .back-link {
   line-height: 1.5;
 }
 
-.copy-week-warning-icon,
-.copy-week-modal-error-icon {
+.copy-week-warning-icon {
   display: grid;
   width: 1.25rem;
   height: 1.25rem;
@@ -1310,21 +1313,16 @@ header .back-link {
 }
 
 .copy-week-modal-error {
-  border-color: #f3c7c3;
-  background: #fff4f2;
-  color: #8f251b;
-}
-
-.copy-week-modal-error-icon {
-  background: #f3c7c3;
-  color: #8f251b;
+  min-height: 1.5em;
+  margin: 0.75rem 0 0;
+  line-height: 1.5;
 }
 
 .copy-week-modal-actions {
   display: flex;
   justify-content: flex-end;
   gap: 0.75rem;
-  margin-top: 1.5rem;
+  margin-top: 0.75rem;
 }
 
 .copy-week-cancel-button {

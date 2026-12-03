@@ -5,7 +5,7 @@ import { Navigate, useLocation } from 'react-router'
 import { apiRequest } from '../api/api.js'
 import { useAuth } from '../auth/AuthContext.jsx'
 import { useToast } from '../components/ToastProvider.jsx'
-import RequirementsEditor, { requirementsBody } from '../components/RequirementsEditor.jsx'
+import RequirementsEditor, { newRequirement, requirementsBody } from '../components/RequirementsEditor.jsx'
 import { formatSlotLabel, getSlotEnd, getSlotId, getSlotStart, isAtLeast, localDateString, normalizeSlots } from '../utils/slots.js'
 import { emailPattern } from '../utils/validation.js'
 
@@ -130,7 +130,7 @@ function CustomerBookingPage() {
   const [alternativeEmail, setAlternativeEmail] = useState('')
   const contactEmail = useAlternativeEmail ? alternativeEmail : accountEmail
   const [contactPhone, setContactPhone] = useState('')
-  const [specialRequirements, setSpecialRequirements] = useState([])
+  const [specialRequirements, setSpecialRequirements] = useState(() => [newRequirement()])
   const [isLoadingSlots, setIsLoadingSlots] = useState(true)
   const [isCheckingAvailability, setIsCheckingAvailability] = useState(() => Boolean(initialSlotId(availabilitySearch)))
   const [isSubmitting, setIsSubmitting] = useState(false)

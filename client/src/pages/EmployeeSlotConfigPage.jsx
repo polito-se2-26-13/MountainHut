@@ -137,6 +137,8 @@ function EmployeeSlotConfigPage() {
       .filter(slot => slot.date >= firstDate && slot.date <= lastDate)
       .sort((a, b) => a.date.localeCompare(b.date) || a.startTime.localeCompare(b.startTime));
   }, [savedSlots, sourceWeekStart]);
+  // the saved slots the copy deletes in the destination week
+  const targetWeekSlotCount = savedSlots.filter(slot => mondayOfWeek(slot.date).isSame(targetWeekStart, 'day')).length;
   const currentWeekStart = mondayOfWeek(localDateString());
   const sameSourceAndTargetWeek = sourceWeekStart.isSame(targetWeekStart, 'day');
 
@@ -290,125 +292,6 @@ function EmployeeSlotConfigPage() {
         </div>
       </header>
 
-      <section className="slot-panel copy-week-panel" aria-labelledby="copy-week-title">
-        <div className="section-heading">
-          <div><span className="section-step">03</span><h2 id="copy-week-title">Copy a weekly schedule</h2></div>
-          <p>Copy service times and table layouts to another week.</p>
-        </div>
-        <div className="copy-week-grid">
-          <label className="form-field">
-            <span>Source week (choose any date in the week)</span>
-            <DatePicker
-              className="mh-control"
-              format="YYYY-MM-DD"
-              value={dayjs(sourceWeekDate)}
-              onChange={date => setSourceWeekDate(date?.format('YYYY-MM-DD') || localDateString())}
-              allowClear={false}
-            />
-          </label>
-          <label className="form-field">
-            <span>Destination week (choose any date in the week)</span>
-            <DatePicker
-              className="mh-control"
-              format="YYYY-MM-DD"
-              value={dayjs(targetWeekDate)}
-              disabledDate={date => mondayOfWeek(date).isBefore(currentWeekStart.add(7, 'day'), 'day')}
-              onChange={date => setTargetWeekDate(date?.format('YYYY-MM-DD') || currentWeekStart.add(7, 'day').format('YYYY-MM-DD'))}
-              allowClear={false}
-            />
-          </label>
-        </div>
-        <div className="copy-week-details" aria-live="polite">
-          {scheduleLoadError
-            ? <p className="field-error">{scheduleLoadError}</p>
-            : scheduleLoading
-              ? <p>Loading saved schedules…</p>
-              : <p>
-                {sourceWeekSlots.length
-                  ? `${sourceWeekSlots.length} slot${sourceWeekSlots.length === 1 ? '' : 's'} will be copied from ${formatWeekRange(sourceWeekStart)}.`
-                  : `No saved slots in ${formatWeekRange(sourceWeekStart)}.`}
-              </p>}
-          {sameSourceAndTargetWeek && <p className="field-error">Choose a different destination week.</p>}
-          <p className="copy-week-note">The destination week must not have started. Existing slots are replaced; weeks with bookings cannot be copied over.</p>
-        </div>
-        <Button
-          className="submit-button copy-week-submit"
-          type="primary"
-          htmlType="button"
-          loading={isCopyingWeek}
-          disabled={scheduleLoading || Boolean(scheduleLoadError) || isCopyingWeek || !sourceWeekSlots.length || sameSourceAndTargetWeek}
-          onClick={copyWeeklySchedule}
-        >
-          Copy week
-        </Button>
-      </section>
-
-      <Modal
-        className="copy-week-confirm-modal"
-        open={copyConfirmOpen}
-        onCancel={closeCopyConfirmation}
-        aria-label="Confirm weekly schedule copy"
-        footer={null}
-        centered
-        width={540}
-        closable={!isCopyingWeek}
-        mask={{ closable: !isCopyingWeek }}
-        keyboard={!isCopyingWeek}
-        destroyOnHidden
-      >
-        <div className="copy-week-modal-content">
-          <div className="copy-week-modal-heading">
-            <span className="copy-week-modal-icon" aria-hidden="true">↻</span>
-            <div>
-              <p className="eyebrow">WEEKLY SCHEDULE</p>
-              <h2>Copy this schedule?</h2>
-            </div>
-          </div>
-          <p className="copy-week-modal-intro">
-            Review the source and destination before applying this schedule.
-          </p>
-          <div className="copy-week-route" aria-label="Schedule copy dates">
-            <div className="copy-week-route-card">
-              <span className="copy-week-route-label">FROM</span>
-              <strong>{formatWeekRange(sourceWeekStart)}</strong>
-              <span>{sourceWeekSlots.length} source slot{sourceWeekSlots.length === 1 ? '' : 's'}</span>
-            </div>
-            <span className="copy-week-route-arrow" aria-hidden="true">→</span>
-            <div className="copy-week-route-card copy-week-route-destination">
-              <span className="copy-week-route-label">TO</span>
-              <strong>{formatWeekRange(targetWeekStart)}</strong>
-              <span>{sourceWeekSlots.length} slot{sourceWeekSlots.length === 1 ? '' : 's'} will be replaced</span>
-            </div>
-          </div>
-          <div className="copy-week-modal-warning">
-            <span className="copy-week-warning-icon" aria-hidden="true">!</span>
-            <div>
-              <strong>The destination schedule will be replaced</strong>
-              <p>Existing slots and table layouts will be overwritten. Copying is blocked if the week has bookings.</p>
-            </div>
-          </div>
-          {copyWeekError && (
-            <div className="copy-week-modal-error" role="alert">
-              <span className="copy-week-modal-error-icon" aria-hidden="true">!</span>
-              <span>{copyWeekError}</span>
-            </div>
-          )}
-          <div className="copy-week-modal-actions">
-            <Button className="copy-week-cancel-button" onClick={closeCopyConfirmation} disabled={isCopyingWeek}>
-              Cancel
-            </Button>
-            <Button
-              className="submit-button copy-week-confirm-button"
-              type="primary"
-              loading={isCopyingWeek}
-              onClick={confirmCopyWeeklySchedule}
-            >
-              Confirm copy
-            </Button>
-          </div>
-        </div>
-      </Modal>
-
       <Form className="slot-form mh-form" onFinish={handleSubmit} onKeyDown={keepEnterInField} noValidate>
         <section className="slot-panel" aria-labelledby="slot-details-title">
           <div className="section-heading">
@@ -510,6 +393,124 @@ function EmployeeSlotConfigPage() {
           <Button className="submit-button save-slot-button" type="primary" htmlType="submit" loading={isSaving}>Save time slot</Button>
         </footer>
       </Form>
+
+      <section className="slot-panel copy-week-panel" aria-labelledby="copy-week-title">
+        <div className="section-heading">
+          <div><span className="section-step">03</span><h2 id="copy-week-title">Copy a weekly schedule</h2></div>
+          <p>Copy service times and table layouts to another week.</p>
+        </div>
+        <div className="copy-week-grid">
+          <label className="form-field">
+            <span>Source week (choose any date in the week)</span>
+            <DatePicker
+              className="mh-control"
+              format="YYYY-MM-DD"
+              value={dayjs(sourceWeekDate)}
+              onChange={date => setSourceWeekDate(date?.format('YYYY-MM-DD') || localDateString())}
+              allowClear={false}
+            />
+          </label>
+          <label className="form-field">
+            <span>Destination week (choose any date in the week)</span>
+            <DatePicker
+              className="mh-control"
+              format="YYYY-MM-DD"
+              value={dayjs(targetWeekDate)}
+              disabledDate={date => mondayOfWeek(date).isBefore(currentWeekStart.add(7, 'day'), 'day')}
+              onChange={date => setTargetWeekDate(date?.format('YYYY-MM-DD') || currentWeekStart.add(7, 'day').format('YYYY-MM-DD'))}
+              allowClear={false}
+            />
+          </label>
+        </div>
+        <div className="copy-week-details" aria-live="polite">
+          {/* one line for every message, so the note and the button below do not move */}
+          {scheduleLoadError
+            ? <p className="field-error">{scheduleLoadError}</p>
+            : sameSourceAndTargetWeek
+              ? <p className="field-error">Choose a different destination week.</p>
+              // after a copy the old count stays until the new one arrives
+              : scheduleLoading && !savedSlots.length
+                ? <p>Loading saved schedules…</p>
+                : <p>
+                  {sourceWeekSlots.length
+                    ? `${sourceWeekSlots.length} slot${sourceWeekSlots.length === 1 ? '' : 's'} will be copied from ${formatWeekRange(sourceWeekStart)}.`
+                    : `No saved slots in ${formatWeekRange(sourceWeekStart)}.`}
+                </p>}
+          <p className="copy-week-note">The destination week must not have started. Existing slots are replaced; weeks with bookings cannot be copied over.</p>
+        </div>
+        <Button
+          className="submit-button copy-week-submit"
+          type="primary"
+          htmlType="button"
+          loading={isCopyingWeek}
+          disabled={scheduleLoading || Boolean(scheduleLoadError) || isCopyingWeek || !sourceWeekSlots.length || sameSourceAndTargetWeek}
+          onClick={copyWeeklySchedule}
+        >
+          Copy week
+        </Button>
+      </section>
+
+      <Modal
+        className="copy-week-confirm-modal"
+        open={copyConfirmOpen}
+        onCancel={closeCopyConfirmation}
+        aria-label="Confirm weekly schedule copy"
+        footer={null}
+        centered
+        width={540}
+        closable={!isCopyingWeek}
+        mask={{ closable: !isCopyingWeek }}
+        keyboard={!isCopyingWeek}
+        destroyOnHidden
+      >
+        <div className="copy-week-modal-content">
+          <div className="copy-week-modal-heading">
+            <span className="copy-week-modal-icon" aria-hidden="true">↻</span>
+            <div>
+              <p className="eyebrow">WEEKLY SCHEDULE</p>
+              <h2>Copy this schedule?</h2>
+            </div>
+          </div>
+          <p className="copy-week-modal-intro">
+            Review the source and destination before applying this schedule.
+          </p>
+          <div className="copy-week-route" aria-label="Schedule copy dates">
+            <div className="copy-week-route-card">
+              <span className="copy-week-route-label">FROM</span>
+              <strong>{formatWeekRange(sourceWeekStart)}</strong>
+              <span>{sourceWeekSlots.length} source slot{sourceWeekSlots.length === 1 ? '' : 's'}</span>
+            </div>
+            <span className="copy-week-route-arrow" aria-hidden="true">→</span>
+            <div className="copy-week-route-card copy-week-route-destination">
+              <span className="copy-week-route-label">TO</span>
+              <strong>{formatWeekRange(targetWeekStart)}</strong>
+              <span>{targetWeekSlotCount ? `${targetWeekSlotCount} saved slot${targetWeekSlotCount === 1 ? '' : 's'} will be replaced` : 'No saved slots yet'}</span>
+            </div>
+          </div>
+          <div className="copy-week-modal-warning">
+            <span className="copy-week-warning-icon" aria-hidden="true">!</span>
+            <div>
+              <strong>The destination schedule will be replaced</strong>
+              <p>Existing slots and table layouts will be overwritten. Copying is blocked if the week has bookings.</p>
+            </div>
+          </div>
+          {/* a line kept for the error, so the buttons do not move when it appears */}
+          <p className="field-error copy-week-modal-error" role="alert">{copyWeekError}</p>
+          <div className="copy-week-modal-actions">
+            <Button className="copy-week-cancel-button" onClick={closeCopyConfirmation} disabled={isCopyingWeek}>
+              Cancel
+            </Button>
+            <Button
+              className="submit-button copy-week-confirm-button"
+              type="primary"
+              loading={isCopyingWeek}
+              onClick={confirmCopyWeeklySchedule}
+            >
+              Confirm copy
+            </Button>
+          </div>
+        </div>
+      </Modal>
 
       <Modal title="Define a new service time" open={newTimeOpen} onCancel={() => setNewTimeOpen(false)} footer={null} destroyOnHidden>
         <Form form={newTimeForm} layout="vertical" onFinish={createTime}>

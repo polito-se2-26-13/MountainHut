@@ -25,22 +25,24 @@ function RequirementsEditor({ requirements, onChange }) {
 
   return (
     <>
-      <div className="requirement-list">
-        {requirements.map((requirement, index) => (
-          <article className="requirement-card" key={requirement.id}>
-            <strong className="requirement-index">{index + 1}</strong>
-            <label className="form-field">
-              <span className="sr-only">Requirement {index + 1} description</span>
-              <Input className="mh-control" value={requirement.description} placeholder={index === 0 ? 'e.g. 1 vegan, peanut allergy' : 'e.g. 2 vegetarians'} onChange={(event) => update(requirement.id, { description: event.target.value })} />
-            </label>
-            <Checkbox className="allergy-checkbox" checked={requirement.has_allergy} onChange={(event) => update(requirement.id, { has_allergy: event.target.checked })}>
-              <span aria-hidden="true">⚠️ </span>This requirement involves an allergy
-            </Checkbox>
-            {requirements.length > 1 && <Button className="requirement-remove" type="text" htmlType="button" aria-label={`Remove requirement ${index + 1}`} onClick={() => onChange(requirements.filter((item) => item.id !== requirement.id))}>Remove</Button>}
-          </article>
-        ))}
-        <Button className="requirement-add" type="dashed" htmlType="button" onClick={() => onChange([...requirements, newRequirement()])}>＋ Add requirement</Button>
-      </div>
+      {requirements.length > 0 && (
+        <div className="requirement-list">
+          {requirements.map((requirement, index) => (
+            <article className="requirement-card" key={requirement.id}>
+              <strong className="requirement-index">{index + 1}</strong>
+              <label className="form-field">
+                <span className="sr-only">Requirement {index + 1} description</span>
+                <Input className="mh-control" value={requirement.description} placeholder={index === 0 ? 'e.g. 1 vegan, peanut allergy' : 'e.g. 2 vegetarians'} onChange={(event) => update(requirement.id, { description: event.target.value })} />
+              </label>
+              <Checkbox className="allergy-checkbox" checked={requirement.has_allergy} onChange={(event) => update(requirement.id, { has_allergy: event.target.checked })}>
+                <span aria-hidden="true">⚠️ </span>This requirement involves an allergy
+              </Checkbox>
+              {requirements.length > 1 && <Button className="requirement-remove" type="text" htmlType="button" aria-label={`Remove requirement ${index + 1}`} onClick={() => onChange(requirements.filter((item) => item.id !== requirement.id))}>Remove</Button>}
+            </article>
+          ))}
+          <Button className="requirement-add" type="dashed" htmlType="button" onClick={() => onChange([...requirements, newRequirement()])}>＋ Add requirement</Button>
+        </div>
+      )}
       <Checkbox checked={requirements.length === 0} onChange={(event) => onChange(event.target.checked ? [] : [newRequirement()])}>
         No dietary restrictions or allergies
       </Checkbox>
