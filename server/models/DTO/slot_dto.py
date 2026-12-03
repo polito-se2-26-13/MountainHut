@@ -28,3 +28,7 @@ class SlotDetail(BaseModel):
     endTime: str
     mealType: MealType |None=None #TODO for test test_slots_of_a_date_are_listed_as_the_pages_read_them mealType is required
     tables:list[Table]
+
+class CopyWeekResponse(BaseModel):
+    """Response for copying a weekly schedule onto another week (MH-09)."""
+    slotAdded: int

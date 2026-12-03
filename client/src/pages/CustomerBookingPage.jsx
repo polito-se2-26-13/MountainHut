@@ -132,7 +132,7 @@ function CustomerBookingPage() {
   const [contactPhone, setContactPhone] = useState('')
   const [specialRequirements, setSpecialRequirements] = useState(() => [newRequirement()])
   const [isLoadingSlots, setIsLoadingSlots] = useState(true)
-  const [isCheckingAvailability, setIsCheckingAvailability] = useState(false)
+  const [isCheckingAvailability, setIsCheckingAvailability] = useState(() => Boolean(initialSlotId(availabilitySearch)))
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [bookingSuccessData, setBookingSuccessData] = useState(null)
   const [touched, setTouched] = useState({})
@@ -186,6 +186,7 @@ function CustomerBookingPage() {
 
   const remainingSeats = availability?.remaining_seats ?? 0
   const isSlotOpen = availability?.status === 'OPEN'
+  const isAvailable = Boolean(availability && isSlotOpen && remainingSeats > 0)
   const contactNameError = !contactName.trim() ? 'Contact name is required.' : ''
   const contactEmailError = getContactEmailError(contactEmail)
   const partySizeError = getPartySizeError(partySize, availability, remainingSeats)
@@ -393,10 +394,21 @@ function CustomerBookingPage() {
           <p className="eyebrow">YOUR BOOKING</p>
           <h2>Mountain Hut</h2>
           <div className="summary-divider" />
-          <div className="summary-line"><span>Date</span><strong>{slotDate || 'Choose a date'}</strong></div>
+          <div className="summary-line"><span>Date</span><strong>{slotDate ? dayjs(slotDate).format('ddd, D MMM YYYY') : 'Choose a date'}</strong></div>
           <div className="summary-line"><span>Time</span><strong>{selectedSlot ? `${getSlotStart(selectedSlot)} – ${getSlotEnd(selectedSlot)}` : 'Choose a time'}</strong></div>
-          <div className="summary-line"><span>Guests</span><strong>{partySize || 0}</strong></div>
-          {availability && <div className="summary-line"><span>Seats left</span><strong>{remainingSeats}</strong></div>}
+          <div className="summary-line"><span>Guests</span><strong>{partySize ? `${partySize} ${guestWord(Number(partySize))}` : 'Add guest count'}</strong></div>
+          {selectedSlot && (isCheckingAvailability || availability) && (
+            <output
+              className={`summary-availability${isCheckingAvailability ? ' checking' : isAvailable ? '' : ' unavailable'}`}
+              aria-live="polite"
+            >
+              <span className="availability-dot" aria-hidden="true" />
+              <span className="summary-availability-copy">
+                <strong>{isCheckingAvailability ? 'Checking availability…' : isAvailable ? 'Time available' : 'Time unavailable'}</strong>
+                {!isCheckingAvailability && availability && <span>{remainingSeats} {seatWord(remainingSeats)} remaining</span>}
+              </span>
+            </output>
+          )}
           <p className="summary-note">Reservations must be made at least 2 hours before the service time.</p>
           <Button className="submit-button booking-submit" type="primary" htmlType="submit" disabled={!canSubmit || isSubmitting} loading={isSubmitting}>
             {isSubmitting ? 'Confirming booking…' : 'Confirm booking'}

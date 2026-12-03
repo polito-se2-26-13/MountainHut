@@ -247,38 +247,48 @@ function CustomerReservationHistoryPage() {
               confirmed && isAtLeast(reservation.date, reservation.start_time, CHANGE_WINDOW_MS);
             return (
               <li
-                className={confirmed ? 'reservation-card-modifiable' : undefined}
+                className={`reservation-history-card${confirmed ? ' reservation-card-modifiable' : ''}`}
                 key={reservation.id}
               >
                 <div className="reservation-card-details">
-                  <strong>{reservation.booking_reference || 'Booking'}</strong>
-                  {reservation.date && (
-                    <span>
-                      {reservation.date} · {reservation.start_time}–{reservation.end_time}
+                  <div className="reservation-card-heading">
+                    <div className="reservation-card-reference">
+                      <span className="reservation-card-label">Booking reference</span>
+                      <strong>{reservation.booking_reference || 'Booking'}</strong>
+                    </div>
+                    <span className={`reservation-card-status${confirmed ? ' reservation-card-status-confirmed' : ''}`}>
+                      {reservation.status || 'Status unavailable'}
                     </span>
-                  )}
-                  <span>
-                    {reservation.party_size ?? '—'} guest{reservation.party_size === 1 ? '' : 's'} ·{' '}
-                    {reservation.status === 'CANCELLED' ? (
-                      <span className="booking-cancelled-badge">Cancelled</span>
-                    ) : reservation.status || 'Status unavailable'}
-                  </span>
+                  </div>
+                  <div className="reservation-card-summary">
+                    {reservation.date && (
+                      <span className="reservation-card-schedule">
+                        <strong>{reservation.date}</strong>
+                        <span>{reservation.start_time}–{reservation.end_time}</span>
+                      </span>
+                    )}
+                    <span className="reservation-card-guests">
+                      <strong>{reservation.party_size ?? '—'}</strong>
+                      guest{reservation.party_size === 1 ? '' : 's'}
+                    </span>
+                  </div>
                   {reservation.special_requirements?.length > 0 && (
-                    <span>
-                      Requests: {reservation.special_requirements.map(item => item.description).join(', ')}
-                    </span>
+                    <div className="reservation-card-meta">
+                      <strong>Special requests</strong>
+                      <span>{reservation.special_requirements.map(item => item.description).join(', ')}</span>
+                    </div>
                   )}
                   {(reservation.contact_name || reservation.contact_email) && (
-                    <span>
-                      Contact:{' '}
-                      {[
+                    <div className="reservation-card-meta">
+                      <strong>Contact</strong>
+                      <span>{[
                         reservation.contact_name,
                         reservation.contact_email,
                         reservation.contact_phone,
                       ]
                         .filter(Boolean)
-                        .join(' · ')}
-                    </span>
+                        .join(' · ')}</span>
+                    </div>
                   )}
                 </div>
                 {confirmed && (
