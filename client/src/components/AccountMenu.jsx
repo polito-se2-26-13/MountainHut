@@ -51,6 +51,7 @@ function AccountMenu() {
           {links.map((link) => (
             <Link
               className={location.pathname === link.to ? 'site-nav-link site-nav-link-active' : 'site-nav-link'}
+              aria-current={location.pathname === link.to ? 'page' : undefined}
               to={link.to}
               key={link.to}
             >

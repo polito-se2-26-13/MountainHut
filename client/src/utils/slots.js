@@ -32,8 +32,9 @@ export function getSlotEnd(slot) {
   return slot.endTime
 }
 
+// Dinner 19:00 – 20:30, the meal first as on a menu board; only the times when the slot has no meal
 export function formatSlotLabel(slot) {
-  return `${formatTimeRange(slot.startTime, slot.endTime)}${slot.mealType ? ` · ${slot.mealType}` : ''}`
+  return `${slot.mealType ? `${slot.mealType} ` : ''}${formatTimeRange(slot.startTime, slot.endTime)}`
 }
 
 // today in the browser's time zone, as YYYY-MM-DD (toISOString alone would give the UTC day)

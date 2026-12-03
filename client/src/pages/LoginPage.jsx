@@ -122,7 +122,6 @@ function LoginPage() {
                 name="password"
                 required
                 autoComplete="current-password"
-                visibilityToggle={false}
                 value={password}
                 onChange={(event) => updateField('password', event.target.value)}
                 onBlur={() => setTouched((current) => ({ ...current, password: true }))}

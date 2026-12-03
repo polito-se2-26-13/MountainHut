@@ -153,9 +153,13 @@
   font-size: 0.875rem;
 }
 
+/* Confirmed and Cancelled as wide as each other, so after a cancel the line does not wrap differently */
 .reservation-status {
+  box-sizing: border-box;
+  min-width: 6.2em;
   padding: 1px 10px;
   border-radius: 999px;
+  text-align: center;
   background: #e3efe4;
   color: var(--mh-success);
   font-weight: 700;
@@ -193,6 +197,19 @@
   text-align: right;
 }
 
+.booking-change-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+
+/* a booking just cancelled keeps the place of its buttons, so the card does not change size */
+.booking-change-action-gone {
+  visibility: hidden;
+  opacity: 0;
+  transition: opacity 300ms ease, visibility 0s 300ms;
+}
+
 @media (max-width: 760px) {
   .reservation-history-list li.reservation-card-modifiable {
     grid-template-columns: auto minmax(0, 1fr);
@@ -228,6 +245,18 @@
 
 .change-booking-summary strong {
   color: var(--mh-text);
+}
+
+/* the windows that ask before cancelling a booking or copying a week */
+.confirm-window > p {
+  margin: 1.25rem 0 0;
+  line-height: 1.55;
+}
+
+.confirm-window .confirm-window-error {
+  min-height: 1.5em;
+  margin-top: 0.75rem;
+  line-height: 1.5;
 }
 
 .change-capacity-hint {
@@ -1095,6 +1124,55 @@
   min-width: 12rem;
   margin: 0;
   padding: 0.7rem 1.2rem;
+}
+
+/* outside the form of the slot, so it needs the gap the form puts between its panels */
+.copy-week-panel {
+  margin-top: 1.25rem;
+}
+
+.copy-week-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+/* the days of the week on the left, its name and saved slots in grey on the right */
+.week-option {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.week-option small {
+  color: var(--mh-muted);
+  font-size: inherit;
+  font-weight: 400;
+}
+
+.copy-week-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-top: 1.25rem;
+}
+
+.copy-week-footer > span {
+  color: var(--mh-muted);
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+
+@media (max-width: 760px) {
+  .copy-week-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .copy-week-footer {
+    flex-direction: column;
+    align-items: stretch;
+  }
 }
 
 .sr-only {

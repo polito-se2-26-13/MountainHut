@@ -468,12 +468,15 @@ paths:
       description: |
         Copies the slots of a week onto another week (story MH-09).
         The client sends the slots of the source week already moved to the dates of the target week.
-        If the target week has no reservations, all its slots are deleted and replaced by the new ones.
-        If it has at least one reservation, nothing is changed and 409 is returned.
+        If the target week has no confirmed reservations, all its slots are deleted and replaced by the new ones,
+        together with the cancelled reservations of those slots.
+        If it has at least one confirmed reservation, nothing is changed and 409 is returned.
         Menus are not copied.
         Only authenticated EMPLOYEE and WARDEN users can perform this operation.
-        Each slot must have a start time earlier than its end time.
-        Slot dates and times must not be in the past.
+        All the slots must belong to the same week, and that week must not have started:
+        its Monday must come after today (PO issue 61).
+        Each slot is checked as in POST /slots: a start time earlier than its end time,
+        and an existing table keeps the seats it was defined with.
       operationId: copySlots
 
       security:
@@ -543,7 +546,13 @@ paths:
                   summary: the target week has reservations
                   value:
                     name: ConflictError
-                    message: The copy cannot be made; there are reservations.
+                    message: That week has bookings, so it cannot be replaced.
+                    status: 409
+                TableSeats:
+                  summary: an existing table is sent with other seats
+                  value:
+                    name: ConflictError
+                    message: table T01 has 6 seats
                     status: 409
 
         '422':
@@ -553,17 +562,29 @@ paths:
               schema:
                 $ref: '#/components/schemas/AppErrorResponse'
               examples:
+                weekStarted:
+                  summary: The target week has already started
+                  value:
+                    name: UnprocessableContent
+                    message: the target week has already started
+                    status: 422
+                differentWeeks:
+                  summary: Slots of different weeks
+                  value:
+                    name: UnprocessableContent
+                    message: all copied slots must belong to the same week
+                    status: 422
+                noSlots:
+                  summary: Empty list
+                  value:
+                    name: UnprocessableContent
+                    message: at least one slot is required to identify the target week
+                    status: 422
                 invalidTime:
                   summary: Invalid time interval
                   value:
                     name: UnprocessableContent
-                    message: Start time must be less than end time
-                    status: 422
-                pastSlot:
-                  summary: Slot in the past
-                  value:
-                    name: UnprocessableContent
-                    message: The slot is in the past
+                    message: start time must be less than end time
                     status: 422
 
         '500':
@@ -858,6 +879,9 @@ paths:
         There is no deadline, a reservation can be cancelled at any time until its meal starts:
         once the time slot has started the booking no longer changes (PO issue #60).
         The seats become available again and the hiker receives an email about the cancellation.
+        The reservation is not deleted: it keeps its reference with status CANCELLED, and its seats no longer count,
+        so the hiker still sees it in GET /reservations/user. If the hiker books the same time slot again,
+        the cancelled reservation of that slot is replaced by the new one.
       operationId: deleteReservation
 
       security:
@@ -867,14 +891,14 @@ paths:
         - name: reference
           in: path
           required: true
-          description: Unique booking reference of the reservation to delete
+          description: Unique booking reference of the reservation to cancel
           schema:
             type: string
           example: MH-20261129-DA0862
 
       responses:
         '204':
-          description: Reservation successfully deleted
+          description: Reservation successfully cancelled
 
         '401':
           description: Unauthorized
@@ -910,15 +934,24 @@ paths:
                 status: 404
 
         '409':
-          description: Conflict, the meal of the booking has already started
+          description: Conflict, the booking is already cancelled or its meal has already started
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/AppErrorResponse'
-              example:
-                name: ConflictError
-                message: The meal has already started, so the booking can no longer be cancelled.
-                status: 409
+              examples:
+                alreadyCancelled:
+                  summary: the booking is not confirmed any more
+                  value:
+                    name: ConflictError
+                    message: only confirmed bookings can be cancelled
+                    status: 409
+                mealStarted:
+                  summary: the meal of the booking has already started
+                  value:
+                    name: ConflictError
+                    message: The meal has already started, so the booking can no longer be cancelled.
+                    status: 409
 
         '500':
           description: Internal Server Error
@@ -937,7 +970,7 @@ paths:
         - Reservations
       summary: Get reservations by authenticated user
       description: |
-        Retrieves all reservations belonging to the authenticated hiker.
+        Retrieves all reservations belonging to the authenticated hiker, the cancelled ones too (status CANCELLED).
         The user ID is extracted from the authentication token.
         Only HIKER users can access this endpoint.
       operationId: getReservationsByUserId

@@ -81,7 +81,7 @@ function BookingConfirmation({ bookingSuccessData }) {
       <div className="confirmation-content">
         <h2 id="booking-confirmation-title">Your table is reserved</h2>
         <p>Reference <strong>{bookingSuccessData.booking_reference}</strong></p>
-        <p>{formatDate(bookingSuccessData.bookingDate)} · {formatTimeRange(bookingSuccessData.bookingTime, bookingSuccessData.bookingEndTime)} · {bookingSuccessData.bookedPartySize} {guestWord(bookingSuccessData.bookedPartySize)}</p>
+        <p>A table for {bookingSuccessData.bookedPartySize} {guestWord(bookingSuccessData.bookedPartySize)} on {formatDate(bookingSuccessData.bookingDate)}, {formatTimeRange(bookingSuccessData.bookingTime, bookingSuccessData.bookingEndTime)}.</p>
       </div>
     </section>
   )
@@ -138,7 +138,7 @@ function CustomerBookingPage() {
   const [contactPhone, setContactPhone] = useState('')
   const [specialRequirements, setSpecialRequirements] = useState([])
   const [isLoadingSlots, setIsLoadingSlots] = useState(true)
-  const [isCheckingAvailability, setIsCheckingAvailability] = useState(false)
+  const [isCheckingAvailability, setIsCheckingAvailability] = useState(() => Boolean(initialSlotId(availabilitySearch)))
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [bookingSuccessData, setBookingSuccessData] = useState(null)
   const [touched, setTouched] = useState({})
@@ -325,7 +325,8 @@ function CustomerBookingPage() {
             <AvailabilityFeedback
               isLoadingSlots={isLoadingSlots}
               slotOptions={slotOptions}
-              isCheckingAvailability={isCheckingAvailability}
+              // a time from the availability page that is no longer in the list is never checked
+              isCheckingAvailability={isCheckingAvailability && Boolean(selectedSlot)}
               availability={availability}
               isSlotOpen={isSlotOpen}
               remainingSeats={remainingSeats}

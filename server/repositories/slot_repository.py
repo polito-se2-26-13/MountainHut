@@ -4,7 +4,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select,func
 from server.models.DAO.table import TableDAO
 from server.models.DAO.time_slot import TimeSlotDAO, SlotTableDAO
+from server.models.DAO.reservation import ReservationDAO
+from server.models.enum.reservation_status import ReservationStatus
 from server.models.DTO.slot_dto import SlotCreation, Table
+from server.models.error.conflict_error import ConflictError
 from datetime import date, time, datetime
 
 class SlotRepository:
@@ -109,6 +112,77 @@ class SlotRepository:
             
             await session.commit()
             return table_list
+
+    async def replace_week_schedule(
+        self, slots: list[SlotCreation], week_start: date, week_end: date
+    ) -> None:
+        """Replace one week's slots and tables atomically, unless it has reservations."""
+        async with await self._get_session() as session:
+            async with session.begin():
+                reservation = await session.execute(
+                    select(ReservationDAO.id)
+                    .join(TimeSlotDAO, ReservationDAO.slot_id == TimeSlotDAO.id)
+                    .where(
+                        TimeSlotDAO.date.between(week_start, week_end),
+                        # a cancelled booking holds no seats, so it does not stop the copy
+                        ReservationDAO.status == ReservationStatus.CONFIRMED.value,
+                    )
+                    .limit(1)
+                )
+                if reservation.scalar_one_or_none() is not None:
+                    raise ConflictError("That week has bookings, so it cannot be replaced.")
+
+                current_slots = await session.execute(
+                    select(TimeSlotDAO).where(TimeSlotDAO.date.between(week_start, week_end))
+                )
+                for current_slot in current_slots.scalars().all():
+                    await session.delete(current_slot)
+
+                tables_by_number: dict[str, TableDAO] = {}
+                for slot in slots:
+                    slot_tables: list[tuple[TableDAO, int]] = []
+                    for table in slot.tables:
+                        # "t1" is table T1, as in find_table
+                        existing_table = tables_by_number.get(table.tableNumber.lower())
+                        if existing_table is None:
+                            result = await session.execute(
+                                select(TableDAO)
+                                .where(func.lower(TableDAO.table_number) == table.tableNumber.lower())
+                                .order_by((TableDAO.table_number == table.tableNumber).desc())
+                            )
+                            existing_table = result.scalars().first()
+                            if existing_table is None:
+                                existing_table = TableDAO(
+                                    table_number=table.tableNumber,
+                                    capacity=table.seats,
+                                )
+                                session.add(existing_table)
+                                await session.flush()
+                            tables_by_number[table.tableNumber.lower()] = existing_table
+                        # PO issue 47: a table always has the seats it was defined with
+                        if existing_table.capacity != table.seats:
+                            raise ConflictError(
+                                f"table {table.tableNumber} has {existing_table.capacity} seats"
+                            )
+                        slot_tables.append((existing_table, table.seats))
+
+                    new_slot = TimeSlotDAO(
+                        date=slot.date,
+                        start_time=slot.startTime,
+                        end_time=slot.endTime,
+                        meal_type=slot.mealType,
+                    )
+                    session.add(new_slot)
+                    await session.flush()
+                    session.add_all(
+                        SlotTableDAO(
+                            slot_id=new_slot.id,
+                            table_id=table.id,
+                            available_seats=seats,
+                            is_available=True,
+                        )
+                        for table, seats in slot_tables
+                    )
 
     async def get_slot_time(self, date: Optional[date] = None):
         async with await self._get_session() as session:

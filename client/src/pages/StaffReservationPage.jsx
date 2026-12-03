@@ -499,7 +499,7 @@ function StaffReservationPage() {
         {confirmation && <div className="staff-confirmation">
           <p>Reference <strong>{confirmation.booking_reference}</strong></p>
           <p>
-            {formatDate(date)} · {formatTimeRange(getSlotStart(confirmation.slot), getSlotEnd(confirmation.slot))} · {confirmation.partySize} {getPartyLabel(confirmation.partySize)}
+            A table for {confirmation.partySize} {getPartyLabel(confirmation.partySize)} on {formatDate(date)}, {formatTimeRange(getSlotStart(confirmation.slot), getSlotEnd(confirmation.slot))}.
           </p>
           {confirmation.assigned_tables?.length > 0 && <p>
             Tables: <strong>{confirmation.assigned_tables.map((table) => table.table_number).join(', ')}</strong>

@@ -8,7 +8,7 @@ test('a hiker books with an allergy and finds the requirements in the booking', 
 
   await page.goto('/customer/book-table')
   await typeInPicker(page, 'Date', daysFromToday(7))
-  await choose(page, 'Service time', '12:00 – 13:00 · Lunch')
+  await choose(page, 'Service time', 'Lunch 12:00 – 13:00')
   await page.getByRole('spinbutton', { name: 'Number of guests' }).fill('3')
   // the example of the story: each requirement has its own allergy box
   // first the No or Yes question; the rows appear with Yes

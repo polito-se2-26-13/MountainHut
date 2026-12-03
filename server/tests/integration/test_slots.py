@@ -95,6 +95,16 @@ def test_a_table_name_in_other_case_is_the_same_table(client, db):
     assert [table.table_number for table in db.query(TableDAO).all()] == ["T1"]
 
 
+def test_the_copy_of_a_week_reads_a_table_name_in_other_case_as_the_same_table(client, db):
+    employee = login_as(db, "Employee")
+    db.add(TableDAO(table_number="T1", capacity=4))
+    db.commit()
+
+    assert client.post("/api/slots/copy-week", json=[slot([("t1", 6)])], headers=employee).status_code == 409
+    assert client.post("/api/slots/copy-week", json=[slot([("t1", 4)])], headers=employee).status_code == 201
+    assert [table.table_number for table in db.query(TableDAO).all()] == ["T1"]
+
+
 def test_the_list_of_times_says_how_many_tables_each_slot_has(client, db):
     # the slot page offers the tables of a saved slot for reuse, but a slot can exist with none (PO #17)
     employee = login_as(db, "Employee")

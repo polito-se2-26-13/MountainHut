@@ -38,6 +38,6 @@ test('an employee creates a slot with its tables and a hiker sees its free seats
   await expect(hiker).toHaveURL(/\/home\/hiker/)
   await hiker.goto('/customer/book-table')
   await typeInPicker(hiker, 'Date', day)
-  await choose(hiker, 'Service time', '12:00 – 14:00 · Lunch')
+  await choose(hiker, 'Service time', 'Lunch 12:00 – 14:00')
   await expect(hiker.getByText('10 seats remaining')).toBeVisible()
 })

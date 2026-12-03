@@ -12,12 +12,12 @@ test('a hiker changes the time and the guests of a booking and sees the new deta
   const booking = page.getByRole('listitem').filter({ hasText: 'MH-20261030-ALX01' })
   await booking.getByRole('button', { name: 'Modify booking' }).click()
   const dialog = page.getByRole('dialog', { name: 'Modify booking' })
-  await choose(page, 'Service time', '13:00 – 14:00 · Lunch')
+  await choose(page, 'Service time', 'Lunch 13:00 – 14:00')
   await dialog.getByRole('spinbutton', { name: 'Number of guests' }).fill('5')
   await dialog.getByRole('button', { name: 'Save changes' }).click()
 
   await expect(page.getByText('Booking updated. A confirmation email is on its way.')).toBeVisible()
-  await expect(booking).toContainText(`${formatDate(daysFromToday(7))}, 13:00 – 14:00 · 5 guests`)
+  await expect(booking).toContainText(`${formatDate(daysFromToday(7))}, 13:00 – 14:00 for 5 guests`)
   await expect(booking).toContainText('Confirmed')
 })
 
