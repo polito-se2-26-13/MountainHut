@@ -472,8 +472,10 @@ paths:
         If it has at least one reservation, nothing is changed and 409 is returned.
         Menus are not copied.
         Only authenticated EMPLOYEE and WARDEN users can perform this operation.
-        Each slot must have a start time earlier than its end time.
-        Slot dates and times must not be in the past.
+        All the slots must belong to the same week, and that week must not have started:
+        its Monday must come after today (PO issue 61).
+        Each slot is checked as in POST /slots: a start time earlier than its end time,
+        and an existing table keeps the seats it was defined with.
       operationId: copySlots
 
       security:
@@ -545,6 +547,12 @@ paths:
                     name: ConflictError
                     message: The copy cannot be made; there are reservations.
                     status: 409
+                TableSeats:
+                  summary: an existing table is sent with other seats
+                  value:
+                    name: ConflictError
+                    message: table T01 has 6 seats
+                    status: 409
 
         '422':
           description: Unprocessable Content
@@ -553,17 +561,29 @@ paths:
               schema:
                 $ref: '#/components/schemas/AppErrorResponse'
               examples:
+                weekStarted:
+                  summary: The target week has already started
+                  value:
+                    name: UnprocessableContent
+                    message: the target week has already started
+                    status: 422
+                differentWeeks:
+                  summary: Slots of different weeks
+                  value:
+                    name: UnprocessableContent
+                    message: all copied slots must belong to the same week
+                    status: 422
+                noSlots:
+                  summary: Empty list
+                  value:
+                    name: UnprocessableContent
+                    message: at least one slot is required to identify the target week
+                    status: 422
                 invalidTime:
                   summary: Invalid time interval
                   value:
                     name: UnprocessableContent
-                    message: Start time must be less than end time
-                    status: 422
-                pastSlot:
-                  summary: Slot in the past
-                  value:
-                    name: UnprocessableContent
-                    message: The slot is in the past
+                    message: start time must be less than end time
                     status: 422
 
         '500':
