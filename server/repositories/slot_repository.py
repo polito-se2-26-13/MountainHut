@@ -5,6 +5,7 @@ from sqlalchemy import select,func
 from server.models.DAO.table import TableDAO
 from server.models.DAO.time_slot import TimeSlotDAO, SlotTableDAO
 from server.models.DAO.reservation import ReservationDAO
+from server.models.enum.reservation_status import ReservationStatus
 from server.models.DTO.slot_dto import SlotCreation, Table
 from server.models.error.conflict_error import ConflictError
 from datetime import date, time, datetime
@@ -118,7 +119,11 @@ class SlotRepository:
                 reservation = await session.execute(
                     select(ReservationDAO.id)
                     .join(TimeSlotDAO, ReservationDAO.slot_id == TimeSlotDAO.id)
-                    .where(TimeSlotDAO.date.between(week_start, week_end))
+                    .where(
+                        TimeSlotDAO.date.between(week_start, week_end),
+                        # a cancelled booking holds no seats, so it does not stop the copy
+                        ReservationDAO.status == ReservationStatus.CONFIRMED.value,
+                    )
                     .limit(1)
                 )
                 if reservation.scalar_one_or_none() is not None:

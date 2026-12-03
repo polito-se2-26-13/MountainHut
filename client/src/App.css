@@ -217,23 +217,33 @@
 
 .booking-change-action {
   display: flex;
-  flex-direction: row;
-  align-items: center;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.35rem;
+}
+
+.booking-change-buttons {
+  display: flex;
+  flex-wrap: wrap;
   gap: 0.6rem;
 }
 
-.booking-cancelled-badge {
-  display: inline-block;
-  padding: 2px 8px;
-  border-radius: 999px;
-  background: #f0f0f0;
-  color: #666;
-  font-size: 0.85em;
+/* the buttons of a booking cancelled on this page fade out but keep their space, so the card does not change size */
+.booking-change-action-gone {
+  visibility: hidden;
+  opacity: 0;
+  transition: opacity 300ms ease, visibility 0s 300ms;
 }
 
 .cancel-booking-content > p {
-  margin: 20px 0 0;
+  margin: 1.25rem 0 0;
   line-height: 1.55;
+}
+
+.cancel-booking-content .cancel-booking-error {
+  min-height: 1.5em;
+  margin-top: 0.75rem;
+  line-height: 1.5;
 }
 
 .booking-change-action small {

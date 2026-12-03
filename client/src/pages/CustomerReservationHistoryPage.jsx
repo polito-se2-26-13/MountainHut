@@ -21,11 +21,6 @@ function slotPlaceholder(isLoading, availableSlots) {
   return 'No open times for this date';
 }
 
-function reservationHasStarted(reservation) {
-  const start = Date.parse(`${reservation.date}T${reservation.start_time}`);
-  return Number.isFinite(start) && start <= Date.now();
-}
-
 function CustomerReservationHistoryPage() {
   const { session } = useAuth();
   const [reservations, setReservations] = useState([]);
@@ -40,6 +35,7 @@ function CustomerReservationHistoryPage() {
   const [error, setError] = useState('');
   const [fieldErrors, setFieldErrors] = useState({});
   const [cancelTarget, setCancelTarget] = useState(null);
+  const [cancelOpen, setCancelOpen] = useState(false);
   const [cancelSubmitting, setCancelSubmitting] = useState(false);
   const [cancelError, setCancelError] = useState('');
   const notify = useToast();
@@ -195,28 +191,36 @@ function CustomerReservationHistoryPage() {
     }
   }
 
+  function beginCancel(reservation) {
+    setCancelTarget(reservation);
+    setCancelError('');
+    setCancelOpen(true);
+  }
+
+  function closeCancel() {
+    if (!cancelSubmitting) setCancelOpen(false);
+  }
+
   async function handleCancelSubmit() {
     if (!cancelTarget || cancelSubmitting) return;
-    if (reservationHasStarted(cancelTarget)) {
-      setCancelError('This reservation can no longer be cancelled because its service time has started.');
-      return;
-    }
     setCancelSubmitting(true);
     setCancelError('');
     try {
-      await apiRequest(`/reservations/reference/${encodeURIComponent(cancelTarget.booking_reference)}`, {
+      const reference = cancelTarget.booking_reference;
+      await apiRequest(`/reservations/reference/${encodeURIComponent(reference)}`, {
         method: 'DELETE',
         headers: { Authorization: `Bearer ${session.token}` },
       });
-      setReservations(list => list.map(item =>
-        item.booking_reference === cancelTarget.booking_reference
-          ? { ...item, status: 'CANCELLED' }
-          : item
-      ));
-      setCancelTarget(null);
-      notify('Reservation cancelled. The seats have been released.', 'success');
+      setCancelOpen(false);
+      // the booking stays in the history as cancelled, as the server keeps it;
+      // justCancelled keeps the space of its buttons until the page is reloaded, so the card does not change size
+      setReservations(list => list.map(item => (
+        item.booking_reference === reference ? { ...item, status: 'CANCELLED', justCancelled: true } : item
+      )));
+      notify('Booking cancelled. The seats are free again.', 'success');
     } catch (requestError) {
-      setCancelError(requestError.message);
+      // e.g. the meal has started in the meantime: the server says so
+      setCancelError(requestError.message || 'Could not cancel this booking.');
     } finally {
       setCancelSubmitting(false);
     }
@@ -242,12 +246,14 @@ function CustomerReservationHistoryPage() {
         <ul className="reservation-history-list">
           {reservations.map(reservation => {
             const confirmed = reservation.status === 'CONFIRMED';
-            const canCancel = !reservationHasStarted(reservation);
-            const canChange =
-              confirmed && isAtLeast(reservation.date, reservation.start_time, CHANGE_WINDOW_MS);
+            const withActions = confirmed || reservation.justCancelled;
+            // PO #8 and #60: a booking can be cancelled until its meal starts
+            const canCancel = isAtLeast(reservation.date, reservation.start_time, 0);
+            const changeWindowOpen = isAtLeast(reservation.date, reservation.start_time, CHANGE_WINDOW_MS);
+            const canChange = confirmed && changeWindowOpen;
             return (
               <li
-                className={`reservation-history-card${confirmed ? ' reservation-card-modifiable' : ''}`}
+                className={`reservation-history-card${withActions ? ' reservation-card-modifiable' : ''}`}
                 key={reservation.id}
               >
                 <div className="reservation-card-details">
@@ -291,27 +297,32 @@ function CustomerReservationHistoryPage() {
                     </div>
                   )}
                 </div>
-                {confirmed && (
-                  <div className="booking-change-action">
-                    <Button
-                      disabled={!canChange}
-                      title={
-                        !canChange
-                          ? 'Changes are only permitted at least 48 hours in advance.'
-                          : undefined
-                      }
-                      onClick={() => beginChange(reservation)}
-                    >
-                      Modify booking
-                    </Button>
-                    <Button
-                      danger
-                      disabled={!canCancel}
-                      title={!canCancel ? 'Reservations cannot be cancelled after their service time has started.' : undefined}
-                      onClick={() => { setCancelTarget(reservation); setCancelError(''); }}
-                    >
-                      Cancel booking
-                    </Button>
+                {withActions && (
+                  <div className={`booking-change-action${confirmed ? '' : ' booking-change-action-gone'}`}>
+                    <div className="booking-change-buttons">
+                      <Button
+                        disabled={!canChange}
+                        title={
+                          !canChange
+                            ? 'Changes are only permitted at least 48 hours in advance.'
+                            : undefined
+                        }
+                        onClick={() => beginChange(reservation)}
+                      >
+                        Modify booking
+                      </Button>
+                      <Button
+                        danger
+                        disabled={!canCancel}
+                        title={!canCancel ? 'A booking cannot be cancelled once its meal has started.' : undefined}
+                        onClick={() => beginCancel(reservation)}
+                      >
+                        Cancel booking
+                      </Button>
+                    </div>
+                    {!changeWindowOpen && (
+                      <small>Changes are only permitted at least 48 hours in advance.</small>
+                    )}
                   </div>
                 )}
               </li>
@@ -321,15 +332,17 @@ function CustomerReservationHistoryPage() {
       )}
 
       <Modal
-        open={Boolean(cancelTarget)}
-        title="Cancel Reservation"
-        onCancel={() => { if (!cancelSubmitting) { setCancelTarget(null); setCancelError(''); } }}
+        open={cancelOpen}
+        title="Cancel booking"
+        onCancel={closeCancel}
+        // the booking stays in the window while it closes, as in the change window
+        afterClose={() => setCancelTarget(null)}
         footer={[
-          <Button key="keep" onClick={() => { setCancelTarget(null); setCancelError(''); }} disabled={cancelSubmitting}>
-            Keep Booking
+          <Button key="keep" onClick={closeCancel} disabled={cancelSubmitting}>
+            Keep booking
           </Button>,
           <Button key="confirm" danger type="primary" loading={cancelSubmitting} onClick={handleCancelSubmit}>
-            Confirm Cancellation
+            Cancel booking
           </Button>,
         ]}
       >
@@ -340,8 +353,9 @@ function CustomerReservationHistoryPage() {
               <span><strong>Date and time</strong>{cancelTarget.date} · {cancelTarget.start_time}–{cancelTarget.end_time}</span>
               <span><strong>Guests</strong>{cancelTarget.party_size}</span>
             </div>
-            <p>Are you sure you want to cancel this reservation? Your assigned seats will be released immediately for other guests, and this action cannot be undone.</p>
-            {cancelError && <Alert type="error" showIcon title={cancelError} />}
+            <p>Your seats go back to the other hikers straight away, and a cancelled booking cannot be restored.</p>
+            {/* a line kept for the error, so the buttons do not move when it appears */}
+            <p className="field-error cancel-booking-error" role="alert">{cancelError}</p>
           </div>
         )}
       </Modal>

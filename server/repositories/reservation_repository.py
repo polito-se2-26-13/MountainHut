@@ -118,9 +118,24 @@ class ReservationRepository:
         return [await self.get_slot_availability(s.id, party_size) for s in slots]
 
 
-    async def transaction_add_reservation(self, 
+    async def _give_place_of_cancelled(self, session: AsyncSession, user_id: int | None, slot_id: int) -> None:
+        """uq_user_slot_reservation allows one booking per hiker and slot, and a cancelled booking stays in the history:
+        when the hiker books that slot again, the cancelled one gives its place to the new one."""
+        if user_id is None:
+            return
+        cancelled = await session.execute(select(ReservationDAO).where(
+            ReservationDAO.user_id == user_id,
+            ReservationDAO.slot_id == slot_id,
+            ReservationDAO.status == ReservationStatus.CANCELLED.value,
+        ))
+        for old in cancelled.scalars().all():
+            await session.delete(old)
+        await session.flush()
+
+    async def transaction_add_reservation(self,
         reservation:ReservationCreate,table_allocations:List[Tuple[SlotTableDAO, int]])->Tuple[ReservationDAO,List[AssignedTableInfo]]:
         async with await self._get_session() as session:
+            await self._give_place_of_cancelled(session, reservation.user_id, reservation.slot_id)
             res = ReservationDAO(
                     user_id=reservation.user_id,
                     slot_id=reservation.slot_id,
@@ -156,6 +171,8 @@ class ReservationRepository:
         """Gives the booking's seats back and assigns its tables again, all in one commit (MH-06)."""
         async with await self._get_session() as session:
             reservation = await session.get(ReservationDAO, reservation_id)
+            if slot_id != reservation.slot_id:
+                await self._give_place_of_cancelled(session, reservation.user_id, slot_id)
             # the booking gives its seats back: the slot stops counting them, and delete-orphan deletes them at the flush
             reservation.table_assignments.clear()
             await session.flush()
@@ -176,13 +193,14 @@ class ReservationRepository:
                     reservation_id=reservation_id, slot_table_id=slot_table.id, assigned_seats=seats))
             await session.commit()
 
-    async def transaction_delete_reservation(self, reservation_id: int) -> None:
-        """Deletes a reservation and releases its assigned table seats (MH-08)."""
+    async def transaction_cancel_reservation(self, reservation_id: int) -> None:
+        """Cancels a reservation (MH-08). The booking stays, so the hiker still sees it in the history.
+        It keeps its tables, which the lookups by reference and by hiker join, but its seats are free again:
+        occupied_seats counts only the confirmed bookings."""
         async with await self._get_session() as session:
             reservation = await session.get(ReservationDAO, reservation_id)
-            if reservation is not None:
-                await session.delete(reservation)
-                await session.commit()
+            reservation.status = ReservationStatus.CANCELLED.value
+            await session.commit()
 
     async def get_reservation_by_reference(self,reference:str)->tuple[ReservationDAO,list[AssignedTableInfo]]:
         async with await self._get_session() as session:
