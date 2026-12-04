@@ -20,14 +20,13 @@ function isSelectableSlot(slot, date) {
   return hasOpenStatus && isBeforeSlotStart(date, getSlotStart(slot))
 }
 
-// name and email together, as the label promises ("hiker1" is part of an email without the @);
-// the phone when the text has only what a phone has ("340", "+39 340 12"), otherwise "hiker1" would match every phone with a 1
 // "+393401234567" as people read it, "+39 340 123 4567"; other numbers stay as they were saved
 function formatPhone(phone) {
   const parts = /^\+39(\d{3})(\d{3})(\d{3,4})$/.exec(phone || '')
   return parts ? `+39 ${parts[1]} ${parts[2]} ${parts[3]}` : phone
 }
 
+// name and email together; the phone only for a text of phone characters, or "hiker1" would match every phone with a 1
 function getHikerSearchParams(query) {
   const text = query.trim()
   const params = new URLSearchParams({ name: text, email: text })
@@ -249,8 +248,7 @@ function ExistingHikerFields({
         placeholder="Type at least 2 characters"
       />
     </label>
-    {/* one box of the same height before, during and after the search: the results scroll inside it and the page never jumps;
-        while the next search runs the last answer stays, dimmed */}
+    {/* one box of fixed height, the results scroll inside it; the last answer stays dimmed while the next search runs */}
     <div className={searching ? 'staff-hiker-results staff-hiker-results-updating' : 'staff-hiker-results'} aria-busy={searching}>
       {hikers.length > 0 && <Radio.Group
         className="staff-hiker-list"

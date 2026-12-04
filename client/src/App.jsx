@@ -61,8 +61,7 @@ function App() {
           controlHeight: 44,
           fontFamily: '"Source Sans 3", system-ui, -apple-system, "Segoe UI", sans-serif',
           fontSize: 16,
-          // the chosen option of a menu in the light walnut of the chosen tables, the one under the mouse in stone:
-          // antd derived a dark grey from the wood text colour
+          // menu options: the chosen one in light walnut, the one under the mouse in stone (antd derived a dark grey)
           controlItemBgActive: '#efe3d8',
           controlItemBgActiveHover: '#e8d8ca',
           controlItemBgHover: '#f1ede7',
@@ -75,8 +74,7 @@ function App() {
           InputNumber: { paddingInline: 14 },
         },
       }}
-      // every button without a type is a stone pill with no border (its colours are in App.css);
-      // primary stays solid walnut, and a type or danger on a button still wins over this
+      // every button without a type is a stone pill (colours in App.css); a type or danger on a button still wins
       button={{ color: 'default', variant: 'filled' }}
     >
       <BrowserRouter>

@@ -11,9 +11,7 @@
   --mh-muted: #6b6158;
   --mh-border: #ddd3c7;
   --mh-stone: #f1ede7;
-  --mh-surface: #fff;
   --mh-success: #2f6b3a;
-  --mh-warning: #b7791f;
   --mh-error: #b42318;
   --mh-radius: 12px;
   /* room kept under the content of the two homes, so the buttons never sit on the bottom edge */
@@ -41,8 +39,7 @@ body {
   margin: 0;
 }
 
-/* an open antd window narrows the body by the width of the scrollbar ("html body { width: calc(100% - 15px) }"),
-   which moved the whole page sideways: the room of the scrollbar is already kept by scrollbar-gutter */
+/* an open antd window narrowed the body by the scrollbar and moved the page sideways; scrollbar-gutter keeps that room */
 :root body {
   width: auto;
 }
@@ -55,14 +52,8 @@ a {
   color: var(--mh-primary);
 }
 
-/* the two homes keep no room for a scrollbar, it would show as a pale strip next to the photo; they scroll only on a low screen */
-html:has(.home-page, .role-home-page) {
-  scrollbar-gutter: auto;
-}
-
-/* the same for the password pages: they fit in the window and do not change height
-   while they are used (errors go on the line of the label), so the strip would only be empty space */
-html:has(.register-page) {
+/* the homes and the password pages fit in the window: room for a scrollbar would only be a pale strip */
+html:has(.home-page, .role-home-page, .register-page) {
   scrollbar-gutter: auto;
 }
 

@@ -136,15 +136,13 @@ function EmployeeSlotConfigPage() {
     }
     return [...byTime.values()].sort((a, b) => a.startTime.localeCompare(b.startTime));
   }, [timeSlots]);
-  // the saved slots of every day whose tables can be reused (MH-02: "reused from previous slots", PO #17),
-  // the closest to the chosen date first, an earlier day before a later one; a slot with no tables has nothing to give
+  // saved slots with tables to reuse (MH-02, PO #17), the closest to the chosen date first, an earlier day before a later one
   const sourceSlots = useMemo(() => timeSlots
     .filter(slot => !slot.isDraft && slot.date && slot.tableCount !== 0)
     .map(slot => ({ slot, distance: Math.abs(dayjs(slot.date).diff(dayjs(slotDate), 'day')), later: slot.date > slotDate }))
     .sort((a, b) => a.distance - b.distance || a.later - b.later || a.slot.startTime.localeCompare(b.slot.startTime))
     .map(item => item.slot), [timeSlots, slotDate]);
-  // the menu shows only the week before the chosen day and the day itself, grouped by day, the closest day first,
-  // each slot with its number of tables; the slot the tables came from is kept in it also when it is older
+  // the menu: the week before the chosen day and the day itself, by day, plus the slot the tables came from
   const sourceGroups = useMemo(() => {
     const from = dayjs(slotDate).subtract(7, 'day').format('YYYY-MM-DD');
     const shown = sourceSlots
@@ -312,8 +310,7 @@ function EmployeeSlotConfigPage() {
     if (lastTime) applyTablesOf(lastTime);
   }
 
-  // the tables of a saved slot become the selection, matched by their exact name (the server does not tell
-  // "T1" and "t1" apart, but the page lists the names as they were saved), never an unsaved table of this page
+  // the tables of a saved slot become the selection, by their exact saved name, never an unsaved table of this page
   async function applyTablesOf(source) {
     if (!source) return;
     setSelectedSourceSlotId(String(source.id));

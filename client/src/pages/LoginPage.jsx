@@ -130,8 +130,7 @@ function LoginPage({ onForgot }) {
                 aria-invalid={Boolean(showPasswordError || fieldErrors.password)}
                 aria-describedby={showPasswordError || fieldErrors.password ? 'login-password-error' : undefined}
               />
-              {/* under the field, not on the line of the label like the email error: that place has the link;
-                  always there, so nothing moves when it appears */}
+              {/* under the field, as the line of the label has the link; always there, so nothing moves when it appears */}
               <small className="field-error field-message" id="login-password-error">{fieldErrors.password || showPasswordError || ' '}</small>
             </label>
             <button className="field-link" type="button" onClick={onForgot}>Forgot password?</button>

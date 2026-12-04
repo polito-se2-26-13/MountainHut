@@ -279,8 +279,7 @@ function CustomerReservationHistoryPage() {
                     <span className={`reservation-status reservation-status-${reservation.status?.toLowerCase()}`}>
                       {statusLabel(reservation.status)}
                     </span>
-                    {/* a label instead of a line of its own, so every card has the same height;
-                        the whole text is in the tooltip, for screen readers and in "Modify booking" */}
+                    {/* a label, so every card has the same height; the whole text is in the tooltip and for screen readers */}
                     {reservation.special_requirements?.length > 0 && (() => {
                       const text = reservation.special_requirements.map(item => item.description).join(', ')
                       const allergy = reservation.special_requirements.some(item => item.has_allergy)

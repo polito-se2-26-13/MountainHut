@@ -104,7 +104,6 @@ function RegisterPage({ onSignIn }) {
         <p className="form-intro">With an account you can book, change and cancel your tables.</p>
 
         <Form className="mh-form" onFinish={handleSubmit} noValidate>
-          {/* short fields side by side (first and last name, password and its confirmation), so the form fits in the window where it can */}
           <div className="register-grid">
             <label className="form-field field-first">
               <span>First name <span className="required-mark" aria-hidden="true">*</span></span>

@@ -74,8 +74,7 @@ function AvailabilityPage() {
     // only before the first answer, when there is nothing to keep on screen
     slotContent = <output className="availability-empty">Loading available times…</output>
   } else {
-    // like the list, the last answer stays, dimmed, while the next one loads: a "Loading" line in its place
-    // changed the height at every + or −; the date is the one of that answer
+    // like the list, the last answer stays dimmed while the next one loads; the date is the one of that answer
     const answeredDate = availabilityResult.key.split(':')[0]
     slotContent = <output className={`availability-empty${loading ? ' availability-updating' : ''}`} aria-busy={loading}>
       No available service times for {formatDate(answeredDate)}. Choose another date or group size.

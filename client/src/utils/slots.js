@@ -2,8 +2,7 @@ import dayjs from 'dayjs'
 
 // one way to write a day in every page: Tue 8 Dec 2026
 export const DATE_FORMAT = 'ddd D MMM YYYY'
-// a picker shows 8 Dec 2026 and also takes a typed 2026-12-08 or 08/12/2026;
-// no weekday there, because antd cannot read a typed ddd back and then never calls onChange
+// a picker shows 8 Dec 2026 and takes a typed 2026-12-08 or 08/12/2026; no weekday, antd cannot read a typed one back
 export const DATE_INPUT_FORMATS = ['D MMM YYYY', 'YYYY-MM-DD', 'DD/MM/YYYY']
 
 export function formatDate(date) {

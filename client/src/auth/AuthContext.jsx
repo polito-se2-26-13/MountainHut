@@ -40,8 +40,7 @@ export function AuthProvider({ children }) {
     localStorage.setItem(PHOTO_KEY, otherPhotos[Math.floor(Math.random() * otherPhotos.length)]);
     localStorage.removeItem(SIGNED_OUT_KEY);
     localStorage.setItem(STORAGE_KEY, JSON.stringify(nextSession));
-    // in the transition of the page change that follows, so both show at once: on its own it redrew the old page first,
-    // the top bar over the guest home at sign-in and an empty window at sign-out
+    // in the same transition as the page change that follows, so the old page is not drawn again first
     startTransition(() => setSession(nextSession));
     return nextSession;
   }
