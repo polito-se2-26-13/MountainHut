@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
 import { Button, Form, Input } from 'antd'
-import { Link, useNavigate } from 'react-router'
 import { apiRequest } from '../api/api.js'
 import { useToast } from '../components/ToastProvider.jsx'
 import { emailPattern } from '../utils/validation.js'
@@ -32,7 +31,7 @@ function validateField(name, values) {
   return ''
 }
 
-function RegisterPage() {
+function RegisterPage({ onSignIn }) {
   const [values, setValues] = useState(initialValues)
   const [touched, setTouched] = useState({})
   const [submitted, setSubmitted] = useState(false)
@@ -40,7 +39,6 @@ function RegisterPage() {
   const [success, setSuccess] = useState('')
   const notify = useToast()
   const loginButtonRef = useRef(null)
-  const navigate = useNavigate()
 
   useEffect(() => {
     if (success) loginButtonRef.current?.focus()
@@ -100,11 +98,9 @@ function RegisterPage() {
   }
 
   return (
-    <main className="page register-page">
-      {/* as wide as the sign-in card */}
-      <section className="register-card login-card" aria-labelledby="register-title">
-        <Link className="back-link" to="/">← Home</Link>
-        <h1 id="register-title">Create your account</h1>
+    <>
+      <section aria-labelledby="register-title">
+        <h2 id="register-title">Create your account</h2>
         <p className="form-intro">With an account you can book, change and cancel your tables.</p>
 
         <Form className="mh-form" onFinish={handleSubmit} noValidate>
@@ -175,14 +171,14 @@ function RegisterPage() {
               className="submit-button"
               type="primary"
               ref={loginButtonRef}
-              onClick={() => navigate('/login', { replace: true })}
+              onClick={onSignIn}
             >
               Return to sign in
             </Button>
           </section>
         </div>
       )}
-    </main>
+    </>
   )
 }
 

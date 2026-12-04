@@ -166,6 +166,9 @@ function EmployeeSlotConfigPage() {
   }, [sourceSlots, slotDate, selectedSourceSlotId]);
   const selectedTables = tables.filter(table => selectedTableIds.includes(String(table.id)));
   const totalCapacity = selectedTables.reduce((total, table) => total + table.capacity, 0);
+  const chosenText = selectedTables.length
+    ? `${selectedTables.length} ${selectedTables.length === 1 ? 'table' : 'tables'} chosen, ${totalCapacity} seats`
+    : 'No tables chosen';
   // the tables shown under their area, in the order the areas first appear
   const tableAreas = [...new Set(tables.map(areaOf))];
   // the areas typed so far, offered when a new table is defined
@@ -374,10 +377,6 @@ function EmployeeSlotConfigPage() {
           <h1>Times &amp; tables</h1>
           <p className="form-intro">Open a time on a day and choose the tables it uses.</p>
         </div>
-        <div className="capacity-card" aria-live="polite">
-          <span>Total capacity</span>
-          <strong>{totalCapacity}</strong>
-        </div>
       </header>
 
       <Form className="slot-form mh-form" onFinish={handleSubmit} onKeyDown={keepEnterInField} noValidate>
@@ -426,6 +425,8 @@ function EmployeeSlotConfigPage() {
         <section className="slot-panel" aria-labelledby="tables-title">
           <div className="section-heading">
             <div><span className="section-step">02</span><h2 id="tables-title">Tables</h2></div>
+            {/* the total next to the tables while they are chosen; on a phone it is in the bar with Save instead */}
+            <p className="tables-chosen" aria-live="polite">{chosenText}</p>
           </div>
           <label className="form-field slot-source-field">
             <span>Start from the tables of</span>
@@ -439,7 +440,8 @@ function EmployeeSlotConfigPage() {
                 const slot = sourceSlots.find(item => String(item.id) === String(value));
                 return slot ? `${formatSlotLabel(slot)} on ${formatDate(slot.date)}` : value;
               }}
-              placeholder={sourceGroups.length ? 'Choose one of the week before' : 'None saved in the week before'}
+              // while the saved times load it does not say there are none
+              placeholder={sourceGroups.length || !tablesLoaded ? 'Choose one of the week before' : 'None saved in the week before'}
               onChange={id => applyTablesOf(sourceSlots.find(slot => String(slot.id) === String(id)))}
               disabled={!sourceGroups.length}
               options={sourceGroups}
@@ -484,7 +486,7 @@ function EmployeeSlotConfigPage() {
         </section>
 
         <footer className="slot-form-footer">
-          <span>{selectedTables.length ? `${selectedTables.length} ${selectedTables.length === 1 ? 'table' : 'tables'} with ${totalCapacity} seats` : 'No tables chosen'}</span>
+          <span aria-live="polite">{chosenText}</span>
           <Button className="submit-button save-slot-button" type="primary" htmlType="submit" loading={isSaving}>Save</Button>
         </footer>
       </Form>

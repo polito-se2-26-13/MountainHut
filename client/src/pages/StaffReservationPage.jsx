@@ -182,6 +182,8 @@ function HikerIdentificationPanel({
   mode, setMode, query, setQuery, searching, searched, hikers, hikerOptions, selectedHikerId, setSelectedHikerId,
   temporary, setTemporary, full, setFull, handleSubmit, submitting,
 }) {
+  const [switched, setSwitched] = useState(false)
+
   // from "no hiker found" to a new account or a guest: what was searched is not typed again
   function startWith(nextMode) {
     const text = query.trim()
@@ -198,16 +200,17 @@ function HikerIdentificationPanel({
       setTemporary({ ...temporary, name: text })
     }
     setMode(nextMode)
+    setSwitched(true)
   }
 
-  return <section className="slot-panel" aria-labelledby="hiker-identification-title">
+  return <section className={switched ? 'slot-panel hiker-mode-switched' : 'slot-panel'} aria-labelledby="hiker-identification-title">
     <div className="section-heading">
       <div><span className="section-step">02</span><h2 id="hiker-identification-title">Who is it for?</h2></div>
     </div>
     <Radio.Group
       className="hiker-mode-options"
       value={mode}
-      onChange={(event) => { setMode(event.target.value); setSelectedHikerId('') }}
+      onChange={(event) => { setMode(event.target.value); setSelectedHikerId(''); setSwitched(true) }}
     >
       <Radio.Button value="EXISTING">Existing hiker</Radio.Button>
       <Radio.Button value="TEMPORARY">Guest without account</Radio.Button>
@@ -445,11 +448,6 @@ function StaffReservationPage() {
         <div>
           <h1>Reserve for a hiker</h1>
           <p className="form-intro">Book a table for a walk-in guest or someone calling ahead.</p>
-        </div>
-        <div className="capacity-card">
-          <span>Seats remaining</span>
-          <strong>{availability?.remaining_seats ?? '—'}</strong>
-          <small>{selectedSlot ? formatSlotLabel(selectedSlot) : 'Choose a service time'}</small>
         </div>
       </header>
 

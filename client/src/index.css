@@ -55,12 +55,12 @@ a {
   color: var(--mh-primary);
 }
 
-/* the two homes never scroll, so they keep no room for a scrollbar: it would show as a pale strip next to the photo */
+/* the two homes keep no room for a scrollbar, it would show as a pale strip next to the photo; they scroll only on a low screen */
 html:has(.home-page, .role-home-page) {
   scrollbar-gutter: auto;
 }
 
-/* the same for the sign-in, registration and password pages: they fit in the window and do not change height
+/* the same for the password pages: they fit in the window and do not change height
    while they are used (errors go on the line of the label), so the strip would only be empty space */
 html:has(.register-page) {
   scrollbar-gutter: auto;

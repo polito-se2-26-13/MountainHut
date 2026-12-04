@@ -4,8 +4,9 @@ import { Button, Checkbox, Input, Radio } from 'antd'
 // the cards need a stable key, the requirements of the API have no id
 let lastId = 0
 
+// added: only a card the user adds grows in, not the saved ones when the change window opens
 export function newRequirement() {
-  return { id: ++lastId, has_allergy: false, description: '' }
+  return { id: ++lastId, has_allergy: false, description: '', added: true }
 }
 
 export function withIds(requirements) {
@@ -40,7 +41,7 @@ function RequirementsEditor({ requirements, onChange }) {
       {requirements.length > 0 && (
         <div className="requirement-list">
           {requirements.map((requirement, index) => (
-            <article className="requirement-card" key={requirement.id}>
+            <article className={requirement.added ? 'requirement-card requirement-card-added' : 'requirement-card'} key={requirement.id}>
               <label className="form-field">
                 <span className="sr-only">Requirement {index + 1} description</span>
                 <Input className="mh-control" value={requirement.description} placeholder={index === 0 ? 'e.g. 1 vegan, peanut allergy' : 'e.g. 2 vegetarians'} onChange={(event) => update(requirement.id, { description: event.target.value })} />
@@ -51,7 +52,7 @@ function RequirementsEditor({ requirements, onChange }) {
               <Button className="requirement-remove" type="text" htmlType="button" aria-label={`Remove requirement ${index + 1}`} onClick={() => onChange(requirements.filter((item) => item.id !== requirement.id))}>×</Button>
             </article>
           ))}
-          <Button className="requirement-add" type="dashed" htmlType="button" onClick={() => onChange([...requirements, newRequirement()])}>+ Add another</Button>
+          <Button className="requirement-add" htmlType="button" onClick={() => onChange([...requirements, newRequirement()])}>+ Add another</Button>
         </div>
       )}
     </>

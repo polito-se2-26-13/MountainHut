@@ -64,7 +64,7 @@ function AvailabilityPage() {
             <button className={`availability-slot${active ? ' selected' : ''}`} type="button" disabled={loading}
               aria-pressed={Boolean(active)} onClick={() => setSelected({ key: requestKey, slot })}>
               <span><strong>{formatTimeRange(slot.start_time, slot.end_time)}</strong>{slot.meal_type && <small>{slot.meal_type}</small>}</span>
-              <span className="availability-slot-seats">{slot.remaining_seats} seats left <span aria-hidden="true">→</span></span>
+              <span className="availability-slot-seats">{slot.remaining_seats} seats left</span>
             </button>
           </li>
         })}
@@ -86,8 +86,8 @@ function AvailabilityPage() {
     <main className="page availability-page">
       <header className="booking-header">
         <div>
-          {/* with an account the top bar leads home; a visitor without one has no bar, so the link is the way back */}
-          {!session?.isAuthenticated && <Link className="back-link" to="/">← Back</Link>}
+          {/* with an account the top bar leads home; a visitor without one has no bar, so the name of the hut on the photo does */}
+          {!session?.isAuthenticated && <Link className="site-nav-brand" to="/" aria-label="MountainHut home"><img src="/logo.svg" alt="" />MountainHut</Link>}
           <h1>Check availability</h1>
           {/* the note stays up here: at the bottom it moved every time the list of times changed */}
           <p className="form-intro">See which times still have room for your group. Seats are held only once you book.</p>
@@ -118,12 +118,12 @@ function AvailabilityPage() {
         <span className="availability-result-icon" aria-hidden="true">✓</span>
         <div className="availability-result-content">
           <h2>Room for your group</h2>
-          <p>{formatTimeRange(selectedSlot.start_time, selectedSlot.end_time)} for {partySize} {partySize === 1 ? 'guest' : 'guests'}, {selectedSlot.remaining_seats} seats still free.</p>
+          {/* time, guests and free seats are on the chosen time above, so only the seating is said here */}
           {selectedSlot.layout?.length > 0 && <p className="layout-summary"><strong>Seating:</strong> {seatingText(selectedSlot.layout)}</p>}
-          <Link className="submit-button availability-book" to={bookingPath} state={{ availabilitySearch: {
-            date, partySize, slotId: selectedSlot.slot_id,
-          } }}>{bookingPath === '/login' ? 'Sign in to book' : 'Book now'} <span aria-hidden="true">→</span></Link>
         </div>
+        <Link className="submit-button availability-book" to={bookingPath} state={{ availabilitySearch: {
+          date, partySize, slotId: selectedSlot.slot_id,
+        } }}>{bookingPath === '/login' ? 'Sign in to book' : 'Book now'}</Link>
       </section>}
     </main>
   )

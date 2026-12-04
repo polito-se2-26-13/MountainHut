@@ -313,7 +313,8 @@ function CustomerBookingPage() {
                 <span>Service time <span className="required-mark" aria-hidden="true">*</span></span>
                 <Select
                   className="mh-control"
-                  value={slotId || undefined}
+                  // only once the time is in the list: until then antd showed the bare number of the time from the availability page
+                  value={selectedSlot ? slotId : undefined}
                   placeholder={getServiceTimePlaceholder(isLoadingSlots, slotOptions.length)}
                   loading={isLoadingSlots}
                   onChange={(value) => { setSlotId(value); setAvailability(null); setIsCheckingAvailability(Boolean(value)); clearBookingConfirmation() }}
@@ -407,10 +408,6 @@ function CustomerBookingPage() {
           <Button className="submit-button booking-submit" type="primary" htmlType="submit" disabled={!canSubmit || isSubmitting} loading={isSubmitting}>
             {isSubmitting ? 'Confirming booking…' : 'Confirm booking'}
           </Button>
-          {/* hidden, not removed, when the booking can be sent: the summary keeps its height */}
-          <small className={canSubmit || isSubmitting ? 'submit-hint submit-hint-hidden' : 'submit-hint'} aria-hidden={canSubmit || isSubmitting}>
-            Select an available time and enter valid guest and contact details to continue.
-          </small>
         </aside>
       </Form>
     </main>

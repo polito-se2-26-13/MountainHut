@@ -1,4 +1,4 @@
-import { useRef } from 'react'
+import { useEffect, useRef } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router'
 import { useAuth } from '../auth/AuthContext.jsx'
 
@@ -28,6 +28,30 @@ function AccountMenu() {
   const location = useLocation()
   const navigate = useNavigate()
   const menuRef = useRef(null)
+
+  // a <details> stays open by itself: the menu closes when the page changes, on a click outside it and on Escape
+  useEffect(() => {
+    if (menuRef.current) menuRef.current.open = false
+  }, [location.pathname])
+
+  useEffect(() => {
+    function close(event) {
+      const menu = menuRef.current
+      if (!menu?.open) return
+      if (event.key === 'Escape') {
+        menu.open = false
+        menu.querySelector('summary').focus()
+      } else if (event.type === 'pointerdown' && !menu.contains(event.target)) {
+        menu.open = false
+      }
+    }
+    document.addEventListener('pointerdown', close)
+    document.addEventListener('keydown', close)
+    return () => {
+      document.removeEventListener('pointerdown', close)
+      document.removeEventListener('keydown', close)
+    }
+  }, [])
 
   if (!session?.isAuthenticated || ['/login', '/register', '/forgot-password', '/set-password'].includes(location.pathname)) return null
 
@@ -70,7 +94,7 @@ function AccountMenu() {
               <span>{role}</span>
             </div>
             <button className="account-signout" type="button" onClick={handleSignOut}>
-              <span aria-hidden="true">↪</span> Sign out
+              Sign out
             </button>
           </div>
         </details>

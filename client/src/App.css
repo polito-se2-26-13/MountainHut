@@ -15,6 +15,20 @@
   color: var(--mh-muted);
 }
 
+/* shown only when the answer is slow: on a quick one it flashed for a moment before the list took its place */
+.late-note {
+  animation: late-note 1ms 400ms both;
+}
+
+@keyframes late-note {
+  from { visibility: hidden; }
+}
+
+/* the same for the lists dimmed while the next answer loads: dimmed at once, they blinked at every + or − and every letter typed */
+@keyframes late-fade {
+  to { opacity: 0.55; }
+}
+
 .reservation-history-list {
   display: grid;
   gap: 1rem;
@@ -34,10 +48,10 @@
   margin-bottom: 2rem;
 }
 
-.reservation-history-header .back-link,
-.booking-header .back-link,
-.slot-page-header .back-link {
-  margin: 0 0 1.5rem;
+/* a visitor's way home on the free times: the logo and name of the top bar, on the photo */
+.booking-header .site-nav-brand {
+  display: inline-flex;
+  margin-bottom: 1.25rem;
 }
 
 .reservation-history-header h1,
@@ -285,36 +299,7 @@
   }
 }
 
-.home-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.85rem;
-  margin-top: 1.7rem;
-}
-
-.home-actions a {
-  display: inline-flex;
-  min-height: 3.15rem;
-  align-items: center;
-  justify-content: center;
-  margin: 0;
-  padding: 0.8rem 1.35rem;
-  border: 1px solid rgb(255 255 255 / 70%);
-  border-radius: 999px;
-  color: #fff;
-  font-size: 0.95rem;
-  font-weight: 700;
-  text-decoration: none;
-  transition: transform 160ms ease, background-color 160ms ease, box-shadow 160ms ease;
-}
-
-/* it keeps the light border of the other two: walnut alone would get lost on the dark photo */
-.home-actions a:first-child {
-  background: var(--mh-primary);
-  color: #fff;
-  box-shadow: 0 0.5rem 1.4rem rgb(122 75 42 / 22%);
-}
-
+/* on a phone or a tablet the text and under it the card with the sign-in and the registration */
 .home-page {
   position: relative;
   display: flex;
@@ -322,15 +307,105 @@
   min-height: 100vh;
   min-height: 100svh;
   flex-direction: column;
-  justify-content: flex-end;
   overflow: hidden;
   margin: 0;
-  padding: 0 clamp(1.25rem, 7vw, 7rem) calc(var(--mh-ridge) + clamp(2.5rem, 9vh, 6rem));
+  padding: clamp(3rem, 10vh, 6rem) clamp(1.25rem, 7vw, 7rem) calc(var(--mh-ridge) + clamp(2.5rem, 9vh, 6rem));
   isolation: isolate;
-  background-color: var(--mh-wood);
-  background-image: url('/DSC00372.jpg');
-  background-position: center bottom;
-  background-size: cover;
+  /* the dark at the bottom of the photo, which goes on under it when the page is longer than the screen */
+  background-color: #140e0a;
+  /* the height of the registration in the card, so Sign in and Create account sit on the same line */
+  --home-card-height: 42.0625rem;
+}
+
+/* the photo fills the first screen and keeps its size when the page gets longer (the registration on a phone),
+   so it does not grow while the form changes; dark all over, darker at the bottom */
+.home-page::before {
+  position: absolute;
+  z-index: -1;
+  top: 0;
+  right: 0;
+  left: 0;
+  height: 100vh;
+  height: 100svh;
+  background:
+    linear-gradient(to bottom, transparent 55%, #140e0a),
+    linear-gradient(rgb(28 20 14 / 45%), rgb(28 20 14 / 45%)),
+    url('/DSC00372.jpg') center bottom / cover;
+  content: '';
+}
+
+.home-page .home-auth-card {
+  width: min(100%, 30rem);
+  margin-top: 2.5rem;
+  padding: clamp(1.25rem, 4vw, 1.75rem);
+  box-shadow: 0 1.5rem 3rem rgb(20 14 10 / 35%);
+}
+
+/* from a tablet up the card is as tall as the registration with both forms, so switching changes nothing around it;
+   on a phone the registration is much longer and the card grows only below the screen */
+@media (min-width: 640px) {
+  .home-page .home-auth-card {
+    display: flex;
+    min-height: var(--home-card-height);
+    flex-direction: column;
+  }
+
+  /* title and fields where the registration has them, Sign in at the bottom where Create account is */
+  .login-section,
+  .login-section .mh-form {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+  }
+
+  .login-section .submit-button {
+    margin-top: auto;
+  }
+}
+
+.home-auth-switch {
+  margin-bottom: 1.5rem;
+  font-weight: 700;
+}
+
+.home-auth-card h2 {
+  margin: 0 0 0.5rem;
+  font-size: 1.9rem;
+}
+
+.home-auth-card .form-intro {
+  margin-bottom: 1.25rem;
+}
+
+/* on a computer the text on the left and the card on the right, both in the middle of the screen;
+   only on a low screen the page scrolls */
+@media (min-width: 1024px) {
+  .home-page {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 30rem;
+    align-items: start;
+    gap: 2.5rem;
+    padding-top: 0;
+    padding-bottom: 0;
+  }
+
+  /* the text in the middle of the first screen even when the page is longer; the title at most as wide as its column */
+  .home-hero-copy {
+    display: flex;
+    min-height: 100vh;
+    min-height: 100svh;
+    flex-direction: column;
+    justify-content: center;
+    container-type: inline-size;
+  }
+
+  .home-page .home-hero-copy h1 {
+    font-size: clamp(3rem, 16cqi, 6.7rem);
+  }
+
+  .home-page .home-auth-card {
+    margin: max(1.5rem, (100svh - var(--home-card-height)) / 2) 0 1.5rem;
+  }
 }
 
 .role-home-page {
@@ -365,7 +440,6 @@
 }
 
 /* the photo fades into dark at the bottom, where the buttons are: easier to read, and no band under it */
-.home-page::after,
 .role-home-page::after {
   position: absolute;
   z-index: -1;
@@ -380,6 +454,10 @@
 .role-home-content {
   width: min(100%, 66rem);
   color: #fff;
+}
+
+/* the text comes up only on the way in from the sign-in, not every time the logo leads back here */
+.role-home-welcome .role-home-content {
   animation: home-copy-enter 550ms ease-out both;
 }
 
@@ -443,14 +521,12 @@
 
 .role-home-card-icon {
   display: grid;
-  width: 2.8rem;
-  height: 2.8rem;
+  width: 3.2rem;
+  height: 3.2rem;
+  flex: 0 0 auto;
   place-items: center;
   border-radius: 0.8rem;
-  background: var(--mh-primary);
-  color: #fff;
-  font-size: 1.35rem;
-  font-weight: 700;
+  background: var(--mh-on-wood);
 }
 
 .role-home-card-copy {
@@ -495,17 +571,13 @@
   }
 }
 
-.home-page::before {
-  position: absolute;
-  z-index: -1;
-  inset: 0;
-  background: rgb(28 20 14 / 45%);
-  content: '';
-}
-
 .home-hero-copy {
   width: min(100%, 58rem);
   color: var(--mh-on-wood);
+}
+
+/* like the role home, the text comes up only when the site opens here, not at every way back */
+.home-page-opening .home-hero-copy {
   animation: home-copy-enter 550ms ease-out both;
 }
 
@@ -532,24 +604,24 @@
   line-height: 1.25;
 }
 
-
-.home-actions a:hover {
-  transform: translateY(-2px);
+/* for whoever only wants to look, without an account: a link inside the sentence */
+.home-availability {
+  color: #fff;
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-decoration-color: rgb(255 255 255 / 60%);
+  text-underline-offset: 6px;
 }
 
-.home-actions a:first-child:hover {
-  background: var(--mh-primary-hover);
-  box-shadow: 0 0.7rem 1.7rem rgb(122 75 42 / 28%);
+.home-availability:hover {
+  text-decoration-color: #fff;
 }
 
-.home-actions a:not(:first-child):hover {
-  background: rgb(255 255 255 / 14%);
-}
-
-.home-actions a:focus-visible {
+.home-availability:focus-visible {
   outline: 3px solid #fff;
   outline-offset: 4px;
 }
+
 
 @keyframes home-copy-enter {
   from { opacity: 0; transform: translateY(1rem); }
@@ -569,24 +641,6 @@
   border-radius: 1rem;
   background: #fff;
   box-shadow: 0 1rem 3rem rgb(43 33 26 / 8%);
-}
-
-.login-card {
-  max-width: 34rem;
-}
-
-.register-card .back-link {
-  margin: 0 0 1.25rem;
-  color: var(--mh-primary);
-  font-weight: 650;
-  text-decoration: none;
-}
-
-/* a Back link sits on its own line, so its margins apply */
-.back-link {
-  display: inline-block;
-  font-weight: 600;
-  text-decoration: none;
 }
 
 .register-card h1 {
@@ -635,16 +689,27 @@
   gap: 1.2rem;
 }
 
-.login-register-link {
-  margin-top: 1.25rem;
-  color: var(--mh-muted);
-  font-size: 0.9rem;
-  text-align: center;
+/* a field with a link on the line of its label: "Forgot password?" and "Back to sign in" */
+.field-with-link {
+  position: relative;
 }
 
-.login-register-link a {
-  margin: 0;
+.field-link {
+  position: absolute;
+  top: 0;
+  right: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--mh-primary);
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.9rem;
   font-weight: 600;
+}
+
+.field-link:hover {
+  text-decoration: underline;
 }
 
 .form-grid {
@@ -699,6 +764,8 @@
 .form-error {
   min-height: 1.35em;
   margin: 0;
+  /* the height of the empty line: taller text made the line grow when an error appeared */
+  line-height: 1.35;
 }
 
 .required-mark,
@@ -722,6 +789,22 @@
   width: 100%;
   min-height: 3rem;
   margin-top: 1.75rem;
+}
+
+/* the secondary buttons are stone pills (App.jsx gives every button without a type this look):
+   antd fills them with a cold grey that barely changes under the mouse */
+.ant-btn.ant-btn-color-default.ant-btn-variant-filled {
+  --ant-btn-color-light: var(--mh-stone);
+  --ant-btn-color-light-hover: #e6dfd6;
+  --ant-btn-color-light-active: var(--mh-border);
+}
+
+/* disabled, a pill keeps its shape and colour and only its words get lighter; antd gave it a grey border */
+.ant-btn.ant-btn-variant-filled:disabled,
+.ant-btn.ant-btn-variant-filled.ant-btn-disabled {
+  border-color: transparent;
+  background: var(--mh-stone);
+  color: #a39a90;
 }
 
 
@@ -903,8 +986,7 @@ main.availability-page {
 
 .slot-page-header .form-intro,
 .booking-header .form-intro,
-.reservation-history-header .form-intro,
-.booking-header .back-link {
+.reservation-history-header .form-intro {
   color: var(--mh-on-wood-muted);
 }
 
@@ -920,8 +1002,7 @@ main.availability-page {
 
   .slot-page-header .form-intro,
   .booking-header .form-intro,
-  .reservation-history-header .form-intro,
-  .booking-header .back-link {
+  .reservation-history-header .form-intro {
     color: var(--mh-on-wood);
   }
 }
@@ -932,30 +1013,6 @@ main.availability-page {
   font-size: 0.72rem;
   font-weight: 750;
   letter-spacing: 0.12em;
-}
-
-.capacity-card {
-  display: grid;
-  /* the same size and place on both staff pages, whatever it says: the third row is kept for the line under the number
-     also on Times & tables, which has none, so on the change of page only the words change */
-  width: 12.5rem;
-  grid-template-rows: auto auto 1.25rem;
-  padding: 1rem 1.2rem;
-  border: 1px solid var(--mh-primary-soft);
-  border-radius: 0.8rem;
-  background: var(--mh-primary-soft);
-  color: var(--mh-muted);
-  text-align: center;
-}
-
-.capacity-card strong {
-  color: var(--mh-primary-hover);
-  font-size: 2rem;
-  line-height: 1.2;
-}
-
-.capacity-card small {
-  font-size: 0.875rem;
 }
 
 .slot-form {
@@ -1024,11 +1081,11 @@ main.availability-page {
   max-width: 32rem;
 }
 
-/* the tables are shown under their area (Main hall, Terrace...): the area on the left, its tables as small chips on the right,
-   so all the areas fit on one screen; on a phone the area goes above its tables */
+/* every area (Main hall, Terrace...) is a light box with its tables as tiles, two boxes side by side; on a phone one under the other */
 .table-list {
   display: grid;
-  gap: 0.6rem;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
   margin-top: 1.25rem;
   margin-inline: 0;
   padding: 0;
@@ -1038,14 +1095,16 @@ main.availability-page {
 
 .table-area {
   display: grid;
-  grid-template-columns: 9rem minmax(0, 1fr);
-  align-items: start;
-  gap: 0.75rem;
+  align-content: start;
+  gap: 0.7rem;
+  padding: 1rem 1.1rem 1.1rem;
+  border: 1px solid #e6dfd6;
+  border-radius: 0.9rem;
+  background: #faf8f5;
 }
 
 .table-area-title {
   margin: 0;
-  padding-top: 0.7rem;
   color: var(--mh-muted);
   font-size: 0.9rem;
   letter-spacing: 0.06em;
@@ -1053,26 +1112,26 @@ main.availability-page {
 
 .table-area-cards {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(7.5rem, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(5rem, 1fr));
   gap: 0.5rem;
 }
 
-/* one line, "T1  6 seats", and still 44 px high for a finger */
+/* a tile: the table in big, its seats under it */
 .table-row {
   display: flex;
+  flex-direction: column;
   align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem;
+  justify-content: center;
   min-width: 0;
-  min-height: 2.75rem;
-  padding: 0.4rem 0.75rem;
+  min-height: 4.4rem;
+  padding: 0.4rem;
   border: 1px solid var(--mh-border);
-  border-radius: 0.6rem;
+  border-radius: 0.9rem;
   background: #fff;
   color: var(--mh-text);
   cursor: pointer;
   font: inherit;
-  text-align: left;
+  text-align: center;
   transition: border-color 150ms ease, background-color 150ms ease, box-shadow 150ms ease;
 }
 
@@ -1081,16 +1140,16 @@ main.availability-page {
   background: var(--mh-primary-soft);
 }
 
-/* chosen: walnut border and fill, not only a change of colour */
-.table-choice-card-selected {
+/* chosen: filled with walnut, like the main buttons */
+.table-choice-card-selected,
+.table-choice-card-selected:hover {
   border-color: var(--mh-primary);
-  background: var(--mh-primary-soft);
-  box-shadow: inset 0 0 0 1px var(--mh-primary);
+  background: var(--mh-primary);
 }
 
 .table-index {
   color: var(--mh-text);
-  font-size: 0.95rem;
+  font-size: 1.2rem;
   font-weight: 700;
 }
 
@@ -1098,6 +1157,16 @@ main.availability-page {
   color: var(--mh-muted);
   font-size: 0.875rem;
   white-space: nowrap;
+}
+
+.table-choice-card-selected span,
+.table-choice-card-selected > span:last-child {
+  color: #fff;
+}
+
+.tables-chosen {
+  margin: 0;
+  font-weight: 600;
 }
 
 .empty-tables {
@@ -1113,10 +1182,10 @@ main.availability-page {
   text-align: center;
 }
 
-/* while loading it keeps the height of the table list of the hut on a computer (205px, its 14 tables in 3 rooms), so nothing
+/* while loading it keeps the height of the table list of the hut on a computer (294px, its 14 tables in 4 rooms), so nothing
    jumps when the tables arrive; on a narrower screen the list wraps and is taller, so what is under it still moves down once */
 .empty-tables[aria-busy="true"] {
-  min-height: 12.8rem;
+  min-height: 18.375rem;
   align-content: center;
 }
 
@@ -1148,12 +1217,14 @@ main.availability-page {
 .slot-form-footer {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-end;
   gap: 1rem;
   padding: 0 0.3rem;
 }
 
+/* on a computer the total is on the line of the Tables title, so only the phone shows it here */
 .slot-form-footer > span {
+  display: none;
   color: var(--mh-muted);
   font-size: 0.9rem;
 }
@@ -1335,7 +1406,6 @@ main.availability-page {
 
 .requirement-add {
   justify-self: start;
-  color: var(--mh-primary);
 }
 
 @media (max-width: 680px) {
@@ -1451,18 +1521,6 @@ main.availability-page {
   margin-top: 0.3rem;
 }
 
-.submit-hint {
-  display: block;
-  margin-top: 0.7rem;
-  color: var(--mh-muted);
-  font-size: 0.875rem;
-  text-align: center;
-}
-
-.submit-hint-hidden {
-  visibility: hidden;
-}
-
 /* what opens after a click (a requirement, the other email) grows in, instead of pushing the page down at once */
 @keyframes mh-open {
   from {
@@ -1478,7 +1536,7 @@ main.availability-page {
   }
 }
 
-.requirement-card,
+.requirement-card-added,
 .alternative-email-field {
   animation: mh-open 220ms ease-out;
 }
@@ -1487,7 +1545,9 @@ main.availability-page {
   position: sticky;
   z-index: 1000;
   top: 0;
-  padding: max(0.5rem, env(safe-area-inset-top)) max(1rem, env(safe-area-inset-right)) 0.5rem max(1rem, env(safe-area-inset-left));
+  /* the inner pages keep room for the scrollbar and the homes do not, so the bar moved sideways between them: 100vw - 100%
+     is that room, and half of it goes from the right padding to the left one, so the bar stays centred on the window */
+  padding: max(0.5rem, env(safe-area-inset-top)) calc(max(1rem, env(safe-area-inset-right)) - (100vw - 100%) / 2) 0.5rem calc(max(1rem, env(safe-area-inset-left)) + (100vw - 100%) / 2);
   background: var(--mh-wood);
   box-shadow: 0 0.35rem 1.25rem rgb(43 33 26 / 18%);
 }
@@ -1585,9 +1645,10 @@ main.availability-page {
   outline-offset: 3px;
 }
 
+/* a little below the bar, with a point towards the initials, so it does not look stuck to the bar */
 .account-dropdown {
   position: absolute;
-  top: calc(100% + 0.65rem);
+  top: calc(100% + 1.3rem);
   right: 0;
   width: min(17rem, calc(100vw - 2rem - env(safe-area-inset-left) - env(safe-area-inset-right)));
   max-width: calc(100vw - 2rem);
@@ -1596,6 +1657,19 @@ main.availability-page {
   border-radius: 0.8rem;
   background: #fff;
   box-shadow: 0 1rem 2.5rem rgb(43 33 26 / 16%);
+}
+
+.account-dropdown::before {
+  position: absolute;
+  top: -7px;
+  right: 1rem;
+  width: 12px;
+  height: 12px;
+  border-top: 1px solid var(--mh-border);
+  border-left: 1px solid var(--mh-border);
+  background: #fff;
+  content: '';
+  transform: rotate(45deg);
 }
 
 .account-identity {
@@ -1686,7 +1760,7 @@ main.availability-page {
 
 /* the list of the last search, faded until the new one arrives */
 .availability-updating {
-  opacity: 0.55;
+  animation: late-fade 1ms 400ms both;
 }
 
 .availability-updating .availability-slot {
@@ -1704,13 +1778,14 @@ main.availability-page {
   margin-top: 0.75rem;
 }
 
+/* white like the other cards: green behind the walnut button clashed, the green tick alone says there is room */
 .availability-result {
   display: flex;
   gap: 1rem;
   padding: 1.4rem;
-  border: 1px solid #bbf7d0;
+  border: 1px solid var(--mh-border);
   border-radius: 0.9rem;
-  background: #f0fdf4;
+  background: #fff;
   color: var(--mh-success);
 }
 
@@ -1733,20 +1808,24 @@ main.availability-page {
 }
 
 .unavailable .availability-result-icon { background: #ffedd5; }
-.availability-result-content { min-width: 0; }
+.availability-result-content { min-width: 0; flex: 1; }
 .availability-result .eyebrow { margin: 0 0 0.35rem; color: inherit; font-size: 0.72rem; font-weight: 750; letter-spacing: 0.08em; }
 .availability-result h2 { margin: 0 0 0.4rem; color: var(--mh-text); font-size: 1.3rem; }
 .availability-result-content > p { margin: 0.3rem 0; font-size: 0.9rem; }
 .layout-summary { padding-top: 0.25rem; }
 
+/* on the right of the box, away from the green tick */
 .availability-book {
   display: inline-flex;
+  width: auto;
   min-height: 3rem;
+  flex: 0 0 auto;
   align-items: center;
+  align-self: center;
   justify-content: center;
   gap: 0.7rem;
-  margin-top: 0.3rem;
-  padding: 0.7rem 1rem;
+  margin-top: 0;
+  padding: 0.7rem 2rem;
   border-radius: 999px;
   background: var(--mh-primary);
   color: #fff;
@@ -1760,7 +1839,9 @@ main.availability-page {
   .availability-page { width: min(100% - 1.25rem, 58rem); }
   .availability-fields { grid-template-columns: 1fr; }
   .availability-filter-fields { grid-template-columns: 1fr; }
-  .availability-result { padding: 1rem; }
+  .availability-result { flex-wrap: wrap; padding: 1rem; }
+  /* on a phone there is no room beside the text: the button goes under it, as wide as the box */
+  .availability-book { flex-basis: 100%; }
   .availability-slot { align-items: flex-start; flex-direction: column; gap: 0.45rem; }
 }
 
@@ -1803,22 +1884,21 @@ main.availability-page {
     flex-direction: column;
   }
 
-  .capacity-card {
-    width: 100%;
-  }
-
   /* side by side the service time was cut to "Choose a servi…" */
   .slot-form-grid {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .table-area {
+  .table-list {
     grid-template-columns: minmax(0, 1fr);
-    gap: 0.4rem;
   }
 
-  .table-area-title {
-    padding-top: 0.4rem;
+  .tables-chosen {
+    display: none;
+  }
+
+  .slot-form-footer > span {
+    display: block;
   }
 
   /* the empty label only lined the button up with the fields of the same row */
@@ -1889,10 +1969,10 @@ main.availability-page {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .staff-hiker-fields,
+  .hiker-mode-switched .staff-hiker-fields,
   .requirement-card,
   .alternative-email-field,
-  .role-home-content,
+  .role-home-welcome .role-home-content,
   .role-home-card,
   .toast,
   .success-modal {
@@ -1901,7 +1981,7 @@ main.availability-page {
   }
 
   .home-hero-copy,
-  .home-actions a {
+  .home-page-opening .home-hero-copy {
     animation: none;
     transition: none;
   }
@@ -1942,8 +2022,8 @@ main.availability-page {
   }
 
   .site-nav {
-    padding-right: max(0.625rem, env(safe-area-inset-right));
-    padding-left: max(0.625rem, env(safe-area-inset-left));
+    padding-right: calc(max(0.625rem, env(safe-area-inset-right)) - (100vw - 100%) / 2);
+    padding-left: calc(max(0.625rem, env(safe-area-inset-left)) + (100vw - 100%) / 2);
   }
 
   .site-nav-inner {
@@ -1978,8 +2058,11 @@ main.availability-page {
   }
 
   .home-page {
-    background-position: 66% center;
     padding-bottom: calc(var(--mh-ridge) + 2rem);
+  }
+
+  .home-page::before {
+    background-position: 0 0, 0 0, 66% center;
   }
 
   .home-hero-copy h1 {
@@ -2070,10 +2153,14 @@ main.availability-page {
   font-weight: 700;
 }
 
-/* each way of naming the hiker has its own height, without empty room; the new one fades in after the click on its tab */
+/* each way of naming the hiker has its own height, without empty room; the new one fades in after the click on its tab,
+   not when the page opens */
 .staff-hiker-fields {
   align-content: start;
   margin-bottom: 1rem;
+}
+
+.hiker-mode-switched .staff-hiker-fields {
   animation: mh-fade 160ms ease-out;
 }
 
@@ -2107,7 +2194,7 @@ main.availability-page {
 
 /* the last answer while the next search runs, dimmed like the free times of the availability page */
 .staff-hiker-results-updating {
-  opacity: 0.55;
+  animation: late-fade 1ms 400ms both;
 }
 
 .staff-hiker-list {

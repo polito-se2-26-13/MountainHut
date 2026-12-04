@@ -242,7 +242,7 @@ function CustomerReservationHistoryPage() {
           <p className="form-intro">A booking can be changed up to 48 hours before the meal.</p>
         </div>
       </header>
-      {loading && <p>Loading your bookings…</p>}
+      {loading && <p className="late-note">Loading your bookings…</p>}
       {!loading && reservations.length === 0 && (
         <p className="reservation-history-empty">You don’t have any bookings yet.</p>
       )}
@@ -300,6 +300,7 @@ function CustomerReservationHistoryPage() {
                 {withActions && (
                   // after a cancel the buttons fade out but keep their place, so the card does not change size
                   <div className={`booking-change-action${confirmed ? '' : ' booking-change-action-gone'}`}>
+                    {/* stone pills like the other secondary buttons, light red for the cancel */}
                     <div className="booking-change-buttons">
                       <Button
                         disabled={!canChange}
@@ -309,7 +310,8 @@ function CustomerReservationHistoryPage() {
                         Modify booking
                       </Button>
                       <Button
-                        danger
+                        color="danger"
+                        variant="filled"
                         disabled={!canCancel}
                         title={!canCancel ? 'A booking cannot be cancelled once its meal has started.' : undefined}
                         onClick={() => beginCancel(reservation)}
@@ -433,7 +435,8 @@ function CustomerReservationHistoryPage() {
                 </span>
                 <Select
                   className="mh-control"
-                  value={form.slot_id != null ? String(form.slot_id) : undefined}
+                  // only once the time is in the list: until then antd showed the bare number of the booked time
+                  value={slots.some(slot => getSlotId(slot) === Number(form.slot_id)) ? String(form.slot_id) : undefined}
                   loading={slotsLoading}
                   disabled={!form.date || slotsDate !== form.date || slots.length === 0}
                   placeholder={slotPlaceholder(slotsLoading, slots.length > 0)}

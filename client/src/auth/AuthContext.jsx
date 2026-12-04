@@ -1,5 +1,5 @@
 /* eslint-disable react-refresh/only-export-components */
-import { createContext, useContext, useLayoutEffect, useMemo, useState } from 'react';
+import { createContext, startTransition, useContext, useLayoutEffect, useMemo, useState } from 'react';
 
 const AuthContext = createContext(null);
 const STORAGE_KEY = 'mountainhut.auth';
@@ -40,13 +40,15 @@ export function AuthProvider({ children }) {
     localStorage.setItem(PHOTO_KEY, otherPhotos[Math.floor(Math.random() * otherPhotos.length)]);
     localStorage.removeItem(SIGNED_OUT_KEY);
     localStorage.setItem(STORAGE_KEY, JSON.stringify(nextSession));
-    setSession(nextSession);
+    // in the transition of the page change that follows, so both show at once: on its own it redrew the old page first,
+    // the top bar over the guest home at sign-in and an empty window at sign-out
+    startTransition(() => setSession(nextSession));
     return nextSession;
   }
 
   function signOut() {
     forgetStoredSession();
-    setSession(null);
+    startTransition(() => setSession(null));
   }
 
   // before the first paint, so a page never shows another photo first

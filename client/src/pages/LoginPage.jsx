@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Button, Form, Input } from 'antd'
-import { Link, useLocation, useNavigate } from 'react-router'
+import { useLocation, useNavigate } from 'react-router'
 import { useAuth } from '../auth/AuthContext.jsx'
 import { useToast } from '../components/ToastProvider.jsx'
 import { apiRequest } from '../api/api.js'
@@ -21,7 +21,8 @@ function getEmailError(username) {
   return ''
 }
 
-function LoginPage() {
+// onForgot shows the password recovery in the same card
+function LoginPage({ onForgot }) {
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
   const [touched, setTouched] = useState({})
@@ -72,14 +73,15 @@ function LoginPage() {
         if (availabilitySearch && user.role === 'Hiker') {
           await navigate('/customer/book-table', { replace: true, state: { availabilitySearch } })
         } else {
-          await navigate(destination, { replace: true })
+          // the home lets its text come up only on this way in
+          await navigate(destination, { replace: true, state: { welcome: true } })
         }
       }
     } catch (error) {
+      // only here: after a success the button stays "Signing in…" until the next page shows
+      setLoading(false)
       setFieldErrors(error.fieldErrors || {})
       notify(error.message || 'Invalid email or password.')
-    } finally {
-      setLoading(false)
     }
   }
 
@@ -91,30 +93,30 @@ function LoginPage() {
   }
 
   return (
-    <main className="page register-page">
-      <section className="register-card login-card" aria-labelledby="login-title">
-        <Link className="back-link" to="/">← Home</Link>
-        <h1 id="login-title">Welcome back</h1>
+    <section className="login-section" aria-labelledby="login-title">
+      <h2 id="login-title">Welcome back</h2>
 
-        <Form className="mh-form" onFinish={handleSubmit} noValidate>
-          <div className="login-fields">
-            <label className="form-field">
-              <span>Email <span className="required-mark" aria-hidden="true">*</span></span>
-              <Input
-                className="mh-control"
-                name="username"
-                type="email"
-                required
-                autoComplete="username"
-                value={username}
-                onChange={(event) => updateField('username', event.target.value)}
-                onBlur={() => setTouched((current) => ({ ...current, username: true }))}
-                aria-invalid={Boolean(showEmailError || fieldErrors.username)}
-                aria-describedby={showEmailError || fieldErrors.username ? 'login-email-error' : undefined}
-              />
-              {(showEmailError || fieldErrors.username) && <small className="field-error" id="login-email-error">{fieldErrors.username || showEmailError}</small>}
-            </label>
+      <Form className="mh-form" onFinish={handleSubmit} noValidate>
+        <div className="login-fields">
+          <label className="form-field">
+            <span>Email <span className="required-mark" aria-hidden="true">*</span></span>
+            <Input
+              className="mh-control"
+              name="username"
+              type="email"
+              required
+              autoComplete="username"
+              value={username}
+              onChange={(event) => updateField('username', event.target.value)}
+              onBlur={() => setTouched((current) => ({ ...current, username: true }))}
+              aria-invalid={Boolean(showEmailError || fieldErrors.username)}
+              aria-describedby={showEmailError || fieldErrors.username ? 'login-email-error' : undefined}
+            />
+            {(showEmailError || fieldErrors.username) && <small className="field-error" id="login-email-error">{fieldErrors.username || showEmailError}</small>}
+          </label>
 
+          {/* the link sits on the line of the label, outside it: a link inside a label would not be clickable on its own */}
+          <div className="field-with-link">
             <label className="form-field">
               <span>Password <span className="required-mark" aria-hidden="true">*</span></span>
               <Input.Password
@@ -128,18 +130,19 @@ function LoginPage() {
                 aria-invalid={Boolean(showPasswordError || fieldErrors.password)}
                 aria-describedby={showPasswordError || fieldErrors.password ? 'login-password-error' : undefined}
               />
-              {(showPasswordError || fieldErrors.password) && <small className="field-error" id="login-password-error">{fieldErrors.password || showPasswordError}</small>}
+              {/* under the field, not on the line of the label like the email error: that place has the link;
+                  always there, so nothing moves when it appears */}
+              <small className="field-error field-message" id="login-password-error">{fieldErrors.password || showPasswordError || ' '}</small>
             </label>
+            <button className="field-link" type="button" onClick={onForgot}>Forgot password?</button>
           </div>
+        </div>
 
-          <Button className="submit-button" type="primary" htmlType="submit" loading={loading}>
-            {loading ? 'Signing in…' : 'Sign in'}
-          </Button>
-          <p className="login-register-link">New to MountainHut? <Link to="/register">Create an account</Link></p>
-          <p className="login-register-link"><Link to="/forgot-password">Forgot password?</Link></p>
-        </Form>
-      </section>
-    </main>
+        <Button className="submit-button" type="primary" htmlType="submit" loading={loading}>
+          {loading ? 'Signing in…' : 'Sign in'}
+        </Button>
+      </Form>
+    </section>
   )
 }
 
