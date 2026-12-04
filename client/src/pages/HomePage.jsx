@@ -1,16 +1,20 @@
 import { useState } from 'react'
 import { Segmented } from 'antd'
-import { Link, useLocation } from 'react-router'
+import { Link, Navigate, useLocation } from 'react-router'
+import { useAuth } from '../auth/AuthContext.jsx'
 import ForgotPasswordPage from './ForgotPasswordPage.jsx'
 import LoginPage from './LoginPage.jsx'
 import RegisterPage from './RegisterPage.jsx'
 
-// the sign-in, the registration and the password recovery are in a card of the home, switched without leaving it;
-// /login, /register and /forgot-password open the home with that form
+// sign-in, registration and password recovery in one card of the home; /login, /register and /forgot-password open it on that form
 function HomePage({ form = 'Sign in' }) {
   const [shown, setShown] = useState(form)
   // "default" is the key of the first page of the visit
   const opening = useLocation().key === 'default'
+  const { session } = useAuth()
+
+  // signed in, the forms make no sense: the home of the role, as the logo in the top bar does
+  if (session?.isAuthenticated) return <Navigate to={`/home/${session.userProfile.role.toLowerCase()}`} replace />
 
   return (
     <main className={`home-page${opening ? ' home-page-opening' : ''}`}>
