@@ -72,6 +72,8 @@ function App() {
           Segmented: { borderRadius: 999, borderRadiusSM: 999 },
           // the − and + of the party size get 44 px, big enough for a thumb
           InputNumber: { paddingInline: 14 },
+          // from our 44 px controls antd made days of 49.5 px, a calendar of 382 px wider than a phone of 375
+          DatePicker: { cellWidth: 44 },
         },
       }}
       // every button without a type is a stone pill (colours in App.css); a type or danger on a button still wins
