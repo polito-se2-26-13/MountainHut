@@ -42,7 +42,8 @@ class ReservationDAO(Base):
     booking_reference: Mapped[str] = mapped_column(
         String(32), unique=True, nullable=False, index=True, default=generate_booking_reference
     )
-    user_id: Mapped[int] = mapped_column(
+    # empty for a guest without account booked by the staff (MH-07, PO #5), as in migration 006
+    user_id: Mapped[Optional[int]] = mapped_column(
         Integer, ForeignKey("users.id", ondelete="CASCADE"), index=True
     )
     slot_id: Mapped[int] = mapped_column(
