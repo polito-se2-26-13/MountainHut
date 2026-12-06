@@ -1,463 +1,99 @@
-"""Integration tests for MH-09: Repeat a weekly schedule."""
-
-from datetime import date, time, datetime, timedelta
+"""Integration tests of MH-09, repeat a weekly schedule: POST /api/slots/copy-week replaces the slots and tables
+of a week that has not started yet with the ones sent, unless the week has confirmed bookings (MH-130).
+That a cancelled booking does not stop the copy is in test_cancel_booking.py."""
+from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 
 import pytest
 
-from server.config.config import ROUTES
-from server.models.DAO.reservation import ReservationDAO
-from server.models.DAO.table import TableDAO
-from server.models.DAO.time_slot import SlotTableDAO, TimeSlotDAO
-from server.models.DAO.user import UserDAO
-from server.models.DTO.slot_dto import SlotCreation
-from server.models.enum.reservation_status import ReservationStatus
-from server.service.auth_service import generate_token
+from server.models.DAO.time_slot import TimeSlotDAO
+from test_booking import add_hiker, add_slot, book
+from test_slots import login_as, slot
+
+TODAY = datetime.now(ZoneInfo("Europe/Rome")).date()
+# the first week that can be copied onto
+MONDAY = TODAY + timedelta(days=7 - TODAY.weekday())
 
 
-COPY_WEEK_URL = f"{ROUTES['SLOT']}/copy-week"
+def day(number):
+    """A day of the week of MONDAY, 0 is Monday; -1 is the Sunday before, 7 the Monday after"""
+    return (MONDAY + timedelta(days=number)).isoformat()
 
 
-def get_next_week_monday():
-    """Return the Monday of the next calendar week in Italian local time."""
-    today = datetime.now(ZoneInfo("Europe/Rome")).date()
-    return today + timedelta(days=7 - today.weekday())
+def copy_week(client, headers, *slots):
+    return client.post("/api/slots/copy-week", json=list(slots), headers=headers)
 
 
-def create_employee(db):
-    """Create an employee and return their authorization headers."""
-    employee = UserDAO(
-        email="employee@example.com",
-        password_hash="x",
-        first_name="Employee",
-        last_name="Test",
-        role="Employee",
-    )
-    db.add(employee)
-    db.commit()
-    db.refresh(employee)
-
-    return {
-        "Authorization": f"Bearer {generate_token(employee)}"
-    }
+def week(db):
+    """Day, start and tables of each slot of the week of MONDAY, in time order"""
+    db.expire_all()
+    slots = (db.query(TimeSlotDAO).filter(TimeSlotDAO.date.between(MONDAY, MONDAY + timedelta(days=6)))
+             .order_by(TimeSlotDAO.date, TimeSlotDAO.start_time))
+    return [(s.date.isoformat(), f"{s.start_time:%H:%M}", sorted(st.table.table_number for st in s.slot_tables)) for s in slots]
 
 
-def create_hiker(db):
-    """Create a hiker and return their authorization headers."""
-    hiker = UserDAO(
-        email="hiker@example.com",
-        password_hash="x",
-        first_name="Hiker",
-        last_name="Test",
-        role="Hiker",
-    )
-    db.add(hiker)
-    db.commit()
-    db.refresh(hiker)
-
-    return {
-        "Authorization": f"Bearer {generate_token(hiker)}"
-    }
-
-
-def make_slot(slot_date, start_time=time(12, 0), end_time=time(13, 0),
-              table_number="MH09-T1", seats=4):
-    """Build one slot for the copy-week API request."""
-    return {
-        "date": slot_date.isoformat(),
-        "startTime": start_time.strftime("%H:%M"),
-        "endTime": end_time.strftime("%H:%M"),
-        "mealType": "Lunch",
-        "tables": [
-            {
-                "tableNumber": table_number,
-                "seats": seats,
-            }
-        ],
-    }
-
-
-def create_existing_slot(db, slot_date, table_number, seats=4):
-    """Insert an existing slot and its table directly into the test database."""
-    slot = TimeSlotDAO(
-        date=slot_date,
-        start_time=time(10, 0),
-        end_time=time(11, 0),
-        meal_type="Lunch",
-        status="OPEN",
-    )
-    db.add(slot)
-    db.flush()
-
-    table = TableDAO(
-        table_number=table_number,
-        capacity=seats,
-    )
-    db.add(table)
-    db.flush()
-
-    slot_table = SlotTableDAO(
-        slot_id=slot.id,
-        table_id=table.id,
-        available_seats=seats,
-        is_available=True,
-    )
-    db.add(slot_table)
-    db.commit()
-
-    return slot.id
-
-
-def create_confirmed_reservation(db, slot_id):
-    """Insert a confirmed reservation for an existing slot."""
-    hiker = UserDAO(
-        email="reserved_hiker@example.com",
-        password_hash="x",
-        first_name="Reserved",
-        last_name="Hiker",
-        role="Hiker",
-    )
-    db.add(hiker)
-    db.flush()
-
-    reservation = ReservationDAO(
-        user_id=hiker.id,
-        slot_id=slot_id,
-        party_size=2,
-        contact_name="Reserved Hiker",
-        contact_email="reserved@example.com",
-        status=ReservationStatus.CONFIRMED.value,
-    )
-    db.add(reservation)
-    db.commit()
-
-    return reservation.id
-
-
-def get_slots_in_week(db, week_start):
-    """Return all slots belonging to the specified calendar week."""
-    week_end = week_start + timedelta(days=6)
-
-    return (
-        db.query(TimeSlotDAO)
-        .filter(
-            TimeSlotDAO.date >= week_start,
-            TimeSlotDAO.date <= week_end,
-        )
-        .order_by(TimeSlotDAO.date, TimeSlotDAO.start_time)
-        .all()
-    )
-
-
-def test_employee_can_copy_weekly_schedule(client, db):
-    """An employee can create a schedule for the next week."""
-    headers = create_employee(db)
-    monday = get_next_week_monday()
-
-    payload = [
-        make_slot(monday, table_number="MH09-MON"),
-        make_slot(
-            monday + timedelta(days=1),
-            table_number="MH09-TUE",
-        ),
-        make_slot(
-            monday + timedelta(days=2),
-            table_number="MH09-WED",
-        ),
-    ]
-
-    response = client.post(
-        COPY_WEEK_URL,
-        json=payload,
-        headers=headers,
-    )
+def test_a_week_is_copied_onto_a_week_without_slots(client, db):
+    response = copy_week(client, login_as(db, "Employee"),
+                         slot([("T1", 4), ("T2", 2)], day=day(0)),
+                         slot([("T1", 4)], day=day(0), start="19:00", end="21:00"),
+                         slot([("T1", 4)], day=day(6)))
 
     assert response.status_code == 201
     assert response.json()["slotAdded"] == 3
-
-    saved_slots = get_slots_in_week(db, monday)
-
-    assert len(saved_slots) == 3
-    assert [slot.date for slot in saved_slots] == [
-        monday,
-        monday + timedelta(days=1),
-        monday + timedelta(days=2),
-    ]
+    assert week(db) == [(day(0), "12:00", ["T1", "T2"]), (day(0), "19:00", ["T1"]), (day(6), "12:00", ["T1"])]
 
 
-def test_copy_week_replaces_existing_schedule_without_reservations(client, db):
-    """An existing target-week schedule is completely replaced if it has no reservations."""
-    headers = create_employee(db)
-    monday = get_next_week_monday()
+def test_the_copy_replaces_all_the_slots_of_a_week_without_bookings(client, db):
+    employee = login_as(db, "Employee")
+    client.post("/api/slots", json=slot([("OLD", 4)], day=day(0), start="10:00", end="11:00"), headers=employee)
+    client.post("/api/slots", json=slot([("OLD", 4)], day=day(3)), headers=employee)
 
-    old_slot_id = create_existing_slot(
-        db,
-        monday,
-        table_number="MH09-OLD",
-    )
-
-    payload = [
-        make_slot(
-            monday,
-            table_number="MH09-NEW",
-            seats=6,
-        ),
-        make_slot(
-            monday + timedelta(days=1),
-            table_number="MH09-TUE",
-            seats=4,
-        ),
-    ]
-
-    response = client.post(
-        COPY_WEEK_URL,
-        json=payload,
-        headers=headers,
-    )
+    response = copy_week(client, employee, slot([("NEW", 6)], day=day(1)))
 
     assert response.status_code == 201
-    assert response.json()["slotAdded"] == 2
-
-    saved_slots = get_slots_in_week(db, monday)
-
-    assert len(saved_slots) == 2
-
-    saved_table_names = {
-        slot_table.table.table_number
-        for slot in saved_slots
-        for slot_table in slot.slot_tables
-    }
-
-    assert saved_table_names == {
-        "MH09-NEW",
-        "MH09-TUE",
-    }
+    assert week(db) == [(day(1), "12:00", ["NEW"])]
 
 
-def test_copy_week_does_not_modify_source_week(client, db):
-    """Copying a schedule into the target week does not change the source week."""
-    headers = create_employee(db)
-    target_monday = get_next_week_monday()
-    source_monday = target_monday - timedelta(days=7)
+def test_the_copy_leaves_the_weeks_before_and_after_as_they_are(client, db):
+    employee = login_as(db, "Employee")
+    # the Sunday before at this hour, saved as it is because it may be already in the past, and the Monday after
+    before = add_slot(db, [4], hours_ahead=24 * ((MONDAY - TODAY).days - 1))
+    after = client.post("/api/slots", json=slot([("T1", 4)], day=day(7)), headers=employee).json()["slotId"]
 
-    source_slot_id = create_existing_slot(
-        db,
-        source_monday,
-        table_number="MH09-SOURCE",
-    )
-
-    payload = [
-        make_slot(
-            target_monday,
-            table_number="MH09-COPIED",
-        ),
-    ]
-
-    response = client.post(
-        COPY_WEEK_URL,
-        json=payload,
-        headers=headers,
-    )
-
-    assert response.status_code == 201
-
-    source_slot = db.get(TimeSlotDAO, source_slot_id)
-
-    assert source_slot is not None
-    assert source_slot.date == source_monday
-    assert source_slot.slot_tables[0].table.table_number == "MH09-SOURCE"
+    assert copy_week(client, employee, slot([("NEW", 6)], day=day(0))).status_code == 201
+    assert db.query(TimeSlotDAO).filter(TimeSlotDAO.id.in_([before, after])).count() == 2
 
 
-def test_copy_week_is_rejected_when_target_week_has_confirmed_reservation(
-    client, db
-):
-    """A confirmed reservation prevents replacing the target week's schedule."""
-    headers = create_employee(db)
-    monday = get_next_week_monday()
+def test_a_week_with_a_confirmed_booking_is_not_replaced(client, db):
+    employee = login_as(db, "Employee")
+    booked = client.post("/api/slots", json=slot([("T1", 4)], day=day(2)), headers=employee).json()["slotId"]
+    assert book(client, add_hiker(db), booked, 2).status_code == 201
 
-    old_slot_id = create_existing_slot(
-        db,
-        monday,
-        table_number="MH09-BOOKED",
-    )
-    create_confirmed_reservation(db, old_slot_id)
-
-    payload = [
-        make_slot(
-            monday,
-            table_number="MH09-NEW",
-        ),
-    ]
-
-    response = client.post(
-        COPY_WEEK_URL,
-        json=payload,
-        headers=headers,
-    )
+    response = copy_week(client, employee, slot([("NEW", 6)], day=day(0)))
 
     assert response.status_code == 409
-
-    # The original slot must remain in the database.
-    old_slot = db.get(TimeSlotDAO, old_slot_id)
-    assert old_slot is not None
-    assert old_slot.date == monday
-
-    saved_slots = get_slots_in_week(db, monday)
-    assert len(saved_slots) == 1
-    assert saved_slots[0].id == old_slot_id
+    assert week(db) == [(day(2), "12:00", ["T1"])]
 
 
-def test_copy_week_can_replace_schedule_with_cancelled_reservation(
-    client, db
-):
-    """A cancelled reservation does not prevent replacing the target week."""
-    headers = create_employee(db)
-    monday = get_next_week_monday()
+@pytest.mark.parametrize("slots, status, message", [
+    ([], 422, "at least one slot"),
+    ([slot([("T1", 4)], day=day(0)), slot([("T1", 4)], day=day(7))], 422, "same week"),
+    ([slot([("T1", 4)], day=day(0), start="12:00", end="14:00"), slot([("T2", 4)], day=day(0), start="13:00", end="15:00")],
+     409, "overlaps"),
+    # the Sunday before is still in the week of today
+    ([slot([("T1", 4)], day=day(-1), start="23:00", end="23:30")], 422, "already started"),
+])
+def test_a_wrong_week_is_refused_and_nothing_is_saved(client, db, slots, status, message):
+    response = copy_week(client, login_as(db, "Employee"), *slots)
 
-    old_slot_id = create_existing_slot(
-        db,
-        monday,
-        table_number="MH09-CANCELLED",
-    )
-    create_confirmed_reservation(db, old_slot_id)
-
-    # Change the reservation status to CANCELLED.
-    reservation = (
-        db.query(ReservationDAO)
-        .filter_by(slot_id=old_slot_id)
-        .first()
-    )
-    reservation.status = ReservationStatus.CANCELLED.value
-    db.commit()
-
-    payload = [
-        make_slot(
-            monday,
-            table_number="MH09-REPLACEMENT",
-        ),
-    ]
-
-    response = client.post(
-        COPY_WEEK_URL,
-        json=payload,
-        headers=headers,
-    )
-
-    assert response.status_code == 201
-    assert response.json()["slotAdded"] == 1
-
-    saved_slots = get_slots_in_week(db, monday)
-
-    assert len(saved_slots) == 1
-    assert saved_slots[0].slot_tables[0].table.table_number == "MH09-REPLACEMENT"
+    assert response.status_code == status
+    assert message in response.json()["message"]
+    assert db.query(TimeSlotDAO).count() == 0
 
 
-def test_copy_week_rejects_empty_schedule(client, db):
-    """The API rejects an empty list because it cannot identify the target week."""
-    headers = create_employee(db)
+@pytest.mark.parametrize("role, status", [("Warden", 201), ("Hiker", 403), (None, 401)])
+def test_only_the_staff_can_copy_a_week(client, db, role, status):
+    response = copy_week(client, login_as(db, role) if role else {}, slot([("T1", 4)], day=day(0)))
 
-    response = client.post(
-        COPY_WEEK_URL,
-        json=[],
-        headers=headers,
-    )
-
-    assert response.status_code == 422
-
-
-def test_copy_week_rejects_slots_from_different_weeks(client, db):
-    """All submitted slots must belong to the same target week."""
-    headers = create_employee(db)
-    monday = get_next_week_monday()
-
-    payload = [
-        make_slot(
-            monday,
-            table_number="MH09-WEEK1",
-        ),
-        make_slot(
-            monday + timedelta(days=7),
-            table_number="MH09-WEEK2",
-        ),
-    ]
-
-    response = client.post(
-        COPY_WEEK_URL,
-        json=payload,
-        headers=headers,
-    )
-
-    assert response.status_code == 422
-    assert get_slots_in_week(db, monday) == []
-
-
-def test_copy_week_rejects_overlapping_slots_on_same_day(client, db):
-    """Two slots on the same day cannot overlap."""
-    headers = create_employee(db)
-    monday = get_next_week_monday()
-
-    payload = [
-        make_slot(
-            monday,
-            start_time=time(12, 0),
-            end_time=time(14, 0),
-            table_number="MH09-OVERLAP1",
-        ),
-        make_slot(
-            monday,
-            start_time=time(13, 0),
-            end_time=time(15, 0),
-            table_number="MH09-OVERLAP2",
-        ),
-    ]
-
-    response = client.post(
-        COPY_WEEK_URL,
-        json=payload,
-        headers=headers,
-    )
-
-    assert response.status_code == 409
-    assert get_slots_in_week(db, monday) == []
-
-
-def test_hiker_cannot_copy_weekly_schedule(client, db):
-    """A hiker does not have permission to copy a weekly schedule."""
-    headers = create_hiker(db)
-    monday = get_next_week_monday()
-
-    payload = [
-        make_slot(
-            monday,
-            table_number="MH09-HIKER",
-        ),
-    ]
-
-    response = client.post(
-        COPY_WEEK_URL,
-        json=payload,
-        headers=headers,
-    )
-
-    assert response.status_code == 403
-    assert get_slots_in_week(db, monday) == []
-
-
-def test_unauthenticated_user_cannot_copy_weekly_schedule(client, db):
-    """A request without an access token is rejected."""
-    monday = get_next_week_monday()
-
-    payload = [
-        make_slot(
-            monday,
-            table_number="MH09-UNAUTH",
-        ),
-    ]
-
-    response = client.post(
-        COPY_WEEK_URL,
-        json=payload,
-    )
-
-    assert response.status_code == 401
-    assert get_slots_in_week(db, monday) == []
+    assert response.status_code == status
+    assert len(week(db)) == (1 if status == 201 else 0)
