@@ -1,24 +1,40 @@
 import { test, expect } from '@playwright/test'
-import { signIn } from './helpers.js'
+import { signIn, daysFromToday, typeInPicker, choose, bookTable } from './helpers.js'
 
-test('a hiker cancels a booking and sees it in cancelled status', async ({ page }) => {
-  await signIn(page, 'hiker1@example.com')
+// MH-08: a hiker cancels a booking from the history; it stays there as CANCELLED and its seats are free again.
+// John books here the first dinner in a week, where he has no booking, so the sample bookings of the other tests stay as they are.
+const DINNER = '19:00 – 20:30 · Dinner'
+
+async function freeSeatsAtDinner(page) {
+  await page.goto('/customer/book-table')
+  await typeInPicker(page, 'Date', daysFromToday(7))
+  await choose(page, 'Service time', DINNER)
+  // the same line is also in the booking summary
+  const seats = page.getByText(/^\d+ seats? remaining$/).first()
+  await expect(seats).toBeVisible()
+  return seats.textContent()
+}
+
+test('a hiker cancels a booking, keeps it in the history and gives its seats back', async ({ page }) => {
+  await signIn(page, 'hiker3@example.com')
   await expect(page).toHaveURL(/\/home\/hiker/)
+  const seatsBefore = await freeSeatsAtDinner(page)
+  await bookTable(page, { date: daysFromToday(7), time: DINNER, guests: 2 })
+  const confirmation = page.getByRole('status', { name: 'Your table is reserved' })
+  await expect(confirmation).toBeVisible()
+  const reference = (await confirmation.locator('strong').first().textContent()).trim()
+
   await page.goto('/customer/reservations')
-
-  const booking = page.getByRole('listitem').filter({ hasText: 'MH-20261030-ALX01' })
+  const booking = page.getByRole('listitem').filter({ hasText: reference })
   await expect(booking).toContainText('CONFIRMED')
-
   await booking.getByRole('button', { name: 'Cancel booking' }).click()
-
   const dialog = page.getByRole('dialog', { name: 'Cancel booking' })
-  await expect(dialog).toBeVisible()
-  await expect(dialog).toContainText('MH-20261030-ALX01')
-  await expect(dialog).toContainText('Your seats go back to the other hikers straight away')
-
+  await expect(dialog).toContainText(reference)
   await dialog.getByRole('button', { name: 'Cancel booking' }).click()
 
   await expect(page.getByText('Booking cancelled. The seats are free again.')).toBeVisible()
   await expect(booking).toContainText('CANCELLED')
   await expect(booking.getByRole('button', { name: 'Cancel booking' })).toHaveCount(0)
+  // the two seats are free again for the other hikers
+  expect(await freeSeatsAtDinner(page)).toBe(seatsBefore)
 })
