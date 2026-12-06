@@ -8,20 +8,16 @@ import { formatWeekRange, mondayOfWeek } from '../src/utils/slots.js'
 const SOURCE = daysFromToday(7)
 const DESTINATION = daysFromToday(28)
 
-// the menus show a week by its days, as 7 – 13 Dec 2026
+// the page shows a week by its days, as 7 – 13 Dec 2026
 function week(day) {
   return formatWeekRange(mondayOfWeek(day))
 }
 
-// the saved weeks are loaded before one can be chosen
-async function openSlotPage(page) {
-  await page.goto('/employee/slots')
-  await expect(page.getByText('Any week with saved service times')).toBeVisible()
-}
-
 async function copyWeek(page, from, to) {
   await choose(page, 'Week to copy', week(from))
-  await choose(page, 'Into the week', week(to))
+  // any day of the week, here the same weekday as the one copied
+  await typeInPicker(page, 'Into the week of', to)
+  await expect(page.getByText(`${week(to)}, `)).toBeVisible()
   await page.getByRole('button', { name: 'Copy week' }).click()
   const dialog = page.getByRole('dialog', { name: 'Copy a week' })
   await dialog.getByRole('button', { name: 'Copy week' }).click()
@@ -31,7 +27,9 @@ async function copyWeek(page, from, to) {
 test('an employee copies a week onto a later one, but not onto a week with bookings', async ({ page, browser }) => {
   await signIn(page, 'employee@mountainhut.com')
   await expect(page).toHaveURL(/\/home\/employee/)
-  await openSlotPage(page)
+  await page.goto('/employee/slots')
+  // the saved weeks are loaded before one can be chosen
+  await expect(page.getByText('Any week with saved service times')).toBeVisible()
 
   const copy = await copyWeek(page, SOURCE, DESTINATION)
 
@@ -47,9 +45,7 @@ test('an employee copies a week onto a later one, but not onto a week with booki
   await expect(guest.getByRole('button', { name: /13:00 – 14:00/ })).toContainText('34 seats left')
   await expect(guest.getByRole('button', { name: /19:00 – 20:30/ })).toContainText('22 seats left')
 
-  // the week of the sample bookings in ten days keeps its slots; from a new page,
-  // as a menu opens scrolled where it was and draws only the weeks in view
-  await openSlotPage(page)
+  // the week of the sample bookings in ten days keeps its slots
   const refused = await copyWeek(page, DESTINATION, daysFromToday(10))
 
   await expect(refused.getByRole('alert')).toHaveText('That week has bookings, so it cannot be replaced.')

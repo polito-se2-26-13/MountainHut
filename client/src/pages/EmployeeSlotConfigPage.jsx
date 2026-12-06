@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { AutoComplete, Button, DatePicker, Form, Input, InputNumber, Modal, Select, TimePicker } from 'antd';
+import enGB from 'antd/es/date-picker/locale/en_GB';
 import dayjs from 'dayjs';
+import 'dayjs/locale/en-gb';
 import { Navigate } from 'react-router';
 import { apiRequest } from '../api/api.js';
 import { useAuth } from '../auth/AuthContext.jsx';
@@ -44,9 +46,10 @@ function EmployeeSlotConfigPage() {
   const [scheduleLoading, setScheduleLoading] = useState(true);
   const [scheduleLoadError, setScheduleLoadError] = useState('');
   const [scheduleReloadKey, setScheduleReloadKey] = useState(0);
-  // the Monday of each week, so the menus name whole weeks; the copy goes to next week unless chosen otherwise
+  // the Monday of the week to copy, so its menu names whole weeks
   const [sourceWeek, setSourceWeek] = useState('');
-  const [targetWeek, setTargetWeek] = useState(() => mondayOfWeek(localDateString()).add(7, 'day').format('YYYY-MM-DD'));
+  // any day of the week the copy goes to, next Monday unless chosen otherwise
+  const [targetDay, setTargetDay] = useState(() => mondayOfWeek(localDateString()).add(7, 'day').format('YYYY-MM-DD'));
   const [copyConfirmOpen, setCopyConfirmOpen] = useState(false);
   const [isCopyingWeek, setIsCopyingWeek] = useState(false);
   const [copyWeekError, setCopyWeekError] = useState('');
@@ -169,26 +172,21 @@ function EmployeeSlotConfigPage() {
     return weeks;
   }, [savedSlots]);
   const sourceWeekSlots = slotsByWeek.get(sourceWeek) ?? [];
+  // the same object until the day changes, as for the date of the slot
+  const targetDayValue = useMemo(() => (targetDay ? dayjs(targetDay) : null), [targetDay]);
+  const targetWeek = targetDay ? mondayOfWeek(targetDay).format('YYYY-MM-DD') : '';
   // the saved slots the copy deletes in the destination week
   const targetWeekSlotCount = slotsByWeek.get(targetWeek)?.length ?? 0;
   const savedWeeksLoading = scheduleLoading && !savedSlots.length;
-  const thisMonday = mondayOfWeek(localDateString());
-  // a week in the menus is only its days, its slots are on the line below the menu
-  function weekOption(monday, disabled = false) {
-    return { value: monday, label: formatWeekRange(monday), disabled };
-  }
-  // any week with saved slots can be copied, in the order of the calendar
-  const sourceWeekOptions = [...slotsByWeek.keys()].sort().map(monday => weekOption(monday));
-  // into one of the next twelve weeks: a week that has started cannot be replaced
-  const targetWeekOptions = Array.from({ length: 12 }, (_, index) => {
-    const monday = thisMonday.add(7 * (index + 1), 'day').format('YYYY-MM-DD');
-    return weekOption(monday, monday === sourceWeek);
-  });
+  const nextMonday = mondayOfWeek(localDateString()).add(7, 'day');
+  // any week with saved slots can be copied, in the order of the calendar; in the menu a week is only its days,
+  // its slots are on the line below the menu
+  const sourceWeekOptions = [...slotsByWeek.keys()].sort().map(monday => ({ value: monday, label: formatWeekRange(monday) }));
 
   function chooseSourceWeek(week) {
     setSourceWeek(week);
     // a week is not copied onto itself
-    if (week === targetWeek) setTargetWeek('');
+    if (week === targetWeek) setTargetDay('');
   }
 
   if (!session?.isAuthenticated || !staffRoles.has(session.userProfile.role)) return <Navigate to="/login" replace />;
@@ -497,15 +495,22 @@ function EmployeeSlotConfigPage() {
             </small>
           </label>
           <label className="form-field">
-            <span>Into the week</span>
-            <Select
+            <span>Into the week of</span>
+            <DatePicker
               className="mh-control"
-              value={targetWeek || undefined}
-              placeholder="Choose a week"
-              options={targetWeekOptions}
-              onChange={setTargetWeek}
+              format={DATE_INPUT_FORMATS}
+              // British English only here, so the rows of the calendar go from Monday to Sunday like the weeks copied
+              locale={enGB}
+              value={targetDayValue}
+              // a week that has started cannot be replaced, and a week is not copied onto itself
+              disabledDate={date => date.isBefore(nextMonday, 'day') || mondayOfWeek(date).format('YYYY-MM-DD') === sourceWeek}
+              onChange={date => setTargetDay(date ? date.format('YYYY-MM-DD') : '')}
             />
-            <small className="field-hint">{!targetWeek ? 'One of the next twelve weeks' : targetWeekSlotCount ? `${slotCount(targetWeekSlotCount)} will be replaced` : 'No service times yet'}</small>
+            <small className="field-hint">
+              {targetWeek
+                ? `${formatWeekRange(targetWeek)}, ${targetWeekSlotCount ? `${slotCount(targetWeekSlotCount)} will be replaced` : 'no service times yet'}`
+                : 'Any day of a week that has not started'}
+            </small>
           </label>
         </div>
         <footer className="copy-week-footer">
