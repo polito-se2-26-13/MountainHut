@@ -3,6 +3,9 @@ A booking can be cancelled at any time (PO issue #8) until its meal starts (PO i
 The cancelled booking stays in the history of the hiker, with status CANCELLED, and its seats are free again."""
 from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
+
+import pytest
+
 from server.models.DAO.reservation import ReservationDAO
 from server.models.DAO.time_slot import TimeSlotDAO
 from test_booking import TOKENS, add_hiker, add_slot, book
@@ -73,6 +76,59 @@ def test_a_booking_cannot_be_cancelled_twice(client, db):
     response = cancel(client, anna, booking)
 
     assert response.status_code == 409 and response.json()["message"] == "only confirmed bookings can be cancelled"
+
+
+def test_a_cancellation_is_confirmed_by_email(client, db, monkeypatch):
+    sent = []
+    monkeypatch.setattr("server.controllers.reservation_controller.send_booking_confirmation_email",
+                        lambda mail: sent.append(mail) or {"status": "SENT"})
+    anna = add_hiker(db)
+    booking = book(client, anna, add_slot(db, [6], hours_ahead=30), 2).json()
+
+    cancel(client, anna, booking)
+
+    # the first mail is the one of the booking
+    assert [(mail.booking_reference, mail.cancelled) for mail in sent] == [
+        (booking["booking_reference"], False), (booking["booking_reference"], True)]
+
+
+def test_a_cancellation_leaves_the_other_bookings_of_the_slot_as_they_are(client, db):
+    anna, marco = add_hiker(db), add_hiker(db, "marco@example.com")
+    slot = add_slot(db, [6], hours_ahead=30)
+    booking = book(client, anna, slot, 2).json()
+    kept = book(client, marco, slot, 3).json()
+
+    cancel(client, anna, booking)
+
+    assert history(client, marco) == [(kept["booking_reference"], "CONFIRMED")]
+    # the table of 6 shared by the two parties gives back only the 2 seats of Anna
+    assert client.get(f"/api/slots/{slot}/availability").json()["remaining_seats"] == 3
+
+
+def test_a_hiker_cannot_cancel_the_booking_of_another_hiker(client, db):
+    anna, marco = add_hiker(db), add_hiker(db, "marco@example.com")
+    booking = book(client, anna, add_slot(db, [6], hours_ahead=30), 2).json()
+
+    assert cancel(client, marco, booking).status_code == 403
+    assert history(client, anna) == [(booking["booking_reference"], "CONFIRMED")]
+
+
+def test_an_unknown_reference_cannot_be_cancelled(client, db):
+    response = cancel(client, add_hiker(db), {"booking_reference": "MH-20300101-NONE1"})
+
+    assert response.status_code == 404
+
+
+@pytest.mark.parametrize("role, status", [(None, 401), ("Employee", 403), ("Warden", 403)])
+def test_only_the_hiker_of_the_booking_can_cancel_it(client, db, role, status):
+    anna = add_hiker(db)
+    booking = book(client, anna, add_slot(db, [6], hours_ahead=30), 2).json()
+
+    response = client.delete(f"/api/reservations/reference/{booking['booking_reference']}",
+                             headers=login_as(db, role) if role else {})
+
+    assert response.status_code == status
+    assert history(client, anna) == [(booking["booking_reference"], "CONFIRMED")]
 
 
 def test_a_hiker_can_book_again_the_slot_of_a_cancelled_booking(client, db):
