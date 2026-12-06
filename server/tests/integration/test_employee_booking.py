@@ -1,273 +1,111 @@
-"""Integration tests for MH-116: Employee booking for a hiker."""
+"""Integration tests of the Reserve for a hiker story (MH-07): POST /api/reservations/for-hiker,
+the booking the hut staff makes for a hiker with an account or for a guest without one.
+The booking with a new account is in test_new_hiker_password.py."""
+import pytest
 
-from datetime import date, time, timedelta
-
-from server.models.DAO import (
-    ReservationDAO,
-    SlotTableDAO,
-    TableDAO,
-    TimeSlotDAO,
-    UserDAO,
-)
-from server.models.enum.slot_status import SlotStatus
-from server.models.enum.user_type import UserType
-from server.service.auth_service import generate_token
+from server.models.DAO.reservation import ReservationDAO
+from server.models.DAO.user import UserDAO
+from test_booking import add_hiker, add_slot
+from test_slots import login_as
 
 
-def add_user(db, email, role, first_name="Test", last_name="User"):
-    """Create a user and return the database object."""
-    user = UserDAO(
-        email=email,
-        password_hash="dummy",
-        first_name=first_name,
-        last_name=last_name,
-        phone="+393401112233",
-        role=role,
-    )
-    db.add(user)
-    db.commit()
-    db.refresh(user)
-    return user
+def book_for(client, headers, slot, party_size=2, **details):
+    """The request of the page Reserve for a hiker, by default for a guest without account."""
+    return client.post("/api/reservations/for-hiker", json={
+        "slot_id": slot,
+        "party_size": party_size,
+        "hiker_type": "Temporary",
+        "contact_name": "Marco Bianchi",
+        **details,
+    }, headers=headers)
 
 
-def staff_headers(db):
-    """Create an employee and return the authorization header."""
-    employee = add_user(
-        db,
-        "employee.mh116@example.com",
-        UserType.EMPLOYEE.value,
-        "Employee",
-        "Test",
-    )
-    return {
-        "Authorization": f"Bearer {generate_token(employee)}"
-    }
+def for_the_hiker(hiker):
+    """The hiker chosen in the search of the page."""
+    return {"hiker_type": "Present", "user_info": {"id": hiker}}
 
 
-def add_slot(db, capacity=10, days_ahead=7, status=SlotStatus.OPEN.value):
-    """Create a time slot with one physical table."""
-    slot_date = date.today() + timedelta(days=days_ahead)
+@pytest.mark.parametrize("role", ["Employee", "Warden"])
+def test_the_staff_books_for_a_hiker_with_an_account(client, db, role):
+    hiker = add_hiker(db)
 
-    slot = TimeSlotDAO(
-        date=slot_date,
-        start_time=time(12, 0),
-        end_time=time(13, 0),
-        meal_type="Lunch",
-        status=status,
-    )
+    response = book_for(client, login_as(db, role), add_slot(db, [6]), **for_the_hiker(hiker))
 
-    table = TableDAO(
-        table_number=f"MH116-{slot_date}",
-        capacity=capacity,
-        location="Main Hall",
-    )
-
-    db.add_all([slot, table])
-    db.flush()
-
-    slot_table = SlotTableDAO(
-        slot_id=slot.id,
-        table_id=table.id,
-        available_seats=capacity,
-        is_available=True,
-    )
-
-    db.add(slot_table)
-    db.commit()
-    db.refresh(slot)
-
-    return slot
-
-
-def test_employee_can_book_for_existing_hiker(client, db):
-    """An employee can create a booking for an existing hiker."""
-
-    employee = staff_headers(db)
-
-    hiker = add_user(
-        db,
-        "existing.mh116@example.com",
-        UserType.HIKER.value,
-        "Alice",
-        "Walker",
-    )
-
-    slot = add_slot(db)
-
-    response = client.post(
-        "/api/reservations/for-hiker",
-        headers=employee,
-        json={
-            "slot_id": slot.id,
-            "party_size": 2,
-            "hiker_type": "Present",
-            "contact_name": "Alice Walker",
-            "contact_email": hiker.email,
-            "contact_phone": hiker.phone,
-            "special_requirements": [],
-            "user_info": {
-                "id": hiker.id,
-            },
-        },
-    )
-
-    assert response.status_code == 201, response.text
-
+    assert response.status_code == 201
     booking = response.json()
-
-    assert booking["user_id"] == hiker.id
-    assert booking["slot_id"] == slot.id
-    assert booking["party_size"] == 2
-    assert booking["booking_reference"]
-    assert booking["generated_password"] is None
-
+    assert (booking["user_id"], booking["party_size"], booking["generated_password"]) == (hiker, 2, None)
     saved = db.get(ReservationDAO, booking["id"])
-
-    assert saved is not None
-    assert saved.user_id == hiker.id
-    assert saved.slot_id == slot.id
-    assert saved.party_size == 2
+    # without another address the confirmation goes to the email of the account
+    assert (saved.user_id, saved.contact_email) == (hiker, "anna@example.com")
 
 
-def test_employee_can_book_for_temporary_hiker_without_email(
-    client, db
-):
-    """A temporary hiker can book without an account or email."""
+def test_the_staff_books_for_a_guest_without_account_or_email(client, db):
+    employee = login_as(db, "Employee")
+    users = db.query(UserDAO).count()
 
-    employee = staff_headers(db)
-    slot = add_slot(db)
+    response = book_for(client, employee, add_slot(db, [6]), contact_phone="+393401112233")
 
-    users_before = db.query(UserDAO).count()
+    assert response.status_code == 201
+    saved = db.get(ReservationDAO, response.json()["id"])
+    assert (saved.user_id, saved.contact_name, saved.contact_email) == (None, "Marco Bianchi", None)
+    assert db.query(UserDAO).count() == users
 
-    response = client.post(
-        "/api/reservations/for-hiker",
-        headers=employee,
-        json={
-            "slot_id": slot.id,
-            "party_size": 2,
-            "hiker_type": "Temporary",
-            "contact_name": "Temporary Guest",
-            "contact_email": None,
-            "contact_phone": "+393401112233",
-            "special_requirements": [],
-            "user_info": None,
-        },
+
+def test_the_confirmation_is_mailed_only_to_who_has_an_email(client, db, monkeypatch):
+    sent = []
+    monkeypatch.setattr(
+        "server.controllers.reservation_controller.send_booking_confirmation_email",
+        lambda mail: sent.append(mail) or {"status": "SENT"},
     )
+    employee = login_as(db, "Employee")
+    slot = add_slot(db, [6])
 
-    assert response.status_code == 201, response.text
+    booking = book_for(client, employee, slot, **for_the_hiker(add_hiker(db))).json()
+    book_for(client, employee, slot)
 
-    booking = response.json()
-
-    assert booking["user_id"] is None
-    assert booking["contact_name"] == "Temporary Guest"
-    assert booking["contact_email"] is None
-    assert booking["generated_password"] is None
-
-    saved = db.get(ReservationDAO, booking["id"])
-
-    assert saved is not None
-    assert saved.user_id is None
-    assert saved.contact_email is None
-
-    assert db.query(UserDAO).count() == users_before
+    assert [(mail.booking_reference, mail.contact_email) for mail in sent] == [(booking["booking_reference"], "anna@example.com")]
 
 
-def test_staff_booking_is_rejected_without_authentication(client, db):
-    """An unauthenticated request cannot create a staff booking."""
+def test_the_staff_books_until_the_meal_starts_without_the_two_hours_of_the_hikers(client, db):
+    employee = login_as(db, "Employee")
 
-    slot = add_slot(db)
+    assert book_for(client, employee, add_slot(db, [4], hours_ahead=1)).status_code == 201
+    assert book_for(client, employee, add_slot(db, [4], hours_ahead=-1)).status_code == 409
 
-    response = client.post(
-        "/api/reservations/for-hiker",
-        json={
-            "slot_id": slot.id,
-            "party_size": 2,
-            "hiker_type": "Temporary",
-            "contact_name": "Guest",
-            "special_requirements": [],
-        },
-    )
 
-    assert response.status_code == 401
+@pytest.mark.parametrize("seats, status, party_size", [([6], "CLOSED", 2), ([2], "OPEN", 3)])
+def test_a_closed_slot_or_one_without_enough_seats_is_refused(client, db, seats, status, party_size):
+    response = book_for(client, login_as(db, "Employee"), add_slot(db, seats, status=status), party_size)
+
+    assert response.status_code == 409
     assert db.query(ReservationDAO).count() == 0
 
 
-def test_hiker_cannot_use_staff_booking_endpoint(client, db):
-    """A normal hiker cannot access the staff booking endpoint."""
+def test_a_hiker_with_an_account_is_booked_once_in_a_slot(client, db):
+    employee = login_as(db, "Employee")
+    hiker = for_the_hiker(add_hiker(db))
+    slot = add_slot(db, [6])
 
-    hiker = add_user(
-        db,
-        "regular.mh116@example.com",
-        UserType.HIKER.value,
-    )
+    assert book_for(client, employee, slot, **hiker).status_code == 201
+    assert book_for(client, employee, slot, **hiker).status_code == 409
+    assert db.query(ReservationDAO).count() == 1
 
-    slot = add_slot(db)
 
-    headers = {
-        "Authorization": f"Bearer {generate_token(hiker)}"
-    }
+def test_only_a_hiker_of_the_hut_can_be_chosen(client, db):
+    employee = login_as(db, "Employee")
+    staff = db.query(UserDAO).filter_by(role="Employee").one().id
+    slot = add_slot(db, [6])
 
-    response = client.post(
-        "/api/reservations/for-hiker",
-        headers=headers,
-        json={
-            "slot_id": slot.id,
-            "party_size": 2,
-            "hiker_type": "Temporary",
-            "contact_name": "Guest",
-            "special_requirements": [],
-        },
-    )
-
-    assert response.status_code == 403
+    assert book_for(client, employee, slot, **for_the_hiker(staff)).status_code == 404
+    assert book_for(client, employee, slot, **for_the_hiker(999)).status_code == 404
+    # a hiker with an account is chosen in the search, so the id is required
+    assert book_for(client, employee, slot, hiker_type="Present").status_code == 422
     assert db.query(ReservationDAO).count() == 0
 
 
-def test_staff_booking_is_rejected_when_slot_is_closed(client, db):
-    """A staff booking cannot use a closed time slot."""
+@pytest.mark.parametrize("role, status", [("Hiker", 403), (None, 401)])
+def test_only_the_staff_books_for_a_hiker(client, db, role, status):
+    headers = login_as(db, role) if role else {}
 
-    employee = staff_headers(db)
-
-    slot = add_slot(
-        db,
-        status=SlotStatus.CLOSED.value,
-    )
-
-    response = client.post(
-        "/api/reservations/for-hiker",
-        headers=employee,
-        json={
-            "slot_id": slot.id,
-            "party_size": 2,
-            "hiker_type": "Temporary",
-            "contact_name": "Guest",
-            "special_requirements": [],
-        },
-    )
-
-    assert response.status_code == 409, response.text
-    assert db.query(ReservationDAO).count() == 0
-
-
-def test_staff_booking_is_rejected_when_capacity_is_insufficient(
-    client, db
-):
-    """A booking cannot exceed the remaining free seats."""
-
-    employee = staff_headers(db)
-    slot = add_slot(db, capacity=2)
-
-    response = client.post(
-        "/api/reservations/for-hiker",
-        headers=employee,
-        json={
-            "slot_id": slot.id,
-            "party_size": 3,
-            "hiker_type": "Temporary",
-            "contact_name": "Guest",
-            "special_requirements": [],
-        },
-    )
-
-    assert response.status_code == 409, response.text
+    assert book_for(client, headers, add_slot(db, [6])).status_code == status
     assert db.query(ReservationDAO).count() == 0
