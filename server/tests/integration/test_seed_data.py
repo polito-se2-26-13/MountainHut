@@ -4,7 +4,9 @@ import pytest
 from sqlalchemy import event, text
 from sqlalchemy.ext.asyncio import create_async_engine
 import pytest_asyncio
+from pydantic import TypeAdapter
 from server.database import set_sqlite_pragma
+from server.models.DTO.user_dto import Phone
 from server.scripts.db_setup import run_migrations, seed_db
 
 
@@ -462,3 +464,12 @@ async def test_demo_data_follows_the_rules_of_the_booking(seeded_engine):
         assert await count("SELECT COUNT(*) FROM reservations r JOIN time_slots t ON t.id = r.slot_id WHERE t.date > date('now')") > 0
         assert await count("SELECT COUNT(*) FROM reservations WHERE user_id IS NULL") > 0
         assert await count("SELECT COUNT(*) FROM special_requirements WHERE has_allergy = 1") > 0
+        # a meal of the day, which can be already started, and cancelled bookings in the histories of the three sample hikers
+        assert await count("SELECT COUNT(*) FROM reservations r JOIN time_slots t ON t.id = r.slot_id WHERE t.date = date('now')") > 0
+        assert await count("SELECT COUNT(DISTINCT user_id) FROM reservations WHERE status = 'CANCELLED' AND user_id IN (3, 4, 5)") == 3
+        # the API sends the phones back through its Phone type, so a number it refuses is a 500 on the page that lists it
+        phones = (await conn.execute(text(
+            "SELECT phone FROM users WHERE phone IS NOT NULL UNION SELECT contact_phone FROM reservations WHERE contact_phone IS NOT NULL"
+        ))).scalars().all()
+        for phone in phones:
+            TypeAdapter(Phone).validate_python(phone)
