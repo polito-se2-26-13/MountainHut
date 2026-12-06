@@ -181,7 +181,7 @@ function EmployeeSlotConfigPage() {
   const nextMonday = mondayOfWeek(localDateString()).add(7, 'day');
   // any week with saved slots can be copied, in the order of the calendar; in the menu a week is only its days,
   // its slots are on the line below the menu
-  const sourceWeekOptions = [...slotsByWeek.keys()].sort().map(monday => ({ value: monday, label: formatWeekRange(monday) }));
+  const sourceWeekOptions = [...slotsByWeek.keys()].sort((a, b) => a.localeCompare(b)).map(monday => ({ value: monday, label: formatWeekRange(monday) }));
 
   function chooseSourceWeek(week) {
     setSourceWeek(week);
@@ -292,7 +292,7 @@ function EmployeeSlotConfigPage() {
     // the last day before the chosen one with this time; only when there is none, the closest day after it
     const same = chosen ? sourceSlots.filter(slot => key(slot) === key(chosen)) : [];
     const lastTime = same.filter(slot => slot.date < slotDate).sort((a, b) => b.date.localeCompare(a.date))[0] ?? same[0];
-    if (lastTime) applyTablesOf(lastTime);
+    if (lastTime) void applyTablesOf(lastTime);
   }
 
   // the tables of a saved slot become the selection, by their exact saved name, never an unsaved table of this page

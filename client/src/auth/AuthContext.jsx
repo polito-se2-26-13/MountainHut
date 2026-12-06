@@ -36,8 +36,9 @@ export function AuthProvider({ children }) {
       role: user.role,
     };
     const nextSession = { isAuthenticated: true, token, userProfile };
-    const otherPhotos = HUT_PHOTOS.filter((photo) => photo !== localStorage.getItem(PHOTO_KEY));
-    localStorage.setItem(PHOTO_KEY, otherPhotos[Math.floor(Math.random() * otherPhotos.length)]);
+    // the next photo of the hut at every sign-in, so it is never the same as the last time
+    const next = (HUT_PHOTOS.indexOf(localStorage.getItem(PHOTO_KEY)) + 1) % HUT_PHOTOS.length;
+    localStorage.setItem(PHOTO_KEY, HUT_PHOTOS[next]);
     localStorage.removeItem(SIGNED_OUT_KEY);
     localStorage.setItem(STORAGE_KEY, JSON.stringify(nextSession));
     // in the same transition as the page change that follows, so the old page is not drawn again first
