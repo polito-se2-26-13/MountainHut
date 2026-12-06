@@ -1,61 +1,29 @@
 import { test, expect } from '@playwright/test'
 import { signIn } from './helpers.js'
 
-// MH-101: E2E test of the slot page with the lists
-test('an employee views service times and tables and verifies table capacity selection', async ({ page }) => {
-  // 1. Login as employee
+// MH-101: the slot page lists the saved service times and the tables, and adds up the seats of the chosen tables
+test('an employee sees the service times and the tables, with the seats of the chosen ones', async ({ page }) => {
   await signIn(page, 'employee@mountainhut.com')
   await expect(page).toHaveURL(/\/home\/employee/)
-
-  // 2. Open Times & tables page
   await page.getByRole('link', { name: /Times & tables/ }).click()
-  await expect(page.getByRole('heading', { name: 'Service slots & table setup' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Times & tables' })).toBeVisible()
 
-  // 3. Verify the service time selector is displayed
-  const serviceTimeSelect = page.getByRole('combobox').first()
-  await expect(serviceTimeSelect).toBeVisible()
-
-  // 4. Verify the defined tables list
-  const tableList = page.getByRole('group', { name: 'Defined tables' })
-  await expect(tableList).toBeVisible()
-
-  const tableButtons = tableList.getByRole('button')
-  const tableCount = await tableButtons.count()
-  expect(tableCount).toBeGreaterThan(0)
-
-  // 5. Verify the first table displays its capacity
-  const firstTable = tableButtons.first()
-  await expect(firstTable).toBeVisible()
-
-  const firstTableText = await firstTable.innerText()
-  const capacityMatch = firstTableText.match(/(\d+)\s+seats/)
-  expect(capacityMatch).not.toBeNull()
-
-  const firstTableCapacity = Number(capacityMatch[1])
-
-  // 6. Select the first table and verify total capacity
-  await firstTable.click()
-
-  const totalCapacity = page.locator('.capacity-card strong')
-  await expect(totalCapacity).toHaveText(String(firstTableCapacity))
-
-  // 7. Select the second table and verify the combined capacity
-  if (tableCount > 1) {
-    const secondTable = tableButtons.nth(1)
-    const secondTableText = await secondTable.innerText()
-    const secondCapacityMatch = secondTableText.match(/(\d+)\s+seats/)
-
-    expect(secondCapacityMatch).not.toBeNull()
-    const secondTableCapacity = Number(secondCapacityMatch[1])
-
-    await secondTable.click()
-
-    await expect(totalCapacity).toHaveText(
-      String(firstTableCapacity + secondTableCapacity)
-    )
+  // the times of the sample data are in the menu
+  await page.getByRole('combobox', { name: /Service time/ }).click()
+  for (const time of ['Lunch 12:00 – 13:00', 'Lunch 13:00 – 14:00', 'Dinner 19:00 – 20:30', 'Dinner 20:30 – 22:00']) {
+    await expect(page.getByTitle(time)).toBeVisible()
   }
+  await page.keyboard.press('Escape')
 
-  // 8. Clear the selection and verify capacity returns to zero
-  await page.getByRole('button', { name: 'Clear selection' }).click()
-  await expect(totalCapacity).toHaveText('0')
+  // T1 has 6 seats and T2 has 4 in the sample data
+  const tables = page.getByRole('region', { name: 'Tables', exact: true })
+  const t1 = tables.getByRole('button', { name: 'T1 6 seats', exact: true })
+  await t1.click()
+  await expect(tables.getByText('1 table chosen, 6 seats')).toBeVisible()
+  await tables.getByRole('button', { name: 'T2 4 seats', exact: true }).click()
+  await expect(tables.getByText('2 tables chosen, 10 seats')).toBeVisible()
+
+  await tables.getByRole('button', { name: 'Clear selection' }).click()
+  await expect(tables.getByText('No tables chosen')).toBeVisible()
+  await expect(t1).toHaveAttribute('aria-pressed', 'false')
 })

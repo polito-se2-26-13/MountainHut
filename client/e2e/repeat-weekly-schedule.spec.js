@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test'
-import { signIn, daysFromToday, typeInPicker } from './helpers.js'
+import { signIn, daysFromToday, typeInPicker, choose } from './helpers.js'
+import { formatWeekRange, mondayOfWeek } from '../src/utils/slots.js'
 
 // MH-09: an employee copies the slots of a week onto a later week, where the hikers find them,
 // but not onto a week that has bookings (MH-130).
@@ -7,39 +8,49 @@ import { signIn, daysFromToday, typeInPicker } from './helpers.js'
 const SOURCE = daysFromToday(7)
 const DESTINATION = daysFromToday(28)
 
+// the menus show a week by its days, as 7 – 13 Dec 2026
+function week(day) {
+  return formatWeekRange(mondayOfWeek(day))
+}
+
+// the saved weeks are loaded before one can be chosen
+async function openSlotPage(page) {
+  await page.goto('/employee/slots')
+  await expect(page.getByText('Any week with saved service times')).toBeVisible()
+}
+
 async function copyWeek(page, from, to) {
-  await typeInPicker(page, 'Source week (choose any date in the week)', from)
-  await typeInPicker(page, 'Destination week (choose any date in the week)', to)
-  await expect(page.getByText(/\d+ slots? will be copied from/)).toBeVisible()
+  await choose(page, 'Week to copy', week(from))
+  await choose(page, 'Into the week', week(to))
   await page.getByRole('button', { name: 'Copy week' }).click()
-  const dialog = page.getByRole('dialog').filter({ hasText: 'Copy this schedule?' })
-  await dialog.getByRole('button', { name: 'Confirm copy' }).click()
+  const dialog = page.getByRole('dialog', { name: 'Copy a week' })
+  await dialog.getByRole('button', { name: 'Copy week' }).click()
   return dialog
 }
 
 test('an employee copies a week onto a later one, but not onto a week with bookings', async ({ page, browser }) => {
   await signIn(page, 'employee@mountainhut.com')
   await expect(page).toHaveURL(/\/home\/employee/)
-  await page.goto('/employee/slots')
-  // the saved slots are loaded: before, the week fields are not ready to take a date
-  await expect(page.getByText(/No saved slots in|will be copied from/)).toBeVisible()
+  await openSlotPage(page)
 
   const copy = await copyWeek(page, SOURCE, DESTINATION)
 
-  await expect(page.getByText(/\d+ slots? copied to the destination week\./)).toBeVisible()
+  await expect(page.getByText(`copied to ${week(DESTINATION)}.`)).toBeVisible()
   await expect(copy).toBeHidden()
   // a guest finds the service times of the sample data on the same weekday four weeks later,
   // with all the seats of their tables, as the bookings are not copied
   const guest = await (await browser.newContext()).newPage()
   await guest.goto('/availability')
   await typeInPicker(guest, 'Date', DESTINATION)
-  await guest.getByRole('spinbutton', { name: 'Party size' }).fill('2')
-  await expect(guest.getByRole('button', { name: /12:00–13:00/ })).toContainText('34 seats left')
-  await expect(guest.getByRole('button', { name: /13:00–14:00/ })).toContainText('34 seats left')
-  await expect(guest.getByRole('button', { name: /19:00–20:30/ })).toContainText('22 seats left')
+  await guest.getByRole('spinbutton', { name: 'Number of guests' }).fill('2')
+  await expect(guest.getByRole('button', { name: /12:00 – 13:00/ })).toContainText('34 seats left')
+  await expect(guest.getByRole('button', { name: /13:00 – 14:00/ })).toContainText('34 seats left')
+  await expect(guest.getByRole('button', { name: /19:00 – 20:30/ })).toContainText('22 seats left')
 
-  // the week of the sample bookings in ten days keeps its slots
+  // the week of the sample bookings in ten days keeps its slots; from a new page,
+  // as a menu opens scrolled where it was and draws only the weeks in view
+  await openSlotPage(page)
   const refused = await copyWeek(page, DESTINATION, daysFromToday(10))
 
-  await expect(refused.getByRole('alert')).toContainText('there are reservations')
+  await expect(refused.getByRole('alert')).toHaveText('That week has bookings, so it cannot be replaced.')
 })

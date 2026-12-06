@@ -5,7 +5,7 @@ import { Navigate } from 'react-router';
 import { apiRequest } from '../api/api.js';
 import { useAuth } from '../auth/AuthContext.jsx';
 import { useToast } from '../components/ToastProvider.jsx';
-import { DATE_INPUT_FORMATS, formatDate, formatSlotLabel, getSlotId, localDateString, normalizeSlots } from '../utils/slots.js';
+import { DATE_INPUT_FORMATS, formatDate, formatSlotLabel, formatWeekRange, getSlotId, localDateString, mondayOfWeek, normalizeSlots } from '../utils/slots.js';
 
 const staffRoles = new Set(['Employee', 'Warden']);
 
@@ -20,19 +20,6 @@ function areaOf(table) {
 
 function keepEnterInField(event) {
   if (event.key === 'Enter' && event.target.closest('.ant-picker')) event.preventDefault();
-}
-
-function mondayOfWeek(value) {
-  const date = dayjs(value);
-  return date.subtract((date.day() + 6) % 7, 'day').startOf('day');
-}
-
-// 7 – 13 Dec 2026, 30 Nov – 6 Dec 2026 or 28 Dec 2026 – 3 Jan 2027
-function formatWeekRange(monday) {
-  const weekStart = dayjs(monday);
-  const weekEnd = weekStart.add(6, 'day');
-  const startFormat = weekStart.year() !== weekEnd.year() ? 'D MMM YYYY' : weekStart.month() !== weekEnd.month() ? 'D MMM' : 'D';
-  return `${weekStart.format(startFormat)} – ${weekEnd.format('D MMM YYYY')}`;
 }
 
 function slotCount(count) {

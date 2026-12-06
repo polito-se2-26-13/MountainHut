@@ -9,6 +9,19 @@ export function formatDate(date) {
   return date ? dayjs(date).format(DATE_FORMAT) : ''
 }
 
+export function mondayOfWeek(value) {
+  const date = dayjs(value)
+  return date.subtract((date.day() + 6) % 7, 'day').startOf('day')
+}
+
+// 7 – 13 Dec 2026, 30 Nov – 6 Dec 2026 or 28 Dec 2026 – 3 Jan 2027
+export function formatWeekRange(monday) {
+  const weekStart = dayjs(monday)
+  const weekEnd = weekStart.add(6, 'day')
+  const startFormat = weekStart.year() !== weekEnd.year() ? 'D MMM YYYY' : weekStart.month() !== weekEnd.month() ? 'D MMM' : 'D'
+  return `${weekStart.format(startFormat)} – ${weekEnd.format('D MMM YYYY')}`
+}
+
 // 12:00 – 13:30, without the seconds a time may carry
 export function formatTimeRange(start, end) {
   return `${start.slice(0, 5)} – ${end.slice(0, 5)}`
