@@ -1,89 +1,32 @@
-"""Unit tests for the employee booking time rule (MH-07)."""
-
-from datetime import datetime, date, time
-from zoneinfo import ZoneInfo
+"""Unit tests of the time rule of the staff booking (MH-07): the staff books until the slot starts,
+without the two hours of the hikers (PO #35), in Italian time whatever the clock of the server."""
+from datetime import date, datetime, time, timezone
 from types import SimpleNamespace
+from zoneinfo import ZoneInfo
 
 import pytest
 
 from server.service import booking_service
 
-
 ROME = ZoneInfo("Europe/Rome")
+# a lunch at 12:00 in Italy
+SLOT = SimpleNamespace(date=date(2030, 6, 15), start_time=time(12, 0))
 
 
-class FrozenDateTime(datetime):
-    """Provide a fixed current time for deterministic tests."""
+@pytest.mark.parametrize("now, allowed", [
+    (datetime(2030, 6, 14, 23, 0, tzinfo=ROME), True),
+    # one minute before is still in time: the two hours of the hikers do not count for the staff
+    (datetime(2030, 6, 15, 11, 59, tzinfo=ROME), True),
+    (datetime(2030, 6, 15, 12, 0, tzinfo=ROME), False),
+    # 10:30 on a server that runs on UTC, as the GitHub machine does, is 12:30 in Italy
+    (datetime(2030, 6, 15, 10, 30, tzinfo=timezone.utc), False),
+])
+def test_the_staff_books_until_the_slot_starts(monkeypatch, now, allowed):
+    class Clock(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return now.astimezone(tz)
 
-    fixed_now = None
+    monkeypatch.setattr(booking_service, "datetime", Clock)
 
-    @classmethod
-    def now(cls, tz=None):
-        if tz is None:
-            return cls.fixed_now.replace(tzinfo=None)
-        return cls.fixed_now.astimezone(tz)
-
-
-@pytest.fixture
-def slot():
-    """Create a slot starting at 12:00 on a fixed date."""
-    return SimpleNamespace(
-        date=date(2030, 6, 15),
-        start_time=time(12, 0)
-    )
-
-
-def set_current_time(monkeypatch, current_time):
-    """Replace datetime.now() used by booking_service."""
-    FrozenDateTime.fixed_now = current_time
-    monkeypatch.setattr(
-        booking_service,
-        "datetime",
-        FrozenDateTime
-    )
-
-
-def test_employee_can_book_before_slot_starts(monkeypatch, slot):
-    """A booking is allowed when the slot has not started yet."""
-    set_current_time(
-        monkeypatch,
-        datetime(2030, 6, 15, 11, 0, tzinfo=ROME)
-    )
-
-    assert booking_service.check_time_employee_reservation(slot) is True
-
-
-def test_employee_can_book_less_than_two_hours_before_slot(
-    monkeypatch, slot
-):
-    """Employees do not have to follow the normal two-hour rule."""
-    set_current_time(
-        monkeypatch,
-        datetime(2030, 6, 15, 11, 30, tzinfo=ROME)
-    )
-
-    assert booking_service.check_time_employee_reservation(slot) is True
-
-
-def test_employee_cannot_book_exactly_when_slot_starts(
-    monkeypatch, slot
-):
-    """A booking is rejected at the exact slot start time."""
-    set_current_time(
-        monkeypatch,
-        datetime(2030, 6, 15, 12, 0, tzinfo=ROME)
-    )
-
-    assert booking_service.check_time_employee_reservation(slot) is False
-
-
-def test_employee_cannot_book_after_slot_has_started(
-    monkeypatch, slot
-):
-    """A booking is rejected after the slot has started."""
-    set_current_time(
-        monkeypatch,
-        datetime(2030, 6, 15, 12, 30, tzinfo=ROME)
-    )
-
-    assert booking_service.check_time_employee_reservation(slot) is False
+    assert booking_service.check_time_employee_reservation(SLOT) is allowed
