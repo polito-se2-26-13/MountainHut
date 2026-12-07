@@ -7,7 +7,7 @@ test('a hiker books a table and finds it in the booking history', async ({ page 
   await expect(page).toHaveURL(/\/home\/hiker/)
 
   // the sample data has a dinner slot one week from today, with free tables
-  await bookTable(page, { date: daysFromToday(7), time: '19:00 – 20:30 · Dinner', guests: 3 })
+  await bookTable(page, { date: daysFromToday(7), time: 'Dinner 19:00 – 20:30', guests: 3 })
 
   const confirmation = page.getByRole('status', { name: 'Your table is reserved' })
   // issue #55: the hiker does not see the tables
@@ -17,7 +17,8 @@ test('a hiker books a table and finds it in the booking history', async ({ page 
 
   await page.goto('/customer/reservations')
   const booking = page.getByRole('listitem').filter({ hasText: reference })
-  await expect(booking).toContainText('3 guests · CONFIRMED')
+  await expect(booking).toContainText('3 guests')
+  await expect(booking).toContainText('Confirmed')
 })
 
 test('a party larger than the free seats is refused, not booked with fewer guests', async ({ page }) => {
@@ -26,7 +27,7 @@ test('a party larger than the free seats is refused, not booked with fewer guest
   await page.goto('/customer/book-table')
 
   await typeInPicker(page, 'Date', daysFromToday(7))
-  await choose(page, 'Service time', '19:00 – 20:30 · Dinner')
+  await choose(page, 'Service time', 'Dinner 19:00 – 20:30')
   const guests = page.getByRole('spinbutton', { name: 'Number of guests' })
   await guests.fill('500')
   await guests.press('Tab')

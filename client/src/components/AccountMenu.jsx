@@ -1,4 +1,4 @@
-import { useRef } from 'react'
+import { useEffect, useRef } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router'
 import { useAuth } from '../auth/AuthContext.jsx'
 
@@ -13,6 +13,7 @@ function initialsForUser(user) {
 function getAccountLinks(pathname, role) {
   if (pathname.startsWith('/home/')) return []
   if (role === 'Hiker') return [
+    { label: 'Availability', to: '/availability' },
     { label: 'Book a table', to: '/customer/book-table' },
     { label: 'Booking history', to: '/customer/reservations' },
   ]
@@ -28,11 +29,34 @@ function AccountMenu() {
   const navigate = useNavigate()
   const menuRef = useRef(null)
 
+  // a <details> stays open by itself: the menu closes when the page changes, on a click outside it and on Escape
+  useEffect(() => {
+    if (menuRef.current) menuRef.current.open = false
+  }, [location.pathname])
+
+  useEffect(() => {
+    function close(event) {
+      const menu = menuRef.current
+      if (!menu?.open) return
+      if (event.key === 'Escape') {
+        menu.open = false
+        menu.querySelector('summary').focus()
+      } else if (event.type === 'pointerdown' && !menu.contains(event.target)) {
+        menu.open = false
+      }
+    }
+    document.addEventListener('pointerdown', close)
+    document.addEventListener('keydown', close)
+    return () => {
+      document.removeEventListener('pointerdown', close)
+      document.removeEventListener('keydown', close)
+    }
+  }, [])
+
   if (!session?.isAuthenticated || ['/login', '/register', '/forgot-password', '/set-password'].includes(location.pathname)) return null
 
   const role = session.userProfile.role
-  const accountName = session.userProfile.fullName || session.userProfile.email
-  // the logo already leads to the home of the role, whose cards are the same links, and the booking page shows the free seats
+  // the same pages as the cards of the role's home, in the same order; the logo leads to that home
   const links = getAccountLinks(location.pathname, role)
 
   function handleSignOut() {
@@ -45,8 +69,8 @@ function AccountMenu() {
     <header className="site-nav">
       <nav className="site-nav-inner" aria-label="Main navigation">
         <Link className="site-nav-brand" to={`/home/${role.toLowerCase()}`} aria-label="MountainHut dashboard">
-          <img src="/logo.png" alt="" />
-          <span className="site-nav-brand-name">Mountain<span>Hut</span></span>
+          <img src="/logo.svg" alt="" />
+          <span>MountainHut</span>
         </Link>
         <div className="site-nav-links">
           {links.map((link) => (
@@ -61,13 +85,8 @@ function AccountMenu() {
           ))}
         </div>
         <details className="account-menu" ref={menuRef}>
-          <summary className="account-trigger" aria-label={`Account menu for ${accountName}`}>
-            <span className="account-avatar">{initialsForUser(session.userProfile)}</span>
-            <span className="account-trigger-copy">
-              <strong>{accountName}</strong>
-              <small>{role}</small>
-            </span>
-            <span className="account-trigger-chevron" aria-hidden="true">⌄</span>
+          <summary className="account-avatar" aria-label="Open account menu">
+            <span>{initialsForUser(session.userProfile)}</span>
           </summary>
           <div className="account-dropdown">
             <div className="account-identity">
@@ -75,7 +94,7 @@ function AccountMenu() {
               <span>{role}</span>
             </div>
             <button className="account-signout" type="button" onClick={handleSignOut}>
-              <span aria-hidden="true">↪</span> Sign out
+              Sign out
             </button>
           </div>
         </details>

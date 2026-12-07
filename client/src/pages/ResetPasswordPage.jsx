@@ -50,7 +50,6 @@ function ResetPasswordPage() {
 
   if (!token || expired) return <main className="page register-page password-flow-page">
     <section className="register-card" aria-labelledby="reset-password-title">
-      <p className="eyebrow">ACCOUNT RECOVERY</p>
       <h1 id="reset-password-title">Reset link expired</h1>
       <p className="reset-expired-message">This link is missing, invalid, or expired. Reset links are valid for 24 hours.</p>
       <Link to="/forgot-password">Request a new reset link</Link>
@@ -59,7 +58,6 @@ function ResetPasswordPage() {
 
   return <main className="page register-page password-flow-page">
     <section className="register-card" aria-labelledby="reset-password-title">
-      <p className="eyebrow">ACCOUNT SECURITY</p>
       <h1 id="reset-password-title">{isFirstLogin ? 'Create your password' : 'Reset your password'}</h1>
       <p className="form-intro">{isFirstLogin ? 'Set a new password to finish signing in.' : 'Choose a new password for your account.'}</p>
       <Form className="mh-form password-flow-form" onFinish={submit} noValidate>
@@ -75,7 +73,8 @@ function ResetPasswordPage() {
           <span>Confirm new password</span>
           <Input.Password autoComplete="new-password" value={confirmation} onChange={(event) => setConfirmation(event.target.value)} />
         </label>
-        {error && <p className="field-error" role="alert">{error}</p>}
+        {/* always there, empty without an error, so the button does not move when one appears */}
+        <p className="field-error form-error" role="alert">{error}</p>
         <Button className="submit-button" type="primary" htmlType="submit" loading={loading}>Set password</Button>
       </Form>
     </section>

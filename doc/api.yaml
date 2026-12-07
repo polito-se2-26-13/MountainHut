@@ -359,7 +359,7 @@ paths:
                   summary: Slot in the past
                   value:
                     name: UnprocessableContent
-                    message: The slot is in the past
+                    message: the service time is in the past
                     status: 422
 
         '500':
@@ -540,13 +540,13 @@ paths:
                   summary: two slots in the request overlap
                   value:
                     name: ConflictError
-                    message: the slot overlaps another slot of the same day
+                    message: the service time overlaps another one on the same day
                     status: 409
                 ReservationConflict:
                   summary: the target week has reservations
                   value:
                     name: ConflictError
-                    message: The copy cannot be made; there are reservations.
+                    message: That week has bookings, so it cannot be replaced.
                     status: 409
                 TableSeats:
                   summary: an existing table is sent with other seats
@@ -1580,7 +1580,7 @@ components:
         tables:
           type: array
           items:
-            $ref: '#/components/schemas/Table'
+            $ref: '#/components/schemas/TableCreation'
 
     SlotResponse:
       type: object
@@ -1627,6 +1627,17 @@ components:
         seats:
           type: integer
           example: 4
+
+    TableCreation:
+      description: A table of a new slot; the area is saved only for a table used for the first time, a table that exists keeps its own
+      allOf:
+        - $ref: '#/components/schemas/Table'
+        - type: object
+          properties:
+            location:
+              type: string
+              maxLength: 100
+              example: Terrace
 
     MealType:
       type: string

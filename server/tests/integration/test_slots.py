@@ -66,6 +66,56 @@ def test_slots_of_a_date_are_listed_as_the_pages_read_them(client, db):
     }]
 
 
+def test_a_new_table_keeps_its_area_and_an_old_one_keeps_its_own(client, db):
+    # the staff page shows the tables grouped by area: the area typed for a new table must not be lost on the way
+    employee = login_as(db, "Employee")
+    db.add(TableDAO(table_number="T1", capacity=4, location="Main hall"))
+    db.commit()
+    body = slot([("T1", 4), ("T20", 2)])
+    body["tables"][0]["location"] = "Terrace"
+    body["tables"][1]["location"] = "  Terrace "
+
+    assert client.post("/api/slots", json=body, headers=employee).status_code == 201
+
+    areas = {table.table_number: table.location for table in db.query(TableDAO).all()}
+    assert areas == {"T1": "Main hall", "T20": "Terrace"}
+
+
+def test_a_table_name_in_other_case_is_the_same_table(client, db):
+    # PO #47: a table always has its seats, also when its name is typed as "t1" instead of "T1"
+    employee = login_as(db, "Employee")
+    db.add(TableDAO(table_number="T1", capacity=4))
+    db.commit()
+
+    assert client.post("/api/slots", json=slot([("t1", 6)]), headers=employee).status_code == 409
+    assert client.post("/api/slots", json=slot([("T2", 2), ("t2", 2)], start="14:00", end="15:00"), headers=employee).status_code == 422
+    response = client.post("/api/slots", json=slot([("t1", 4)], start="16:00", end="17:00"), headers=employee)
+
+    assert response.status_code == 201
+    assert [table.table_number for table in db.query(TableDAO).all()] == ["T1"]
+
+
+def test_the_copy_of_a_week_reads_a_table_name_in_other_case_as_the_same_table(client, db):
+    employee = login_as(db, "Employee")
+    db.add(TableDAO(table_number="T1", capacity=4))
+    db.commit()
+
+    assert client.post("/api/slots/copy-week", json=[slot([("t1", 6)])], headers=employee).status_code == 409
+    assert client.post("/api/slots/copy-week", json=[slot([("t1", 4)])], headers=employee).status_code == 201
+    assert [table.table_number for table in db.query(TableDAO).all()] == ["T1"]
+
+
+def test_the_list_of_times_says_how_many_tables_each_slot_has(client, db):
+    # the slot page offers the tables of a saved slot for reuse, but a slot can exist with none (PO #17)
+    employee = login_as(db, "Employee")
+    client.post("/api/slots", json=slot([("T1", 4), ("T2", 2)]), headers=employee)
+    client.post("/api/slots", json=slot([], start="19:00", end="20:00"), headers=employee)
+
+    times = client.get("/api/slots/times", headers=employee).json()
+
+    assert sorted((t["startTime"], t["tableCount"]) for t in times) == [("12:00", 2), ("19:00", 0)]
+
+
 def test_only_employee_and_warden_can_create_slots(client, db):
     hiker = login_as(db, "Hiker")
     warden = login_as(db, "Warden")

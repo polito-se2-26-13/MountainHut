@@ -7,7 +7,7 @@ from zoneinfo import ZoneInfo
 import pytest
 
 from server.controllers.slot_controller import SlotController
-from server.models.DTO.slot_dto import SlotCreation, Table
+from server.models.DTO.slot_dto import SlotCreation
 from server.models.error.conflict_error import ConflictError
 from server.models.error.unprocessable_content import UnprocessableContent
 
@@ -19,7 +19,7 @@ SUNDAY = MONDAY + timedelta(days=6)
 
 
 def slot(day, start=time(12, 0), end=time(14, 0)):
-    return SlotCreation(date=day, startTime=start, endTime=end, mealType="Lunch", tables=[Table(tableNumber="A", seats=6)])
+    return SlotCreation(date=day, startTime=start, endTime=end, mealType="Lunch", tables=[{"tableNumber": "A", "seats": 6}])
 
 
 @pytest.fixture

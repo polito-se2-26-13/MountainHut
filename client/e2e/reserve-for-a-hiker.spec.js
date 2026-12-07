@@ -1,11 +1,12 @@
 import { test, expect } from '@playwright/test'
 import { signIn, daysFromToday, typeInPicker, choose } from './helpers.js'
+import { formatDate } from '../src/utils/slots.js'
 
 // MH-07: the staff books for a hiker with an account, for a quick guest without one, or for a new hiker,
 // whose account gets a temporary password to change at the first login (PO #36 and #46).
 // All on the second lunch in a week, where Elena has no booking: one booking per hiker and slot.
 const DAY = daysFromToday(7)
-const LUNCH = '13:00 – 14:00 · Lunch'
+const LUNCH = 'Lunch 13:00 – 14:00'
 const NEW_PASSWORD = 'Edelweiss-2026'
 
 async function startReservation(page, guests) {
@@ -14,14 +15,14 @@ async function startReservation(page, guests) {
   await page.goto('/employee/reservations/new')
   await typeInPicker(page, 'Date', DAY)
   await choose(page, 'Service time', LUNCH)
-  await page.getByRole('spinbutton', { name: 'Party size' }).fill(String(guests))
+  await page.getByRole('spinbutton', { name: 'Number of guests' }).fill(String(guests))
   await expect(page.getByText(/seats remaining/)).toBeVisible()
 }
 
 async function createReservation(page, guests) {
   await page.getByRole('button', { name: 'Create reservation' }).click()
   const created = page.getByRole('dialog', { name: 'Reservation created' })
-  await expect(created).toContainText(`${DAY} · 13:00–14:00 · ${guests} ${guests === 1 ? 'hiker' : 'hikers'}`)
+  await expect(created).toContainText(`A table for ${guests} ${guests === 1 ? 'hiker' : 'hikers'} on ${formatDate(DAY)}, 13:00 – 14:00.`)
   return created
 }
 
@@ -31,15 +32,16 @@ async function expectInTheHistory(browser, reference, email, password) {
   await signIn(hiker, email, password)
   await expect(hiker).toHaveURL(/\/home\/hiker/)
   await hiker.goto('/customer/reservations')
-  await expect(hiker.getByRole('listitem').filter({ hasText: reference })).toContainText('CONFIRMED')
+  await expect(hiker.getByRole('listitem').filter({ hasText: reference })).toContainText('Confirmed')
 }
 
 test('an employee books for a hiker with an account, who finds the booking in the history', async ({ page, browser }) => {
   await startReservation(page, 2)
   await page.getByLabel('Find by name, phone or email').fill('Elena')
-  await page.getByLabel('Search results').click()
-  await page.getByTitle(/^Elena Moretti · /).click()
-  await expect(page.getByText(/Selected: Elena Moretti/)).toBeVisible()
+  const results = page.getByRole('radiogroup', { name: 'Search results' })
+  // the round button of antd hides its input, so the name is clicked
+  await results.getByText('Elena Moretti').click()
+  await expect(results.getByRole('radio', { name: /Elena Moretti/ })).toBeChecked()
 
   const created = await createReservation(page, 2)
 
@@ -50,7 +52,7 @@ test('an employee books for a hiker with an account, who finds the booking in th
 
 test('an employee books for a quick guest without an account', async ({ page }) => {
   await startReservation(page, 1)
-  await page.getByText('Quick guest', { exact: true }).click()
+  await page.getByText('Guest without account', { exact: true }).click()
   await page.getByLabel('Name').fill('Walk-in Hiker')
   await page.getByLabel('Phone').fill('+39 333 0001111')
 

@@ -1,7 +1,28 @@
 :root {
-  font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  color: #18212f;
-  background: #fff;
+  /* wood and stone, with walnut for the actions; the same values as the antd theme in App.jsx */
+  --mh-primary: #7a4b2a;
+  --mh-primary-hover: #5f3a20;
+  --mh-primary-soft: #efe3d8;
+  --mh-wood: #2b211a;
+  --mh-on-wood: #f6f1ea;
+  --mh-on-wood-muted: #d8ccbe;
+  --mh-amber: #e9a06b;
+  --mh-text: #2b211a;
+  --mh-muted: #6b6158;
+  --mh-border: #ddd3c7;
+  --mh-stone: #f1ede7;
+  --mh-success: #2f6b3a;
+  --mh-error: #b42318;
+  --mh-radius: 12px;
+  /* room kept under the content of the two homes, so the buttons never sit on the bottom edge */
+  --mh-ridge: clamp(2.5rem, 6vw, 4.5rem);
+  --mh-font-title: Oswald, "Arial Narrow", sans-serif;
+
+  font-family: "Source Sans 3", system-ui, -apple-system, "Segoe UI", sans-serif;
+  color: var(--mh-text);
+  background: var(--mh-stone);
+  /* room for the scrollbar is kept, so the page does not jump sideways when a list makes it taller */
+  scrollbar-gutter: stable;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
@@ -18,6 +39,29 @@ body {
   margin: 0;
 }
 
+/* an open antd window narrowed the body by the scrollbar and moved the page sideways; scrollbar-gutter keeps that room */
+:root body {
+  width: auto;
+}
+
 #root {
   min-height: 100vh;
+}
+
+a {
+  color: var(--mh-primary);
+}
+
+/* the homes and the password pages fit in the window: room for a scrollbar would only be a pale strip */
+html:has(.home-page, .role-home-page, .register-page) {
+  scrollbar-gutter: auto;
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--mh-font-title);
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  text-transform: uppercase;
 }

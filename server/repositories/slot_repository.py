@@ -62,14 +62,17 @@ class SlotRepository:
             return slotTime
 
     async def find_table(self,table_number:str)-> TableDAO|None:
+        """The table with this name, without looking at upper and lower case: "t1" is T1, not a second table
+        with other seats (PO #47); an exact match comes first where a database already has both"""
         async with await self._get_session() as session:
             result=await session.execute(select(TableDAO).where(
-                TableDAO.table_number==table_number))
-            return result.scalar_one_or_none()
+                func.lower(TableDAO.table_number)==table_number.lower())
+                .order_by((TableDAO.table_number==table_number).desc()))
+            return result.scalars().first()
         
-    async def add_table(self,table_number:str,capacity:int)->TableDAO:
+    async def add_table(self,table_number:str,capacity:int,location:str|None=None)->TableDAO:
         async with await self._get_session() as session:
-            table=TableDAO(table_number=table_number,capacity=capacity)
+            table=TableDAO(table_number=table_number,capacity=capacity,location=location)
             session.add(table)
             await session.commit()
             await session.refresh(table)
@@ -127,7 +130,7 @@ class SlotRepository:
                     .limit(1)
                 )
                 if reservation.scalar_one_or_none() is not None:
-                    raise ConflictError("The copy cannot be made; there are reservations.")
+                    raise ConflictError("That week has bookings, so it cannot be replaced.")
 
                 current_slots = await session.execute(
                     select(TimeSlotDAO).where(TimeSlotDAO.date.between(week_start, week_end))
@@ -139,12 +142,15 @@ class SlotRepository:
                 for slot in slots:
                     slot_tables: list[tuple[TableDAO, int]] = []
                     for table in slot.tables:
-                        existing_table = tables_by_number.get(table.tableNumber)
+                        # "t1" is table T1, as in find_table
+                        existing_table = tables_by_number.get(table.tableNumber.lower())
                         if existing_table is None:
                             result = await session.execute(
-                                select(TableDAO).where(TableDAO.table_number == table.tableNumber)
+                                select(TableDAO)
+                                .where(func.lower(TableDAO.table_number) == table.tableNumber.lower())
+                                .order_by((TableDAO.table_number == table.tableNumber).desc())
                             )
-                            existing_table = result.scalar_one_or_none()
+                            existing_table = result.scalars().first()
                             if existing_table is None:
                                 existing_table = TableDAO(
                                     table_number=table.tableNumber,
@@ -152,7 +158,7 @@ class SlotRepository:
                                 )
                                 session.add(existing_table)
                                 await session.flush()
-                            tables_by_number[table.tableNumber] = existing_table
+                            tables_by_number[table.tableNumber.lower()] = existing_table
                         # PO issue 47: a table always has the seats it was defined with
                         if existing_table.capacity != table.seats:
                             raise ConflictError(

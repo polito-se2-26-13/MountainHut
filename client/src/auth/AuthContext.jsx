@@ -1,9 +1,12 @@
 /* eslint-disable react-refresh/only-export-components */
-import { createContext, useContext, useMemo, useState } from 'react';
+import { createContext, startTransition, useContext, useLayoutEffect, useMemo, useState } from 'react';
 
 const AuthContext = createContext(null);
 const STORAGE_KEY = 'mountainhut.auth';
 const SIGNED_OUT_KEY = 'mountainhut.signedOut';
+const PHOTO_KEY = 'mountainhut.photo';
+// the photos of the hut: each login takes one that differs from the last, for the home and the header of every page
+const HUT_PHOTOS = ['/DSC00187.JPG', '/DSC00260.JPG', '/DSC00277.JPG', '/DSC00372.jpg'];
 
 
 // also used by api.js, which is not a component, when the server says the login is no longer valid
@@ -33,16 +36,27 @@ export function AuthProvider({ children }) {
       role: user.role,
     };
     const nextSession = { isAuthenticated: true, token, userProfile };
+    // the next photo of the hut at every sign-in, so it is never the same as the last time
+    const next = (HUT_PHOTOS.indexOf(localStorage.getItem(PHOTO_KEY)) + 1) % HUT_PHOTOS.length;
+    localStorage.setItem(PHOTO_KEY, HUT_PHOTOS[next]);
     localStorage.removeItem(SIGNED_OUT_KEY);
     localStorage.setItem(STORAGE_KEY, JSON.stringify(nextSession));
-    setSession(nextSession);
+    // in the same transition as the page change that follows, so the old page is not drawn again first
+    startTransition(() => setSession(nextSession));
     return nextSession;
   }
 
   function signOut() {
     forgetStoredSession();
-    setSession(null);
+    startTransition(() => setSession(null));
   }
+
+  // before the first paint, so a page never shows another photo first
+  useLayoutEffect(() => {
+    const photo = session && localStorage.getItem(PHOTO_KEY);
+    if (photo) document.documentElement.style.setProperty('--hut-photo', `url("${photo}")`);
+    else document.documentElement.style.removeProperty('--hut-photo');
+  }, [session]);
 
   const value = useMemo(() => ({ session, signIn, signOut }), [session]);
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
