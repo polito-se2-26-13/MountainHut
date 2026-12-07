@@ -29,7 +29,7 @@ def test_a_change_is_confirmed_by_email_with_the_new_details(client, db, monkeyp
     mail = sent[-1]
     assert len(sent) == 2 and mail.contact_email == "anna@example.com"
     text, html = format_booking_email_text(mail), format_booking_email_html(mail)
-    assert "4 person(s)" in text and "ALLERGY: 1 gluten allergy" in text and html.count("Allergy:") == 1
+    assert "4 guests" in text and "ALLERGY: 1 gluten allergy" in text and html.count("Allergy:") == 1
     # the hiker sees it is a change, not a second booking, while the first mail stays a confirmation
     assert email_subject(mail).startswith("Mountain Hut Booking Updated")
     assert "has been changed" in text and "has been changed" in html
@@ -66,7 +66,6 @@ def test_a_booking_moves_only_to_a_slot_at_least_48_hours_away(client, db):
     # PO issue #43: the 48 hours hold for the old slot and for the new one
     anna = add_hiker(db)
     booking = book(client, anna, add_slot(db, [6], hours_ahead=72), 2).json()
-
     for hours in (1, 24):
         assert change(client, anna, booking, slot_id=add_slot(db, [6], hours_ahead=hours)).status_code == 409
     in_three_days = add_slot(db, [6], hours_ahead=80)

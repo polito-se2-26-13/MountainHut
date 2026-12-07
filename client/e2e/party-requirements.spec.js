@@ -8,12 +8,14 @@ test('a hiker books with an allergy and finds the requirements in the booking', 
 
   await page.goto('/customer/book-table')
   await typeInPicker(page, 'Date', daysFromToday(7))
-  await choose(page, 'Service time', '12:00 – 13:00 · Lunch')
+  await choose(page, 'Service time', 'Lunch 12:00 – 13:00')
   await page.getByRole('spinbutton', { name: 'Number of guests' }).fill('3')
   // the example of the story: each requirement has its own allergy box
+  // first the No or Yes question; the rows appear with Yes
+  await page.getByRole('radiogroup', { name: 'Anyone with an allergy or a special diet?' }).getByText('Yes').click()
   await page.getByLabel('Requirement 1 description').fill('1 vegan, peanut allergy')
   await page.getByRole('checkbox', { name: 'This requirement involves an allergy' }).check()
-  await page.getByRole('button', { name: 'Add requirement' }).click()
+  await page.getByRole('button', { name: 'Add another' }).click()
   await page.getByLabel('Requirement 2 description').fill('2 vegetarians')
   await page.getByRole('button', { name: 'Confirm booking' }).click()
 
@@ -22,7 +24,7 @@ test('a hiker books with an allergy and finds the requirements in the booking', 
 
   await page.goto('/customer/reservations')
   const booking = page.getByRole('listitem').filter({ hasText: reference })
-  await expect(booking).toContainText('Requests: 1 vegan, peanut allergy, 2 vegetarians')
+  await expect(booking).toContainText('1 vegan, peanut allergy, 2 vegetarians')
 
   // the allergy is kept too: the change form has the box ticked only on the first requirement
   await booking.getByRole('button', { name: 'Modify booking' }).click()

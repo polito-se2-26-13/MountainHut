@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test'
 import { signIn, daysFromToday, choose } from './helpers.js'
+import { formatDate } from '../src/utils/slots.js'
 
 // MH-06: a hiker changes a booking more than 48 hours before the meal.
 // The sample data has two lunch bookings one week from today: Alex for 4 people and Elena for 2, both at 12:00.
@@ -11,13 +12,13 @@ test('a hiker changes the time and the guests of a booking and sees the new deta
   const booking = page.getByRole('listitem').filter({ hasText: 'MH-20261030-ALX01' })
   await booking.getByRole('button', { name: 'Modify booking' }).click()
   const dialog = page.getByRole('dialog', { name: 'Modify booking' })
-  await choose(page, 'Service time', '13:00 – 14:00 · Lunch')
+  await choose(page, 'Service time', 'Lunch 13:00 – 14:00')
   await dialog.getByRole('spinbutton', { name: 'Number of guests' }).fill('5')
   await dialog.getByRole('button', { name: 'Save changes' }).click()
 
   await expect(page.getByText('Booking updated. A confirmation email is on its way.')).toBeVisible()
-  await expect(booking).toContainText(`${daysFromToday(7)} · 13:00–14:00`)
-  await expect(booking).toContainText('5 guests · CONFIRMED')
+  await expect(booking).toContainText(`${formatDate(daysFromToday(7))}, 13:00 – 14:00 for 5 guests`)
+  await expect(booking).toContainText('Confirmed')
 })
 
 test('a change that does not fit is refused and the booking stays as it was', async ({ page }) => {
@@ -33,5 +34,6 @@ test('a change that does not fit is refused and the booking stays as it was', as
 
   await expect(dialog.getByText('Your original booking remains unchanged.')).toBeVisible()
   await dialog.getByRole('button', { name: 'Cancel' }).click()
-  await expect(booking).toContainText('2 guests · CONFIRMED')
+  await expect(booking).toContainText('2 guests')
+  await expect(booking).toContainText('Confirmed')
 })

@@ -157,7 +157,120 @@ paths:
                 name: InternalServerError
                 message: Internal Server Error
                 status: 500
+  /auth/recovery-password:
+    post:
+      tags:
+        - Authentication
+      summary: Request password recovery
+      description: |
+        Requests a password reset for the account associated with the
+        provided email address.
+        If the user exists, a password reset link is sent by email.
+        The link contains a JWT token that allows the user to set a new password.
+      operationId: recoveryPassword
 
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EmailUserDTO'
+
+      responses:
+        '200':
+          description: Password recovery request successfully processed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResponseResetPassword'
+
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AppErrorResponse'
+              example:
+                name: ValidationError
+                message: Invalid email format
+                status: 422
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AppErrorResponse'
+              example:
+                name: InternalServerError
+                message: Internal Server Error
+                status: 500
+  /auth/recovery-password/setPassword:
+    post:
+      tags:
+        - Authentication
+      summary: Set a new password
+      description: |
+        Sets a new password for an authenticated user using a password
+        recovery token.
+
+        The email provided in the request must match the email associated
+        with the authenticated user. The password can be changed only if
+        the user is completing the first login or has been required to
+        change their password.
+      operationId: setPassword
+
+      security:
+        - BearerAuth: []
+
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SetPasswordDTO'
+
+      responses:
+        '200':
+          description: Password successfully changed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResponseResetPassword'
+              example:
+                msg: password change!
+
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AppErrorResponse'
+              example:
+                name: UnauthorizedError
+                message: error during authentication
+                status: 401
+
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AppErrorResponse'
+              example:
+                name: ValidationError
+                message: Invalid email format
+                status: 422
+
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AppErrorResponse'
+              example:
+                name: InternalServerError
+                message: Internal Server Error
+                status: 500
   /slots:
     post:
       tags:
@@ -179,6 +292,14 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/SlotCreation'
+            example:
+              date: "2026-12-20"
+              startTime: "12:00"
+              endTime: "14:00"
+              mealType: Lunch
+              tables:
+                - tableNumber: "T01"
+                  seats: 4
 
       responses:
         '201':
@@ -238,7 +359,7 @@ paths:
                   summary: Slot in the past
                   value:
                     name: UnprocessableContent
-                    message: The slot is in the past
+                    message: the service time is in the past
                     status: 422
 
         '500':
@@ -338,6 +459,145 @@ paths:
                 name: InternalServerError
                 message: Internal Server Error
                 status: 500
+
+  /slots/copy-week:
+    post:
+      tags:
+        - Slots
+      summary: Copy a weekly schedule onto another week
+      description: |
+        Copies the slots of a week onto another week (story MH-09).
+        The client sends the slots of the source week already moved to the dates of the target week.
+        If the target week has no confirmed reservations, all its slots are deleted and replaced by the new ones,
+        together with the cancelled reservations of those slots.
+        If it has at least one confirmed reservation, nothing is changed and 409 is returned.
+        Menus are not copied.
+        Only authenticated EMPLOYEE and WARDEN users can perform this operation.
+        All the slots must belong to the same week, and that week must not have started:
+        its Monday must come after today (PO issue 61).
+        Each slot is checked as in POST /slots: a start time earlier than its end time,
+        and an existing table keeps the seats it was defined with.
+      operationId: copySlots
+
+      security:
+        - BearerAuth: []
+
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                $ref: '#/components/schemas/SlotCreation'
+            example:
+              - date: "2026-12-20"
+                startTime: "12:00"
+                endTime: "14:00"
+                mealType: Lunch
+                tables:
+                    - tableNumber: "T01"
+                      seats: 4
+
+      responses:
+        '201':
+          description: Time slots successfully created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CopyWeek'
+
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AppErrorResponse'
+              example:
+                name: UnauthorizedError
+                message: Authentication required
+                status: 401
+
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AppErrorResponse'
+              example:
+                name: ForbiddenError
+                message: Insufficient permissions
+                status: 403
+
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AppErrorResponse'
+              examples:
+                SlotConflict:
+                  summary: two slots in the request overlap
+                  value:
+                    name: ConflictError
+                    message: the service time overlaps another one on the same day
+                    status: 409
+                ReservationConflict:
+                  summary: the target week has reservations
+                  value:
+                    name: ConflictError
+                    message: That week has bookings, so it cannot be replaced.
+                    status: 409
+                TableSeats:
+                  summary: an existing table is sent with other seats
+                  value:
+                    name: ConflictError
+                    message: table T01 has 6 seats
+                    status: 409
+
+        '422':
+          description: Unprocessable Content
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AppErrorResponse'
+              examples:
+                weekStarted:
+                  summary: The target week has already started
+                  value:
+                    name: UnprocessableContent
+                    message: the target week has already started
+                    status: 422
+                differentWeeks:
+                  summary: Slots of different weeks
+                  value:
+                    name: UnprocessableContent
+                    message: all copied slots must belong to the same week
+                    status: 422
+                noSlots:
+                  summary: Empty list
+                  value:
+                    name: UnprocessableContent
+                    message: at least one slot is required to identify the target week
+                    status: 422
+                invalidTime:
+                  summary: Invalid time interval
+                  value:
+                    name: UnprocessableContent
+                    message: start time must be less than end time
+                    status: 422
+
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AppErrorResponse'
+              example:
+                name: InternalServerError
+                message: Internal Server Error
+                status: 500
+
   /slots/{slot_id}/availability:
     get:
       tags:
@@ -534,7 +794,7 @@ paths:
           description: Unique booking reference
           schema:
             type: string
-          example: MH-2026-0001
+          example: MH-20261129-DA0862
 
       responses:
         '200':
@@ -609,13 +869,108 @@ paths:
                 name: InternalServerError
                 message: Internal Server Error
                 status: 500
+    delete:
+      tags:
+        - Reservations
+      summary: Cancel a reservation
+      description: |
+        Cancels a reservation using its booking reference (story MH-08).
+        Only authenticated HIKER users can perform this operation, and only on their own reservations.
+        There is no deadline, a reservation can be cancelled at any time until its meal starts:
+        once the time slot has started the booking no longer changes (PO issue #60).
+        The seats become available again and the hiker receives an email about the cancellation.
+        The reservation is not deleted: it keeps its reference with status CANCELLED, and its seats no longer count,
+        so the hiker still sees it in GET /reservations/user. If the hiker books the same time slot again,
+        the cancelled reservation of that slot is replaced by the new one.
+      operationId: deleteReservation
+
+      security:
+        - BearerAuth: []
+
+      parameters:
+        - name: reference
+          in: path
+          required: true
+          description: Unique booking reference of the reservation to cancel
+          schema:
+            type: string
+          example: MH-20261129-DA0862
+
+      responses:
+        '204':
+          description: Reservation successfully cancelled
+
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AppErrorResponse'
+              example:
+                name: UnauthorizedError
+                message: Authentication required
+                status: 401
+
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AppErrorResponse'
+              example:
+                name: ForbiddenError
+                message: you cannot cancel another hiker's reservation
+                status: 403
+
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AppErrorResponse'
+              example:
+                name: NotFoundError
+                message: booking reference not found
+                status: 404
+
+        '409':
+          description: Conflict, the booking is already cancelled or its meal has already started
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AppErrorResponse'
+              examples:
+                alreadyCancelled:
+                  summary: the booking is not confirmed any more
+                  value:
+                    name: ConflictError
+                    message: only confirmed bookings can be cancelled
+                    status: 409
+                mealStarted:
+                  summary: the meal of the booking has already started
+                  value:
+                    name: ConflictError
+                    message: The meal has already started, so the booking can no longer be cancelled.
+                    status: 409
+
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AppErrorResponse'
+              example:
+                name: InternalServerError
+                message: Internal Server Error
+                status: 500
+
   /reservations/user:
     get:
       tags:
         - Reservations
       summary: Get reservations by authenticated user
       description: |
-        Retrieves all reservations belonging to the authenticated hiker.
+        Retrieves all reservations belonging to the authenticated hiker, the cancelled ones too (status CANCELLED).
         The user ID is extracted from the authentication token.
         Only HIKER users can access this endpoint.
       operationId: getReservationsByUserId
@@ -707,7 +1062,7 @@ paths:
           description: Booking reference of the reservation to update
           schema:
             type: string
-          example: MH-2026-0001
+          example: MH-20261129-DA0862
       requestBody:
         required: true
         content:
@@ -805,6 +1160,250 @@ paths:
                 name: InternalServerError
                 message: Internal Server Error
                 status: 500                
+  /reservations/for-hiker:
+    post:
+      tags:
+        - Reservations
+      summary: Create a reservation for a hiker
+      description: |
+        Creates a reservation on behalf of a hiker.
+        Only authenticated EMPLOYEE and WARDEN users can perform this operation.
+
+        The hiker can be:
+        - New: a new account is created, its generated password is sent to the hiker by email and also returned.
+        - Present: an existing hiker account is selected using its user ID.
+        - Temporary: a reservation is created without associating a user account.
+
+        The selected time slot must exist, must be open, must not have already started
+        and must have enough available seats for the requested party.
+        A hiker cannot have two confirmed reservations in the same time slot.
+      operationId: createReservationForHiker
+
+      security:
+        - BearerAuth: []
+
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReservationHikerCreate'
+
+      responses:
+        '201':
+          description: Reservation successfully created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReservationForHikerResponse'
+
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AppErrorResponse'
+              example:
+                name: UnauthorizedError
+                message: Authentication required
+                status: 401
+
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AppErrorResponse'
+              example:
+                name: ForbiddenError
+                message: Insufficient permissions
+                status: 403
+
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AppErrorResponse'
+              examples:
+                HikerNotFound:
+                  summary: Hiker not found
+                  value:
+                    name: NotFoundError
+                    message: hiker not found
+                    status: 404
+                SlotNotFound:
+                  summary: Time slot not found
+                  value:
+                    name: NotFoundError
+                    message: time slot not found
+                    status: 404
+
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AppErrorResponse'
+              examples:
+                ExistingEmail:
+                  summary: Email already registered
+                  value:
+                    name: ConflictError
+                    message: A user with this email already exists
+                    status: 409
+                SlotNotOpen:
+                  summary: Time slot not open
+                  value:
+                    name: ConflictError
+                    message: time slot is not open
+                    status: 409
+                AlreadyBooked:
+                  summary: Hiker already booked in this time slot
+                  value:
+                    name: ConflictError
+                    message: Hiker already has a confirmed booking for this time slot.
+                    status: 409
+                SlotAlreadyStarted:
+                  summary: Time slot already started
+                  value:
+                    name: ConflictError
+                    message: The time slot has already started
+                    status: 409
+                InsufficientCapacity:
+                  summary: Not enough available seats
+                  value:
+                    name: ConflictError
+                    message: Not enough seats available
+                    status: 409
+
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AppErrorResponse'
+              example:
+                name: ValidationError
+                message: Invalid reservation data
+                status: 422
+
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AppErrorResponse'
+              example:
+                name: InternalServerError
+                message: Internal Server Error
+                status: 500
+
+  /users/find:
+    get:
+      tags:
+        - Users
+      summary: Find hikers
+      description: |
+        Searches for hikers using their name, email or phone number.
+        At least one search parameter must be provided.
+        Only employees and wardens can perform this operation.
+        Returns an empty list if no hikers match the search criteria.
+      operationId: findHikers
+
+      security:
+        - BearerAuth: []
+
+      parameters:
+        - name: name
+          in: query
+          required: false
+          description: Name used to search for hikers
+          schema:
+            type: string
+          example: John
+
+        - name: email
+          in: query
+          required: false
+          description: Email address used to search for hikers
+          schema:
+            type: string
+            format: email
+          example: john@example.com
+
+        - name: phone
+          in: query
+          required: false
+          description: Phone number used to search for hikers
+          schema:
+            type: string
+          example: "+393331234567"
+
+      responses:
+        '200':
+          description: List of matching hikers. Returns an empty list if no hikers are found.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/UserSearchResponse'
+
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AppErrorResponse'
+              example:
+                name: BadRequestError
+                message: Give a name, an email or a phone
+                status: 400
+
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AppErrorResponse'
+              example:
+                name: UnauthorizedError
+                message: Authentication required
+                status: 401
+
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AppErrorResponse'
+              example:
+                name: ForbiddenError
+                message: Insufficient permissions
+                status: 403
+
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AppErrorResponse'
+              example:
+                name: ValidationError
+                message: Invalid query parameter
+                status: 422
+
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AppErrorResponse'
+              example:
+                name: InternalServerError
+                message: Internal Server Error
+                status: 500
 components:
   schemas:
     UserCreateDTO:
@@ -864,6 +1463,15 @@ components:
           type: integer
           example: 1
 
+    CopyWeek:
+      type: object
+      required:
+        - slotAdded
+      properties:
+        slotAdded:
+          type: integer
+          example: 3
+
     AppErrorResponse:
       type: object
       required:
@@ -906,6 +1514,12 @@ components:
           description: Authentication token
         user:
           $ref: '#/components/schemas/UserDetailDTO'
+        mustChangePassword:
+          type: boolean
+          default: false
+          description: |
+            True at the first login of an account created by an employee (story MH-07).
+            The token then works only for /auth/recovery-password/setPassword, so the user must set a new password first.
     UserDetailDTO:
       type: object
       required:
@@ -966,7 +1580,7 @@ components:
         tables:
           type: array
           items:
-            $ref: '#/components/schemas/Table'
+            $ref: '#/components/schemas/TableCreation'
 
     SlotResponse:
       type: object
@@ -1013,6 +1627,17 @@ components:
         seats:
           type: integer
           example: 4
+
+    TableCreation:
+      description: A table of a new slot; the area is saved only for a table used for the first time, a table that exists keeps its own
+      allOf:
+        - $ref: '#/components/schemas/Table'
+        - type: object
+          properties:
+            location:
+              type: string
+              maxLength: 100
+              example: Terrace
 
     MealType:
       type: string
@@ -1147,7 +1772,7 @@ components:
           example: 1
         booking_reference:
           type: string
-          example: MH-2026-0001
+          example: MH-20261129-DA0862
         user_id:
           type: integer
           example: 10
@@ -1243,3 +1868,171 @@ components:
           description: The new list of requirements, which replaces the old one; an empty list removes them
           items:
             $ref: '#/components/schemas/SpecialRequirementDTO'
+    EmailUserDTO:
+      type: object
+      required:
+        - email
+      properties:
+        email:
+          type: string
+          format: email
+          example: hiker@example.com
+
+    ResponseResetPassword:
+      type: object
+      properties:
+        msg:
+          type: string
+          default: If an account with this email exists, you will receive a password reset link
+          example: If an account with this email exists, you will receive a password reset link
+    SetPasswordDTO:
+      type: object
+      required:
+        - email
+        - password
+      properties:
+        email:
+          type: string
+          format: email
+          minLength: 5
+          maxLength: 100
+          example: hiker@example.com
+        password:
+          type: string
+          minLength: 8
+          example: newSecurePassword123
+    ReservationHikerCreate:
+      type: object
+      required:
+        - slot_id
+        - party_size
+        - hiker_type
+        - contact_name
+      properties:
+        slot_id:
+          type: integer
+          description: ID of the selected time slot
+          example: 1
+
+        party_size:
+          type: integer
+          minimum: 1
+          description: Number of people in the party
+          example: 3
+
+        hiker_type:
+          type: string
+          enum:
+            - New
+            - Present
+            - Temporary
+          description: Type of hiker for whom the reservation is created
+          example: New
+
+        contact_name:
+          type: string
+          description: Full name of the contact hiker
+          example: Mario Rossi
+
+        contact_email:
+          type: string
+          format: email
+          minLength: 5
+          maxLength: 100
+          nullable: true
+          description: Email for booking confirmation
+          example: mario@example.com
+
+        contact_phone:
+          type: string
+          nullable: true
+          description: Mobile number
+          example: "+393331234567"
+
+        special_requirements:
+          type: array
+          items:
+            $ref: '#/components/schemas/SpecialRequirementDTO'
+          description: Dietary requirements and allergies
+          default: []
+
+        user_info:
+          allOf:
+            - $ref: '#/components/schemas/UserDetailReservationDTO'
+          nullable: true
+          description: |
+            User information.
+            Required logically for NEW and PRESENT hikers.
+            Not needed for Temporary hikers.
+    UserDetailReservationDTO:
+      type: object
+      properties:
+        id:
+          type: integer
+          nullable: true
+          example: 12
+
+        email:
+          type: string
+          format: email
+          minLength: 5
+          maxLength: 100
+          nullable: true
+          example: mario@example.com
+
+        firstName:
+          type: string
+          minLength: 1
+          maxLength: 100
+          nullable: true
+          example: Mario
+
+        lastName:
+          type: string
+          minLength: 1
+          maxLength: 100
+          nullable: true
+          example: Rossi
+
+        phone:
+          type: string
+          nullable: true
+          example: "+393331234567"
+
+        emergencyContact:
+          type: string
+          nullable: true
+
+    ReservationForHikerResponse:
+      allOf:
+        - $ref: '#/components/schemas/ReservationResponse'
+        - type: object
+          properties:
+            generated_password:
+              type: string
+              nullable: true
+              description: Generated password for a newly created hiker account
+              example: "k7PqR2mXwT9d"
+    UserSearchResponse:
+      type: object
+      properties:
+        id:
+          type: integer
+        email:
+          type: string
+          format: email
+        firstName:
+          type: string
+        lastName:
+          type: string
+        phone:
+          type: string
+          nullable: true
+        emergencyContact:
+          type: string
+          nullable: true
+      required:
+        - id
+        - email
+        - firstName
+        - lastName

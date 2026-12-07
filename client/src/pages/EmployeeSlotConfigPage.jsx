@@ -1,377 +1,608 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Button, DatePicker, Form, Input, InputNumber, Select, TimePicker } from 'antd';
+import { AutoComplete, Button, DatePicker, Form, Input, InputNumber, Modal, Select, TimePicker } from 'antd';
+import enGB from 'antd/es/date-picker/locale/en_GB';
 import dayjs from 'dayjs';
-import { Link, Navigate } from 'react-router';
+import 'dayjs/locale/en-gb';
+import { Navigate } from 'react-router';
 import { apiRequest } from '../api/api.js';
 import { useAuth } from '../auth/AuthContext.jsx';
 import { useToast } from '../components/ToastProvider.jsx';
-import { getSlotId, localDateString, normalizeSlots } from '../utils/slots.js';
+import { DATE_INPUT_FORMATS, formatDate, formatSlotLabel, formatWeekRange, getSlotId, localDateString, mondayOfWeek, normalizeSlots } from '../utils/slots.js';
 
-function createTable(tableNumber = '', seats = 2) {
-  return {
-    id: globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random()}`,
-    tableNumber,
-    seats,
-  };
+const staffRoles = new Set(['Employee', 'Warden']);
+
+// times are "HH:MM", so comparing the strings compares the times
+function overlaps(a, b) {
+  return a.startTime < b.endTime && a.endTime > b.startTime;
 }
 
-function slotLabel(slot) {
-  const seats = slot.tables.reduce((sum, table) => sum + table.seats, 0);
-  return `${slot.date} ${slot.startTime}–${slot.endTime} (${slot.tables.length} tables / ${seats} seats)`;
+function areaOf(table) {
+  return table.location?.trim() || 'Other tables';
 }
 
-// the warden manages the hut, so they set up times and tables like an employee
-const staffRoles = ['Employee', 'Warden'];
-
-// Enter in a date or time field confirms that value only, it must not send the half-filled form;
-// it runs on the form, after the picker has already taken the typed value
 function keepEnterInField(event) {
   if (event.key === 'Enter' && event.target.closest('.ant-picker')) event.preventDefault();
 }
 
+function slotCount(count) {
+  return `${count} service time${count === 1 ? '' : 's'}`;
+}
+
 function EmployeeSlotConfigPage() {
   const { session } = useAuth();
-  const [formData, setFormData] = useState({
-    slotDate: localDateString(),
-    startTime: '',
-    endTime: '',
-    mealType: '',
-    tables: [],
-  });
+  const notify = useToast();
+  const [slotDate, setSlotDate] = useState(localDateString());
+  // the same object until the date changes: a new one at every render makes the picker drop what is being typed
+  const slotDay = useMemo(() => (slotDate ? dayjs(slotDate) : null), [slotDate]);
+  const [timeSlots, setTimeSlots] = useState([]);
+  const [tables, setTables] = useState([]);
+  // until the tables arrive the page says so, instead of "No tables yet"
+  const [tablesLoaded, setTablesLoaded] = useState(false);
+  const [selectedTimeId, setSelectedTimeId] = useState('');
+  const [selectedTableIds, setSelectedTableIds] = useState([]);
   const [copySourceOptions, setCopySourceOptions] = useState([]);
   const [selectedSourceSlotId, setSelectedSourceSlotId] = useState('');
-  const [isLoadingSources, setIsLoadingSources] = useState(false);
+  const [savedSlots, setSavedSlots] = useState([]);
+  const [scheduleLoading, setScheduleLoading] = useState(true);
+  const [scheduleLoadError, setScheduleLoadError] = useState('');
+  const [scheduleReloadKey, setScheduleReloadKey] = useState(0);
+  // the Monday of the week to copy, so its menu names whole weeks
+  const [sourceWeek, setSourceWeek] = useState('');
+  // any day of the week the copy goes to, next Monday unless chosen otherwise
+  const [targetDay, setTargetDay] = useState(() => mondayOfWeek(localDateString()).add(7, 'day').format('YYYY-MM-DD'));
+  const [copyConfirmOpen, setCopyConfirmOpen] = useState(false);
+  const [isCopyingWeek, setIsCopyingWeek] = useState(false);
+  const [copyWeekError, setCopyWeekError] = useState('');
+  const [isLoading, setIsLoading] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
-  const [sourceRefreshKey, setSourceRefreshKey] = useState(0);
-  const notify = useToast();
+  const [newTimeOpen, setNewTimeOpen] = useState(false);
+  const [newTableOpen, setNewTableOpen] = useState(false);
+  const [newTimeForm] = Form.useForm();
+  const [newTableForm] = Form.useForm();
+
+  // service times and tables are the same on every date: load them once,
+  // so a new time or table not saved yet is not lost when the date changes
+  useEffect(() => {
+    if (!session?.isAuthenticated || !staffRoles.has(session.userProfile.role)) return undefined;
+    let active = true;
+    Promise.all([
+      apiRequest('/slots/times', { headers: { Authorization: `Bearer ${session.token}` } }),
+      apiRequest('/slots/tables', { headers: { Authorization: `Bearer ${session.token}` } }),
+    ]).then(([times, physicalTables]) => {
+      if (!active) return;
+      setTimeSlots(Array.isArray(times) ? times : []);
+      setTables(Array.isArray(physicalTables) ? physicalTables : []);
+    }).catch(error => {
+      if (active) notify(error.message || 'Could not load service times and tables.');
+    }).finally(() => { if (active) setTablesLoaded(true); });
+    return () => { active = false; };
+  }, [session, notify]);
+
+  // only the slots already saved change with the date
+  useEffect(() => {
+    if (!session?.isAuthenticated || !staffRoles.has(session.userProfile.role)) return undefined;
+    let active = true;
+    queueMicrotask(() => { if (active) setIsLoading(true); });
+    apiRequest(`/slots?date=${encodeURIComponent(slotDate)}`, { headers: { Authorization: `Bearer ${session.token}` } }).then(savedSlots => {
+      if (!active) return;
+      setCopySourceOptions(normalizeSlots(savedSlots));
+      // the chosen tables stay: preparing the next day often starts from the same ones
+      setSelectedSourceSlotId('');
+      setSelectedTimeId('');
+    }).catch(error => {
+      if (active) notify(error.message || 'Could not load the service times saved on this date.');
+    }).finally(() => { if (active) setIsLoading(false); });
+    return () => { active = false; };
+  }, [session, slotDate, notify, scheduleReloadKey]);
 
   useEffect(() => {
-    if (!session?.isAuthenticated || !staffRoles.includes(session.userProfile.role)) return undefined;
+    if (!session?.isAuthenticated || !staffRoles.has(session.userProfile.role)) return undefined;
     let active = true;
     queueMicrotask(() => {
       if (active) {
-        setIsLoadingSources(true);
-        setCopySourceOptions([]);
-        setSelectedSourceSlotId('');
+        setScheduleLoading(true);
+        setScheduleLoadError('');
       }
     });
-    apiRequest(`/slots?date=${encodeURIComponent(formData.slotDate)}`, {
-      headers: { Authorization: `Bearer ${session.token}` },
-    })
-      .then(result => {
-        if (active) setCopySourceOptions(normalizeSlots(result));
-      })
-      .catch(error => {
-        if (active) notify(error.message || 'Could not load saved time slots.');
-      })
-      .finally(() => {
-        if (active) setIsLoadingSources(false);
+    apiRequest('/slots', { headers: { Authorization: `Bearer ${session.token}` } }).then(response => {
+      if (active) setSavedSlots(normalizeSlots(response));
+    }).catch(error => {
+      if (!active) return;
+      setScheduleLoadError(error.message || 'Could not load saved weekly schedules.');
+      notify(error.message || 'Could not load saved weekly schedules.');
+    }).finally(() => {
+      if (active) setScheduleLoading(false);
+    });
+    return () => { active = false; };
+  }, [session, notify, scheduleReloadKey]);
+
+  // /slots/times lists every saved slot of every date, but a service time is reused on any date:
+  // keep one entry per start, end and meal
+  const availableTimeSlots = useMemo(() => {
+    const byTime = new Map();
+    for (const slot of timeSlots) {
+      const key = `${slot.startTime}-${slot.endTime}-${slot.mealType ?? ''}`;
+      if (!byTime.has(key)) byTime.set(key, slot);
+    }
+    return [...byTime.values()].sort((a, b) => a.startTime.localeCompare(b.startTime));
+  }, [timeSlots]);
+  // saved slots with tables to reuse (MH-02, PO #17), the closest to the chosen date first, an earlier day before a later one
+  const sourceSlots = useMemo(() => timeSlots
+    .filter(slot => !slot.isDraft && slot.date && slot.tableCount !== 0)
+    .map(slot => ({ slot, distance: Math.abs(dayjs(slot.date).diff(dayjs(slotDate), 'day')), later: slot.date > slotDate }))
+    .sort((a, b) => a.distance - b.distance || a.later - b.later || a.slot.startTime.localeCompare(b.slot.startTime))
+    .map(item => item.slot), [timeSlots, slotDate]);
+  // the menu: the week before the chosen day and the day itself, by day, plus the slot the tables came from
+  const sourceGroups = useMemo(() => {
+    const from = dayjs(slotDate).subtract(7, 'day').format('YYYY-MM-DD');
+    const shown = sourceSlots
+      .filter(slot => (slot.date >= from && slot.date <= slotDate) || String(slot.id) === String(selectedSourceSlotId))
+      .sort((a, b) => b.date.localeCompare(a.date) || a.startTime.localeCompare(b.startTime));
+    const days = new Map();
+    for (const slot of shown) {
+      if (!days.has(slot.date)) days.set(slot.date, { label: formatDate(slot.date), options: [] });
+      days.get(slot.date).options.push({
+        value: String(slot.id),
+        // a server older than tableCount gives no number: then the line says only the time
+        label: Number.isInteger(slot.tableCount)
+          ? `${formatSlotLabel(slot)} with ${slot.tableCount} ${slot.tableCount === 1 ? 'table' : 'tables'}`
+          : formatSlotLabel(slot),
+        search: `${formatDate(slot.date)} ${formatSlotLabel(slot)}`,
       });
-    return () => {
-      active = false;
-    };
-  }, [formData.slotDate, session, sourceRefreshKey, notify]);
+    }
+    return [...days.values()];
+  }, [sourceSlots, slotDate, selectedSourceSlotId]);
+  const selectedTables = tables.filter(table => selectedTableIds.includes(String(table.id)));
+  const totalCapacity = selectedTables.reduce((total, table) => total + table.capacity, 0);
+  const chosenText = selectedTables.length
+    ? `${selectedTables.length} ${selectedTables.length === 1 ? 'table' : 'tables'} chosen, ${totalCapacity} seats`
+    : 'No tables chosen';
+  // the tables shown under their area, in the order the areas first appear
+  const tableAreas = [...new Set(tables.map(areaOf))];
+  // the areas typed so far, offered when a new table is defined
+  const knownAreas = [...new Set(tables.map(table => (table.location || '').trim()).filter(Boolean))];
+  // the saved slots of every week, by its Monday
+  const slotsByWeek = useMemo(() => {
+    const weeks = new Map();
+    for (const slot of savedSlots) {
+      const monday = mondayOfWeek(slot.date).format('YYYY-MM-DD');
+      if (!weeks.has(monday)) weeks.set(monday, []);
+      weeks.get(monday).push(slot);
+    }
+    return weeks;
+  }, [savedSlots]);
+  const sourceWeekSlots = slotsByWeek.get(sourceWeek) ?? [];
+  // the same object until the day changes, as for the date of the slot
+  const targetDayValue = useMemo(() => (targetDay ? dayjs(targetDay) : null), [targetDay]);
+  const targetWeek = targetDay ? mondayOfWeek(targetDay).format('YYYY-MM-DD') : '';
+  // the saved slots the copy deletes in the destination week
+  const targetWeekSlotCount = slotsByWeek.get(targetWeek)?.length ?? 0;
+  const savedWeeksLoading = scheduleLoading && !savedSlots.length;
+  const nextMonday = mondayOfWeek(localDateString()).add(7, 'day');
+  // any week with saved slots can be copied, in the order of the calendar; in the menu a week is only its days,
+  // its slots are on the line below the menu
+  const sourceWeekOptions = [...slotsByWeek.keys()].sort((a, b) => a.localeCompare(b)).map(monday => ({ value: monday, label: formatWeekRange(monday) }));
 
-  const totalCapacity = useMemo(
-    () => formData.tables.reduce((total, table) => total + (Number(table.seats) || 0), 0),
-    [formData.tables]
-  );
-
-  if (!session?.isAuthenticated || !staffRoles.includes(session.userProfile.role)) {
-    return <Navigate to="/login" replace />;
+  function chooseSourceWeek(week) {
+    setSourceWeek(week);
+    // a week is not copied onto itself
+    if (week === targetWeek) setTargetDay('');
   }
 
-  function updateForm(field, value) {
-    setFormData(current => ({ ...current, [field]: value }));
+  if (!session?.isAuthenticated || !staffRoles.has(session.userProfile.role)) return <Navigate to="/login" replace />;
+
+  function copyWeeklySchedule() {
+    setCopyWeekError('');
+    setCopyConfirmOpen(true);
   }
 
-  function updateTable(tableId, field, value) {
-    setFormData(current => ({
-      ...current,
-      tables: current.tables.map(table =>
-        table.id === tableId ? { ...table, [field]: value } : table
-      ),
+  function closeCopyConfirmation() {
+    if (isCopyingWeek) return;
+    setCopyConfirmOpen(false);
+    setCopyWeekError('');
+  }
+
+  function buildCopyWeekPayload() {
+    return sourceWeekSlots.map(slot => ({
+      date: dayjs(targetWeek)
+        .add((dayjs(slot.date).day() + 6) % 7, 'day')
+        .format('YYYY-MM-DD'),
+      startTime: slot.startTime,
+      endTime: slot.endTime,
+      ...(slot.mealType ? { mealType: slot.mealType } : {}),
+      tables: slot.tables.map(table => ({
+        tableNumber: table.tableNumber,
+        seats: table.seats,
+      })),
     }));
   }
 
-  function addTable() {
-    setFormData(current => ({ ...current, tables: [...current.tables, createTable()] }));
-  }
-
-  function removeTable(tableId) {
-    setFormData(current => ({
-      ...current,
-      tables: current.tables.filter(table => table.id !== tableId),
-    }));
-  }
-
-  function copyTables() {
-    if (!selectedSourceSlotId) {
-      notify('Choose a saved time slot to copy first.');
-      return;
-    }
-    const source = copySourceOptions.find(
-      slot => String(getSlotId(slot)) === String(selectedSourceSlotId)
-    );
-    if (!source) {
-      notify('The selected saved time slot is no longer available.');
-      return;
-    }
-    setFormData(current => ({
-      ...current,
-      tables: source.tables.map(table => createTable(table.tableNumber, table.seats)),
-    }));
-    notify(`Copied ${source.tables.length} table${source.tables.length === 1 ? '' : 's'} from the selected time slot.`, 'success');
-  }
-
-  function validate() {
-    if (!formData.slotDate || !formData.startTime || !formData.endTime)
-      return 'Date, start time, and end time are required.';
-    if (formData.startTime >= formData.endTime) return 'End time must be later than start time.';
-    if (formData.tables.length === 0) return 'Add at least one table to this time slot.';
-    if (formData.tables.some(table => !String(table.tableNumber).trim()))
-      return 'Enter a number for every table.';
-    if (
-      formData.tables.some(
-        table => !Number.isInteger(Number(table.seats)) || Number(table.seats) < 1
-      )
-    )
-      return 'Each table must have at least one seat.';
-    const numbers = formData.tables.map(table => String(table.tableNumber).trim().toLowerCase());
-    if (new Set(numbers).size !== numbers.length)
-      return 'Table numbers must be unique within this time slot.';
-    return '';
-  }
-
-  async function handleSubmit() {
-    const validationMessage = validate();
-    if (validationMessage) {
-      notify(validationMessage);
-      return;
-    }
-
-    setIsSaving(true);
+  async function confirmCopyWeeklySchedule() {
+    setIsCopyingWeek(true);
+    setCopyWeekError('');
     try {
-      await apiRequest('/slots', {
+      const response = await apiRequest('/slots/copy-week', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
           Authorization: `Bearer ${session.token}`,
         },
+        body: JSON.stringify(buildCopyWeekPayload()),
+      });
+      notify(`${response.slotAdded} service time${response.slotAdded === 1 ? '' : 's'} copied to ${formatWeekRange(targetWeek)}.`, 'success');
+      setCopyConfirmOpen(false);
+      setScheduleReloadKey(current => current + 1);
+      // the copied slots can now give their tables to the next ones, as after a save
+      const times = await apiRequest('/slots/times', { headers: { Authorization: `Bearer ${session.token}` } });
+      setTimeSlots(current => [...(Array.isArray(times) ? times : []), ...current.filter(slot => slot.isDraft)]);
+    } catch (error) {
+      setCopyWeekError(error.message || 'Could not copy the weekly schedule.');
+    } finally {
+      setIsCopyingWeek(false);
+    }
+  }
+
+  function createTime(values) {
+    const draftSlot = {
+      id: `draft-time-${Date.now()}`,
+      date: slotDate,
+      startTime: values.startTime.format('HH:mm'),
+      endTime: values.endTime.format('HH:mm'),
+      mealType: values.mealType,
+      isDraft: true,
+    };
+    if (copySourceOptions.some(saved => overlaps(draftSlot, saved))) {
+      newTimeForm.setFields([{ name: 'startTime', errors: ['This time overlaps a service time already saved on this date.'] }]);
+      return;
+    }
+    setTimeSlots(current => [...current, draftSlot]);
+    setSelectedTimeId(String(draftSlot.id));
+    setNewTimeOpen(false);
+    newTimeForm.resetFields();
+    notify('Service time added to this unsaved configuration.', 'success');
+  }
+
+  function createTable(values) {
+    const duplicate = tables.some(table => table.tableNumber.trim().toLowerCase() === values.tableNumber.trim().toLowerCase());
+    if (duplicate) {
+      newTableForm.setFields([{ name: 'tableNumber', errors: ['This table number already exists.'] }]);
+      return;
+    }
+    // "terrace" or "Terrace " joins the existing Terrace instead of starting a second area
+    const typedArea = (values.location || '').trim();
+    const draftTable = {
+      id: `draft-table-${Date.now()}`,
+      tableNumber: values.tableNumber.trim(),
+      capacity: values.capacity,
+      location: knownAreas.find(area => area.toLowerCase() === typedArea.toLowerCase()) || typedArea,
+      isDraft: true,
+    };
+    setTables(current => [...current, draftTable]);
+    setSelectedTableIds(current => [...current, String(draftTable.id)]);
+    setNewTableOpen(false);
+    newTableForm.resetFields();
+    notify('Table added to this unsaved configuration.', 'success');
+  }
+
+  // a service time starts from the tables it had the last time it was saved, on any day: the employee only checks them
+  function chooseTime(id) {
+    setSelectedTimeId(id);
+    const chosen = timeSlots.find(slot => String(slot.id) === String(id));
+    const key = slot => `${slot.startTime}-${slot.endTime}-${slot.mealType ?? ''}`;
+    // the last day before the chosen one with this time; only when there is none, the closest day after it
+    const same = chosen ? sourceSlots.filter(slot => key(slot) === key(chosen)) : [];
+    const lastTime = same.filter(slot => slot.date < slotDate).sort((a, b) => b.date.localeCompare(a.date))[0] ?? same[0];
+    if (lastTime) void applyTablesOf(lastTime);
+  }
+
+  // the tables of a saved slot become the selection, by their exact saved name, never an unsaved table of this page
+  async function applyTablesOf(source) {
+    if (!source) return;
+    setSelectedSourceSlotId(String(source.id));
+    const auth = { headers: { Authorization: `Bearer ${session.token}` } };
+    try {
+      const saved = normalizeSlots(await apiRequest(`/slots?date=${encodeURIComponent(source.date)}`, auth));
+      const names = (saved.find(slot => String(getSlotId(slot)) === String(source.id))?.tables ?? []).map(table => table.tableNumber);
+      if (!names.length) { notify('That service time has no tables, so the selection stays as it is.'); return; }
+      let known = tables.filter(table => !table.isDraft);
+      if (names.some(name => !known.some(table => table.tableNumber === name))) {
+        // a table added by a colleague after this page was opened
+        known = await apiRequest('/slots/tables', auth);
+        setTables(current => [...known, ...current.filter(table => table.isDraft)]);
+      }
+      const ids = known.filter(table => names.includes(table.tableNumber)).map(table => String(table.id));
+      setSelectedTableIds(ids);
+      if (ids.length < names.length) notify(`${names.length - ids.length} of its tables could not be found, check the selection.`);
+    } catch (error) { notify(error.message || 'Could not read the tables of that service time.'); }
+  }
+
+  async function handleSubmit() {
+    const selectedTime = timeSlots.find(slot => String(slot.id) === String(selectedTimeId));
+    if (!selectedTime) { notify('Choose a defined service time first.'); return; }
+    if (!selectedTables.length) { notify('Select at least one table for this service time.'); return; }
+    setIsSaving(true);
+    try {
+      await apiRequest('/slots', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.token}` },
         body: JSON.stringify({
-          date: formData.slotDate,
-          startTime: formData.startTime,
-          endTime: formData.endTime,
-          ...(formData.mealType ? { mealType: formData.mealType } : {}),
-          tables: formData.tables.map(({ tableNumber, seats }) => ({
-            tableNumber: String(tableNumber).trim(),
-            seats: Number(seats),
+          date: slotDate,
+          startTime: selectedTime.startTime,
+          endTime: selectedTime.endTime,
+          ...(selectedTime.mealType ? { mealType: selectedTime.mealType } : {}),
+          tables: selectedTables.map(table => ({
+            tableNumber: table.tableNumber,
+            seats: table.capacity,
+            ...(table.location ? { location: table.location } : {}),
           })),
         }),
       });
-      notify('Time slot and table configuration saved.', 'success');
-      setSourceRefreshKey(current => current + 1);
-    } catch (error) {
-      notify(error.message || 'Could not save this time slot.');
-    } finally {
-      setIsSaving(false);
-    }
+      notify(`Saved for ${formatDate(slotDate)}.`, 'success');
+      const savedForDate = normalizeSlots(await apiRequest(`/slots?date=${encodeURIComponent(slotDate)}`, { headers: { Authorization: `Bearer ${session.token}` } }));
+      setCopySourceOptions(savedForDate);
+      // the week to copy counts it too
+      setSavedSlots(current => [...current.filter(slot => slot.date !== slotDate), ...savedForDate]);
+      // the slot just saved can now give its tables to the next ones
+      const times = await apiRequest('/slots/times', { headers: { Authorization: `Bearer ${session.token}` } });
+      setTimeSlots(current => [...(Array.isArray(times) ? times : []), ...current.filter(slot => slot.isDraft)]);
+      setSelectedSourceSlotId('');
+      // the saved time is now greyed out, so it does not stay selected
+      setSelectedTimeId('');
+    } catch (error) { notify(error.message || 'Could not save this service time.'); }
+    finally { setIsSaving(false); }
   }
 
   return (
     <main className="page slot-page">
       <header className="slot-page-header">
         <div>
-          <Link className="back-link" to={`/home/${session.userProfile.role.toLowerCase()}`}>
-            ← Back
-          </Link>
-          <p className="eyebrow">MOUNTAINHUT · EMPLOYEE TOOLS</p>
-          <h1>Service slots &amp; table setup</h1>
-          <p className="form-intro">Set service times and build a table layout for any date.</p>
-        </div>
-        <div className="capacity-card" aria-live="polite">
-          <span>Total capacity</span>
-          <strong>{totalCapacity}</strong>
-          <small>seats in this slot</small>
+          <h1>Times &amp; tables</h1>
+          <p className="form-intro">Open a time on a day and choose the tables it uses.</p>
         </div>
       </header>
 
       <Form className="slot-form mh-form" onFinish={handleSubmit} onKeyDown={keepEnterInField} noValidate>
         <section className="slot-panel" aria-labelledby="slot-details-title">
           <div className="section-heading">
-            <div>
-              <span className="section-step">01</span>
-              <h2 id="slot-details-title">Service time</h2>
-            </div>
-            <p>Create multiple service rounds on the same date.</p>
+            <div><span className="section-step">01</span><h2 id="slot-details-title">Service time</h2></div>
           </div>
-
           <div className="slot-form-grid">
             <label className="form-field">
-              <span>
-                Date{' '}
-                <span className="required-mark" aria-hidden="true">
-                  *
-                </span>
-              </span>
+              <span>Date <span className="required-mark">*</span></span>
               <DatePicker
                 className="mh-control"
-                format="YYYY-MM-DD"
-                value={formData.slotDate ? dayjs(formData.slotDate) : null}
-                onChange={date => updateForm('slotDate', date ? date.format('YYYY-MM-DD') : '')}
+                format={DATE_INPUT_FORMATS}
+                value={slotDay}
+                disabledDate={date => date.isBefore(dayjs(localDateString()), 'day')}
+                onChange={date => setSlotDate(date ? date.format('YYYY-MM-DD') : '')}
                 allowClear={false}
               />
             </label>
             <label className="form-field">
-              <span>
-                Starting time{' '}
-                <span className="required-mark" aria-hidden="true">
-                  *
-                </span>
-              </span>
-              <TimePicker
-                className="mh-control"
-                format="HH:mm"
-                value={formData.startTime ? dayjs(`2000-01-01T${formData.startTime}`) : null}
-                onChange={time => updateForm('startTime', time ? time.format('HH:mm') : '')}
-                allowClear
-              />
-            </label>
-            <label className="form-field">
-              <span>
-                Ending time{' '}
-                <span className="required-mark" aria-hidden="true">
-                  *
-                </span>
-              </span>
-              <TimePicker
-                className="mh-control"
-                format="HH:mm"
-                value={formData.endTime ? dayjs(`2000-01-01T${formData.endTime}`) : null}
-                onChange={time => updateForm('endTime', time ? time.format('HH:mm') : '')}
-                allowClear
-              />
-            </label>
-            <label className="form-field">
-              <span>
-                Meal type <span className="optional-mark">(optional)</span>
-              </span>
+              <span>Service time <span className="required-mark">*</span></span>
               <Select
                 className="mh-control"
-                value={formData.mealType || undefined}
-                placeholder="Select a meal type"
-                onChange={value => updateForm('mealType', value || '')}
-                options={[
-                  { value: 'Lunch', label: 'Lunch' },
-                  { value: 'Dinner', label: 'Dinner' },
-                  { value: 'Snack', label: 'Snack' },
-                ]}
+                value={selectedTimeId || undefined}
+                placeholder={isLoading ? 'Loading service times…' : 'Choose a service time'}
+                onChange={chooseTime}
+                loading={isLoading}
+                options={availableTimeSlots.map(slot => ({
+                  value: String(slot.id),
+                  label: formatSlotLabel(slot),
+                  // greyed out when it overlaps a slot already saved on this date: the backend refuses it,
+                  // and the same times would only save that slot again (changing a slot is MH-19)
+                  disabled: copySourceOptions.some(saved => overlaps(slot, saved)),
+                }))}
               />
             </label>
+            <div className="form-field slot-definition-action">
+              <span aria-hidden="true">&nbsp;</span>
+              <Button className="add-table-button define-slot-button" htmlType="button" onClick={() => setNewTimeOpen(true)}>
+                + New service time
+              </Button>
+            </div>
           </div>
         </section>
 
         <section className="slot-panel" aria-labelledby="tables-title">
           <div className="section-heading">
-            <div>
-              <span className="section-step">02</span>
-              <h2 id="tables-title">Tables &amp; seats</h2>
-            </div>
-            <p>Choose a layout that fits this date and service.</p>
+            <div><span className="section-step">02</span><h2 id="tables-title">Tables</h2></div>
+            {/* the total next to the tables while they are chosen; on a phone it is in the bar with Save instead */}
+            <p className="tables-chosen" aria-live="polite">{chosenText}</p>
           </div>
-
-          <div className="copy-toolbar">
-            <label className="form-field copy-select-field">
-              <span>Copy the tables of a previous slot</span>
-              <Select
-                className="mh-control"
-                value={selectedSourceSlotId || undefined}
-                placeholder={isLoadingSources
-                  ? 'Loading saved slots…'
-                  : copySourceOptions.length
-                    ? 'Choose a saved time slot'
-                    : 'No saved slots for this date'}
-                onChange={value => setSelectedSourceSlotId(value)}
-                disabled={isLoadingSources || copySourceOptions.length === 0}
-                loading={isLoadingSources}
-                options={copySourceOptions.map(slot => ({
-                  value: String(getSlotId(slot)),
-                  label: slotLabel(slot),
-                }))}
-              />
-            </label>
-            <Button
-              className="secondary-button copy-button"
-              htmlType="button"
-              onClick={copyTables}
-              disabled={isLoadingSources || !copySourceOptions.length}
-            >
-              Copy table configuration
-            </Button>
-          </div>
-
-          <div className="table-list-heading" aria-hidden="true">
-            <span>Table number</span>
-            <span>Seats</span>
-            <span />
-          </div>
-          {formData.tables.length === 0 ? (
-            <div className="empty-tables">
-              <strong>No tables added yet</strong>
-              <span>Add a table or copy a saved configuration to get started.</span>
-            </div>
-          ) : (
-            <div className="table-list">
-              {formData.tables.map((table, index) => (
-                <div className="table-row" key={table.id}>
-                  <span className="table-index">{String(index + 1).padStart(2, '0')}</span>
-                  <label className="sr-only" htmlFor={`table-number-${table.id}`}>
-                    Table number {index + 1}
-                  </label>
-                  <Input
-                    className="mh-control"
-                    id={`table-number-${table.id}`}
-                    value={table.tableNumber}
-                    placeholder="e.g. T1"
-                    onChange={event => updateTable(table.id, 'tableNumber', event.target.value)}
-                    aria-label={`Table number ${index + 1}`}
-                  />
-                  <label className="sr-only" htmlFor={`table-seats-${table.id}`}>
-                    Seats at table {index + 1}
-                  </label>
-                  <InputNumber
-                    className="mh-control"
-                    id={`table-seats-${table.id}`}
-                    min={1}
-                    step={1}
-                    value={table.seats}
-                    onChange={value => updateTable(table.id, 'seats', value ?? '')}
-                    aria-label={`Seats at table ${index + 1}`}
-                  />
-                  <Button
-                    className="remove-table-button"
-                    htmlType="button"
-                    onClick={() => removeTable(table.id)}
-                    aria-label={`Remove table ${index + 1}`}
+          <label className="form-field slot-source-field">
+            <span>Start from the tables of</span>
+            <Select
+              className="mh-control"
+              showSearch
+              filterOption={(typed, option) => (option.search || '').toLowerCase().includes(typed.toLowerCase())}
+              value={selectedSourceSlotId || undefined}
+              // the chosen slot is shown with its day, which in the menu is the title of the group
+              labelRender={({ value }) => {
+                const slot = sourceSlots.find(item => String(item.id) === String(value));
+                return slot ? `${formatSlotLabel(slot)} on ${formatDate(slot.date)}` : value;
+              }}
+              // while the saved times load it does not say there are none
+              placeholder={sourceGroups.length || !tablesLoaded ? 'Choose one of the week before' : 'None saved in the week before'}
+              onChange={id => applyTablesOf(sourceSlots.find(slot => String(slot.id) === String(id)))}
+              disabled={!sourceGroups.length}
+              options={sourceGroups}
+            />
+          </label>
+          {tables.length ? <fieldset className="table-list" aria-label="Defined tables">
+            {tableAreas.map(area => <div className="table-area" key={area}>
+              <h3 className="table-area-title">{area}</h3>
+              <div className="table-area-cards">
+                {tables.filter(table => areaOf(table) === area).map(table => {
+                  const id = String(table.id);
+                  const selected = selectedTableIds.includes(id);
+                  return <button
+                    className={`table-row table-choice-card${selected ? ' table-choice-card-selected' : ''}`}
+                    type="button"
+                    key={table.id}
+                    aria-pressed={selected}
+                    onClick={() => setSelectedTableIds(current => selected ? current.filter(other => other !== id) : [...current, id])}
                   >
-                    Remove
-                  </Button>
-                </div>
-              ))}
-            </div>
-          )}
-          <Button className="add-table-button" htmlType="button" onClick={addTable}>
-            + Add a table
-          </Button>
+                    <span className="table-index">{table.tableNumber}</span>
+                    <span>{table.capacity} seats</span>
+                  </button>;
+                })}
+              </div>
+            </div>)}
+          </fieldset> : <div className="empty-tables" aria-busy={!tablesLoaded}>
+            {tablesLoaded
+              ? <><strong>No tables yet</strong><span>Add one with + New table.</span></>
+              : <span>Loading tables…</span>}
+          </div>}
+          <div className="table-actions">
+            <Button
+              className="secondary-button clear-selection-button"
+              htmlType="button"
+              onClick={() => setSelectedTableIds([])}
+              disabled={!selectedTableIds.length}
+            >
+              Clear selection
+            </Button>
+            <Button className="add-table-button" htmlType="button" onClick={() => setNewTableOpen(true)}>+ New table</Button>
+          </div>
         </section>
 
         <footer className="slot-form-footer">
-          <span>Changes are saved to the selected date and time.</span>
-          <Button className="submit-button save-slot-button" type="primary" htmlType="submit" loading={isSaving}>
-            {isSaving ? 'Saving configuration…' : 'Save time slot'}
-          </Button>
+          <span aria-live="polite">{chosenText}</span>
+          <Button className="submit-button save-slot-button" type="primary" htmlType="submit" loading={isSaving}>Save</Button>
         </footer>
       </Form>
+
+      <section className="slot-panel copy-week-panel" aria-labelledby="copy-week-title">
+        <div className="section-heading">
+          <div><h2 id="copy-week-title">Copy a whole week</h2></div>
+        </div>
+        <div className="copy-week-grid">
+          <label className="form-field">
+            <span>Week to copy</span>
+            <Select
+              className="mh-control"
+              value={sourceWeek || undefined}
+              loading={savedWeeksLoading}
+              placeholder="Choose a week"
+              // in the menu too, instead of the empty box of antd
+              notFoundContent={savedWeeksLoading ? 'Loading the saved weeks…' : 'No service times saved yet'}
+              options={sourceWeekOptions}
+              onChange={chooseSourceWeek}
+            />
+            <small className="field-hint">
+              {savedWeeksLoading ? 'Loading the saved weeks…' : scheduleLoadError ? 'Could not load the saved weeks' : sourceWeek ? slotCount(sourceWeekSlots.length) : sourceWeekOptions.length ? 'Any week with saved service times' : 'No service times saved yet'}
+            </small>
+          </label>
+          <label className="form-field">
+            <span>Into the week of</span>
+            <DatePicker
+              className="mh-control"
+              format={DATE_INPUT_FORMATS}
+              // British English only here, so the rows of the calendar go from Monday to Sunday like the weeks copied
+              locale={enGB}
+              value={targetDayValue}
+              // a week that has started cannot be replaced, and a week is not copied onto itself
+              disabledDate={date => date.isBefore(nextMonday, 'day') || mondayOfWeek(date).format('YYYY-MM-DD') === sourceWeek}
+              onChange={date => setTargetDay(date ? date.format('YYYY-MM-DD') : '')}
+            />
+            <small className="field-hint">
+              {targetWeek
+                ? `${formatWeekRange(targetWeek)}, ${targetWeekSlotCount ? `${slotCount(targetWeekSlotCount)} will be replaced` : 'no service times yet'}`
+                : 'Any day of a week that has not started'}
+            </small>
+          </label>
+        </div>
+        <footer className="copy-week-footer">
+          <span>Every day goes to the same day of the other week, with its times and tables.</span>
+          <Button
+            className="submit-button save-slot-button"
+            type="primary"
+            htmlType="button"
+            disabled={!sourceWeek || !targetWeek || !sourceWeekSlots.length || scheduleLoading}
+            onClick={copyWeeklySchedule}
+          >
+            Copy week
+          </Button>
+        </footer>
+      </section>
+
+      <Modal
+        open={copyConfirmOpen}
+        title="Copy a week"
+        onCancel={closeCopyConfirmation}
+        footer={[
+          <Button key="keep" onClick={closeCopyConfirmation} disabled={isCopyingWeek}>
+            Cancel
+          </Button>,
+          <Button key="copy" type="primary" loading={isCopyingWeek} onClick={confirmCopyWeeklySchedule}>
+            Copy week
+          </Button>,
+        ]}
+      >
+        <div className="confirm-window">
+          <div className="change-booking-summary">
+            <span>
+              <strong>Week to copy</strong>
+              {sourceWeek && formatWeekRange(sourceWeek)}
+              <small>{slotCount(sourceWeekSlots.length)}</small>
+            </span>
+            <span>
+              <strong>Into the week</strong>
+              {targetWeek && formatWeekRange(targetWeek)}
+              <small>{targetWeekSlotCount ? `${slotCount(targetWeekSlotCount)} replaced` : 'No service times yet'}</small>
+            </span>
+          </div>
+          <p>The service times saved now in the second week are deleted and replaced by the copy. A week with bookings cannot be replaced.</p>
+          {/* a line kept for the error, so the buttons do not move when it appears */}
+          <p className="field-error confirm-window-error" role="alert">{copyWeekError}</p>
+        </div>
+      </Modal>
+
+      <Modal title="Define a new service time" open={newTimeOpen} onCancel={() => setNewTimeOpen(false)} footer={null} destroyOnHidden>
+        <Form form={newTimeForm} layout="vertical" onFinish={createTime}>
+          <Form.Item name="startTime" label="Starting time" rules={[{ required: true }]}>
+            <TimePicker className="mh-control" format="HH:mm" />
+          </Form.Item>
+          <Form.Item
+            name="endTime"
+            label="Ending time"
+            rules={[{ required: true }, ({ getFieldValue }) => ({
+              validator(_, value) {
+                const start = getFieldValue('startTime');
+                return !start || !value || value.isAfter(start)
+                  ? Promise.resolve()
+                  : Promise.reject(new Error('End time must be later than start time.'));
+              },
+            })]}
+          >
+            <TimePicker className="mh-control" format="HH:mm" />
+          </Form.Item>
+          <Form.Item name="mealType" label="Meal type" rules={[{ required: true }]}>
+            <Select options={['Lunch', 'Dinner', 'Snack'].map(value => ({ value, label: value }))} />
+          </Form.Item>
+          <Button type="primary" htmlType="submit">Create service time</Button>
+        </Form>
+      </Modal>
+
+      <Modal title="Define a new table" open={newTableOpen} onCancel={() => setNewTableOpen(false)} footer={null} destroyOnHidden>
+        <Form form={newTableForm} layout="vertical" onFinish={createTable}>
+          <Form.Item name="tableNumber" label="Table number" rules={[{ required: true }, { whitespace: true, message: 'Enter a table number.' }]}>
+            <Input placeholder="e.g. T10" />
+          </Form.Item>
+          <Form.Item name="capacity" label="Fixed seats" rules={[{ required: true }]}>
+            <InputNumber min={1} step={1} className="mh-control" />
+          </Form.Item>
+          <Form.Item name="location" label="Area (optional)">
+            <AutoComplete
+              placeholder="e.g. Terrace"
+              options={knownAreas.map(area => ({ value: area }))}
+              filterOption={(typed, option) => option.value.toLowerCase().includes(typed.toLowerCase())}
+            />
+          </Form.Item>
+          <Button type="primary" htmlType="submit">Create table</Button>
+        </Form>
+      </Modal>
     </main>
   );
 }

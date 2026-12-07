@@ -1,9 +1,9 @@
 """DTOs for table reservation and slot availability (MH-44)."""
 from typing import Annotated, Optional, List
 from pydantic import ConfigDict
-from pydantic import BaseModel, EmailStr, Field, StringConstraints
-from server.models.DTO.user_dto import Phone, Name
-
+from pydantic import BaseModel, EmailStr, Field, StringConstraints, model_validator
+from server.models.DTO.user_dto import Phone, Name, UserDetailReservationDTO
+from server.models.enum.hiker_type import HikerType
 
 class SpecialRequirementDTO(BaseModel):
     """One requirement for part of the party, with its own allergy flag (MH-05)."""
@@ -20,10 +20,30 @@ class ReservationCreate(BaseModel):
     party_size: int = Field(..., ge=1, description="Number of people in the party")
     user_id: Optional[int] = Field(None, description="Ignored by the API, the hiker comes from the login token")
     contact_name: Name = Field(..., description="Full name of contact hiker")
-    contact_email: EmailStr = Field(..., min_length=5, max_length=100, description="Email for booking confirmation")
+    contact_email: Optional[EmailStr] = Field(None, min_length=5, max_length=100, description="Email for booking confirmation, the one of the account if missing")
     contact_phone: Optional[Phone] = Field(None, description="Mobile number")
     special_requirements: List[SpecialRequirementDTO] = Field([], description="Dietary requirements and allergies")
 
+class ReservationHikerCreate(BaseModel):
+    slot_id: int = Field(..., description="ID of the selected time slot")
+    party_size: int = Field(..., ge=1, description="Number of people in the party")
+    hiker_type: HikerType =Field(...)
+    contact_name: Name = Field(..., description="Full name of contact hiker")
+    # PO #5: a temporary hiker may give only the name and maybe a phone; the others use the email of their account
+    contact_email: Optional[EmailStr] = Field(None, min_length=5, max_length=100, description="Email for booking confirmation")
+    contact_phone: Optional[Phone] = Field(None, description="Mobile number")
+    special_requirements: List[SpecialRequirementDTO] = Field([], description="Dietary requirements and allergies")
+    user_info: Optional[UserDetailReservationDTO]=Field(None)
+
+    @model_validator(mode="after")
+    def details_of_the_hiker(self):
+        """Missing details are a 422 here, not a 500 later: a new hiker gives what a registration asks (PO #22)"""
+        info = self.user_info
+        if self.hiker_type == HikerType.NEW and not (info and info.email and info.firstName and info.lastName and info.phone):
+            raise ValueError("a new hiker needs email, first name, last name and phone")
+        if self.hiker_type == HikerType.PRESENT and not (info and info.id):
+            raise ValueError("an existing hiker needs the id chosen in the search")
+        return self
 
 class ReservationUpdate(BaseModel):
     """What a hiker can change in a booking (MH-06), sent whole as the change window of the history page does."""
@@ -43,7 +63,7 @@ class ReservationResponse(BaseModel):
     """Response containing reservation details and confirmation info."""
     id: int
     booking_reference: str
-    user_id: int
+    user_id: Optional[int]=None
     slot_id: int
     date: Optional[str] = None
     start_time: Optional[str] = None
@@ -51,12 +71,16 @@ class ReservationResponse(BaseModel):
     party_size: int
     special_requirements: List[SpecialRequirementDTO] = []
     contact_name: str
-    contact_email: str
+    contact_email: Optional[str] = None
     contact_phone: Optional[str] = None
     status: str
     assigned_tables: List[AssignedTableInfo] = []
 
     model_config = ConfigDict(from_attributes=True)
+
+class ReservationForHikerResponse(ReservationResponse):
+    """A booking made by the staff, with the password of a new account for the employee to tell the hiker (PO #46)."""
+    generated_password: Optional[str] = None
 
 
 class TableLayoutAssignment(BaseModel):
@@ -94,6 +118,7 @@ class SlotAvailabilityResponse(BaseModel):
 
 class ReservationMailDTO(BaseModel):
     hiker_name:str
+    booking_name:str
     booking_reference: str
     contact_email:str
     date_str: str
@@ -102,3 +127,5 @@ class ReservationMailDTO(BaseModel):
     special_reqs: List[SpecialRequirementDTO] = []
     # true for the mail of a change (MH-06), so the hiker sees that the booking was changed
     changed: bool = False
+    # true for the mail of a cancellation (MH-08), so the hiker sees that the booking was cancelled
+    cancelled: bool = False

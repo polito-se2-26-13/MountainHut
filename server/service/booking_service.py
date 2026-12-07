@@ -97,3 +97,8 @@ def assign_tables_for_party(
         remaining -= seats_to_take
 
     return assignments
+
+def check_time_employee_reservation(slot:TimeSlotDAO)->bool:
+    """MH-07: the employee books until the slot starts, without the 2 hours of the hikers (PO #35)"""
+    italy_tz = ZoneInfo("Europe/Rome")
+    return datetime.now(italy_tz) < datetime.combine(slot.date, slot.start_time, tzinfo=italy_tz)

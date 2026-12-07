@@ -1,19 +1,18 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Alert, Button, DatePicker, InputNumber, Modal, Select } from 'antd';
 import dayjs from 'dayjs';
-import { Link, Navigate } from 'react-router';
+import { Navigate } from 'react-router';
 import { apiRequest } from '../api/api.js';
 import { useAuth } from '../auth/AuthContext.jsx';
 import { useToast } from '../components/ToastProvider.jsx';
 import RequirementsEditor, { requirementsBody, withIds } from '../components/RequirementsEditor.jsx';
-import { formatSlotLabel, getSlotId, getSlotStart, isAtLeast, normalizeSlots } from '../utils/slots.js';
+import { DATE_INPUT_FORMATS, formatDate, formatSlotLabel, formatTimeRange, getSlotId, getSlotStart, isAtLeast, normalizeSlots } from '../utils/slots.js';
 
 const CHANGE_WINDOW_MS = 48 * 60 * 60 * 1000;
 
-function formatTables(tables) {
-  return tables
-    .map(table => `${table.table_number} (${table.assigned_seats} seat${table.assigned_seats === 1 ? '' : 's'})`)
-    .join(', ');
+// CONFIRMED becomes Confirmed, as a label and not a shout
+function statusLabel(status) {
+  return status ? status[0] + status.slice(1).toLowerCase() : 'Unknown';
 }
 
 // the latest service first, and on the same day the later time first
@@ -33,6 +32,9 @@ function CustomerReservationHistoryPage() {
   const [loading, setLoading] = useState(true);
   const [target, setTarget] = useState(null);
   const [form, setForm] = useState(null);
+  // the same object until the date changes: a new one at every render makes the picker drop what is being typed
+  const formDate = form?.date;
+  const formDay = useMemo(() => (formDate ? dayjs(formDate) : null), [formDate]);
   const [modalOpen, setModalOpen] = useState(false);
   const [slots, setSlots] = useState([]);
   const [slotsDate, setSlotsDate] = useState('');
@@ -40,6 +42,10 @@ function CustomerReservationHistoryPage() {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
   const [fieldErrors, setFieldErrors] = useState({});
+  const [cancelTarget, setCancelTarget] = useState(null);
+  const [cancelOpen, setCancelOpen] = useState(false);
+  const [cancelSubmitting, setCancelSubmitting] = useState(false);
+  const [cancelError, setCancelError] = useState('');
   const notify = useToast();
 
   useEffect(() => {
@@ -158,7 +164,7 @@ function CustomerReservationHistoryPage() {
     if (!modalOpen) return;
     const validationErrors = {};
     if (!Number.isInteger(changeBody.party_size) || changeBody.party_size < 1)
-      validationErrors.party_size = 'Party size must be at least 1.';
+      validationErrors.party_size = 'There must be at least 1 guest.';
     if (
       slotsDate !== form.date ||
       !slots.some(slot => getSlotId(slot) === changeBody.slot_id)
@@ -193,25 +199,50 @@ function CustomerReservationHistoryPage() {
     }
   }
 
+  function beginCancel(reservation) {
+    setCancelTarget(reservation);
+    setCancelError('');
+    setCancelOpen(true);
+  }
+
+  function closeCancel() {
+    if (!cancelSubmitting) setCancelOpen(false);
+  }
+
+  async function handleCancelSubmit() {
+    if (!cancelTarget || cancelSubmitting) return;
+    setCancelSubmitting(true);
+    setCancelError('');
+    try {
+      const reference = cancelTarget.booking_reference;
+      await apiRequest(`/reservations/reference/${encodeURIComponent(reference)}`, {
+        method: 'DELETE',
+        headers: { Authorization: `Bearer ${session.token}` },
+      });
+      setCancelOpen(false);
+      // the booking stays in the history as cancelled, as the server keeps it;
+      // justCancelled keeps the space of its buttons until the page is reloaded, so the card does not change size
+      setReservations(list => list.map(item => (
+        item.booking_reference === reference ? { ...item, status: 'CANCELLED', justCancelled: true } : item
+      )));
+      notify('Booking cancelled. The seats are free again.', 'success');
+    } catch (requestError) {
+      // e.g. the meal has started in the meantime: the server says so
+      setCancelError(requestError.message || 'Could not cancel this booking.');
+    } finally {
+      setCancelSubmitting(false);
+    }
+  }
+
   return (
     <main className="page reservation-history-page">
       <header className="reservation-history-header">
         <div>
-          <Link className="back-link" to="/home/hiker">
-            ← Back
-          </Link>
-          <p className="eyebrow">MOUNTAINHUT · YOUR BOOKINGS</p>
           <h1>Booking history</h1>
-          <p className="form-intro">Review your reservations and assigned seating.</p>
-          <Link className="history-book-button" to="/customer/book-table">
-            Book a table
-          </Link>
-        </div>
-        <div className="booking-header-mark" aria-hidden="true">
-          MH
+          <p className="form-intro">A booking can be changed up to 48 hours before the meal.</p>
         </div>
       </header>
-      {loading && <p>Loading your bookings…</p>}
+      {loading && <p className="late-note">Loading your bookings…</p>}
       {!loading && reservations.length === 0 && (
         <p className="reservation-history-empty">You don’t have any bookings yet.</p>
       )}
@@ -219,60 +250,76 @@ function CustomerReservationHistoryPage() {
         <ul className="reservation-history-list">
           {reservations.map(reservation => {
             const confirmed = reservation.status === 'CONFIRMED';
-            const canChange =
-              confirmed && isAtLeast(reservation.date, reservation.start_time, CHANGE_WINDOW_MS);
+            // PO #8 and #60: a booking can be cancelled until its meal starts
+            const canCancel = isAtLeast(reservation.date, reservation.start_time, 0);
+            // once the meal has started nothing can be done with the booking, so it shows no buttons, as a cancelled one
+            const withActions = (confirmed && canCancel) || reservation.justCancelled;
+            const changeWindowOpen = isAtLeast(reservation.date, reservation.start_time, CHANGE_WINDOW_MS);
+            const canChange = confirmed && changeWindowOpen;
             return (
               <li
-                className={confirmed ? 'reservation-card-modifiable' : undefined}
+                className={withActions ? 'reservation-card-modifiable' : undefined}
                 key={reservation.id}
               >
+                {/* the day as on a calendar page; the full date is written for screen readers below */}
+                {reservation.date && (
+                  <div className="reservation-day" aria-hidden="true">
+                    <span>{dayjs(reservation.date).format('ddd')}</span>
+                    <b>{dayjs(reservation.date).format('D')}</b>
+                    <span>{dayjs(reservation.date).format('MMM')}</span>
+                  </div>
+                )}
                 <div className="reservation-card-details">
-                  <strong>{reservation.booking_reference || 'Booking'}</strong>
-                  {reservation.date && (
-                    <span>
-                      {reservation.date} · {reservation.start_time}–{reservation.end_time}
+                  <strong>
+                    {reservation.date && <span className="sr-only">{formatDate(reservation.date)}, </span>}
+                    {reservation.start_time && `${formatTimeRange(reservation.start_time, reservation.end_time)} for `}
+                    {reservation.party_size} guest{reservation.party_size === 1 ? '' : 's'}
+                  </strong>
+                  <span className="reservation-meta">
+                    <span className={`reservation-status reservation-status-${reservation.status?.toLowerCase()}`}>
+                      {statusLabel(reservation.status)}
                     </span>
-                  )}
-                  <span>
-                    {reservation.party_size ?? '—'} guest{reservation.party_size === 1 ? '' : 's'} ·{' '}
-                    {reservation.status || 'Status unavailable'}
+                    {/* a label, so every card has the same height; the whole text is in the tooltip and for screen readers */}
+                    {reservation.special_requirements?.length > 0 && (() => {
+                      const text = reservation.special_requirements.map(item => item.description).join(', ')
+                      const allergy = reservation.special_requirements.some(item => item.has_allergy)
+                      return <span className={allergy ? 'reservation-needs reservation-needs-allergy' : 'reservation-needs'} title={text}>
+                        {allergy ? 'Allergy' : 'Special diet'}<span className="sr-only">: {text}</span>
+                      </span>
+                    })()}
+                    <span>{reservation.booking_reference}</span>
                   </span>
-                  {reservation.assigned_tables?.length > 0 && (
-                    <span>Tables: {formatTables(reservation.assigned_tables)}</span>
-                  )}
-                  {reservation.special_requirements?.length > 0 && (
-                    <span>
-                      Requests: {reservation.special_requirements.map(item => item.description).join(', ')}
-                    </span>
-                  )}
-                  {(reservation.contact_name || reservation.contact_email) && (
-                    <span>
-                      Contact:{' '}
-                      {[
-                        reservation.contact_name,
-                        reservation.contact_email,
-                        reservation.contact_phone,
-                      ]
-                        .filter(Boolean)
-                        .join(' · ')}
+                  {/* the contact name of the booking form: the name the table is held under at the hut */}
+                  {reservation.contact_name && (
+                    <span className="reservation-contact">
+                      Booked under {[reservation.contact_name, reservation.contact_email || reservation.contact_phone].filter(Boolean).join(', ')}
                     </span>
                   )}
                 </div>
-                {confirmed && (
-                  <div className="booking-change-action">
-                    <Button
-                      disabled={!canChange}
-                      title={
-                        !canChange
-                          ? 'Changes are only permitted at least 48 hours in advance.'
-                          : undefined
-                      }
-                      onClick={() => beginChange(reservation)}
-                    >
-                      Modify booking
-                    </Button>
-                    {!canChange && (
-                      <small>Changes are only permitted at least 48 hours in advance.</small>
+                {withActions && (
+                  // after a cancel the buttons fade out but keep their place, so the card does not change size
+                  <div className={`booking-change-action${confirmed ? '' : ' booking-change-action-gone'}`}>
+                    {/* stone pills like the other secondary buttons, light red for the cancel */}
+                    <div className="booking-change-buttons">
+                      <Button
+                        disabled={!canChange}
+                        title={!canChange ? 'Too close to the meal to change it.' : undefined}
+                        onClick={() => beginChange(reservation)}
+                      >
+                        Modify booking
+                      </Button>
+                      <Button
+                        color="danger"
+                        variant="filled"
+                        disabled={!canCancel}
+                        title={!canCancel ? 'A booking cannot be cancelled once its meal has started.' : undefined}
+                        onClick={() => beginCancel(reservation)}
+                      >
+                        Cancel booking
+                      </Button>
+                    </div>
+                    {!changeWindowOpen && (
+                      <small>Too close to the meal to change it.</small>
                     )}
                   </div>
                 )}
@@ -281,6 +328,38 @@ function CustomerReservationHistoryPage() {
           })}
         </ul>
       )}
+
+      <Modal
+        open={cancelOpen}
+        title="Cancel booking"
+        onCancel={closeCancel}
+        // the booking stays in the window while it closes, as in the change window
+        afterClose={() => setCancelTarget(null)}
+        footer={[
+          <Button key="keep" onClick={closeCancel} disabled={cancelSubmitting}>
+            Keep booking
+          </Button>,
+          <Button key="confirm" danger type="primary" loading={cancelSubmitting} onClick={handleCancelSubmit}>
+            Cancel booking
+          </Button>,
+        ]}
+      >
+        {cancelTarget && (
+          <div className="confirm-window">
+            <div className="change-booking-summary">
+              <span><strong>Booking reference</strong>{cancelTarget.booking_reference}</span>
+              <span>
+                <strong>Date and time</strong>
+                {formatDate(cancelTarget.date)}, {formatTimeRange(cancelTarget.start_time, cancelTarget.end_time)}
+                <small>{cancelTarget.party_size} guest{cancelTarget.party_size === 1 ? '' : 's'}</small>
+              </span>
+            </div>
+            <p>A cancelled booking cannot be restored, but you can book the same time again if there are still free seats.</p>
+            {/* a line kept for the error, so the buttons do not move when it appears */}
+            <p className="field-error confirm-window-error" role="alert">{cancelError}</p>
+          </div>
+        )}
+      </Modal>
 
       {target && form && (
         <Modal
@@ -313,10 +392,6 @@ function CustomerReservationHistoryPage() {
               <strong>Reference</strong>
               {target.booking_reference}
             </span>
-            <span>
-              <strong>Current tables</strong>
-              {target.assigned_tables.length ? formatTables(target.assigned_tables) : 'Not assigned'}
-            </span>
           </div>
           {error && (
             <Alert
@@ -338,8 +413,8 @@ function CustomerReservationHistoryPage() {
                 </span>
                 <DatePicker
                   className="mh-control"
-                  format="YYYY-MM-DD"
-                  value={form.date ? dayjs(form.date) : null}
+                  format={DATE_INPUT_FORMATS}
+                  value={formDay}
                   disabledDate={date => date.isBefore(dayjs(), 'day')}
                   onChange={value => {
                     setSlots([]);
@@ -359,7 +434,8 @@ function CustomerReservationHistoryPage() {
                 </span>
                 <Select
                   className="mh-control"
-                  value={form.slot_id != null ? String(form.slot_id) : undefined}
+                  // only once the time is in the list: until then antd showed the bare number of the booked time
+                  value={slots.some(slot => getSlotId(slot) === Number(form.slot_id)) ? String(form.slot_id) : undefined}
                   loading={slotsLoading}
                   disabled={!form.date || slotsDate !== form.date || slots.length === 0}
                   placeholder={slotPlaceholder(slotsLoading, slots.length > 0)}
@@ -382,6 +458,7 @@ function CustomerReservationHistoryPage() {
                 </span>
                 <InputNumber
                   className="mh-control"
+                  mode="spinner"
                   min={1}
                   step={1}
                   precision={0}
@@ -400,9 +477,8 @@ function CustomerReservationHistoryPage() {
               <div className="form-field requirements-field change-requirements-field">
                 <div className="requirements-intro">
                   <span>
-                    Special requirements <span className="optional-mark">(optional)</span>
+                    Allergies and diets
                   </span>
-                  <p>Share dietary needs or allergies for your group.</p>
                 </div>
                 <RequirementsEditor
                   requirements={form.requirements}

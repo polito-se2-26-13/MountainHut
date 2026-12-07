@@ -1,6 +1,6 @@
 from server.models.DAO.table import TableDAO
-from server.models.DTO.slot_dto import SlotCreation
-from server.repositories.slot_repopsitory import SlotRepository
+from server.models.DTO.slot_dto import CopyWeekResponse, SlotCreation
+from server.repositories.slot_repository import SlotRepository
 from server.repositories.reservation_repository import ReservationRepository
 from server.controllers.reservation_controller import booking_lock
 from server.models.error.conflict_error import ConflictError
@@ -9,43 +9,48 @@ from server.models.error.unprocessable_content import UnprocessableContent
 from server.models.DTO.slot_dto import SlotDetail
 from server.models.DTO.time_dto import TimeResponse
 from server.models.DTO.table_dto import TableResponse
-from server.service.mapper_service import slots_deatils_to_response
-from datetime import date, datetime, time
+from server.service.mapper_service import slots_details_to_response
+from datetime import date, datetime, time, timedelta
 from typing import Optional
 from zoneinfo import ZoneInfo
+
+def check_slot(slot: SlotCreation):
+    """The checks of one slot, the same when it is saved alone and when a week is copied.
+    Done before saving anything, so a refused request leaves no slot or table behind."""
+    # an offset like 12:00+01:00 cannot be compared with a time without it, which gave a 500
+    if slot.startTime.tzinfo or slot.endTime.tzinfo:
+        raise UnprocessableContent("times are Italian times, without a UTC offset")
+    if(slot.startTime>=slot.endTime):
+        raise UnprocessableContent("start time must be less than end time")
+    # slot times are Italian, the server clock may not be (Docker runs in UTC)
+    italy_tz=ZoneInfo("Europe/Rome")
+    if datetime.combine(slot.date,slot.startTime,tzinfo=italy_tz)<datetime.now(italy_tz):
+        raise UnprocessableContent("the service time is in the past")
+    names=set()
+    for t in slot.tables:
+        if t.seats<=0:
+            raise UnprocessableContent("seats can not be negative or 0")
+        t.tableNumber=t.tableNumber.strip()
+        if not t.tableNumber or len(t.tableNumber)>50:
+            raise UnprocessableContent("a table needs a name of 1 to 50 characters")
+        # the same name twice would save one table only, with the seats of the second;
+        # "T1" and "t1" are the same table, as find_table reads them
+        if t.tableNumber.lower() in names:
+            raise UnprocessableContent(f"table {t.tableNumber} is written twice")
+        names.add(t.tableNumber.lower())
 
 class SlotController():
     def __init__(self):
         self.repo=SlotRepository()
 
     async def setUpSlot(self,slot: SlotCreation):
-        # an offset like 12:00+01:00 cannot be compared with a time without it, which gave a 500
-        if slot.startTime.tzinfo or slot.endTime.tzinfo:
-            raise UnprocessableContent("times are Italian times, without a UTC offset")
-        if(slot.startTime>=slot.endTime):
-            raise UnprocessableContent("start time must be less then end time")
-        # slot times are Italian, the server clock may not be (Docker runs in UTC)
-        italy_tz=ZoneInfo("Europe/Rome")
-        if datetime.combine(slot.date,slot.startTime,tzinfo=italy_tz)<datetime.now(italy_tz):
-            raise UnprocessableContent("the slot is in the past")
-        # checked before saving anything, so a refused request leaves no slot or table behind
-        names=set()
-        for t in slot.tables:
-            if t.seats<=0:
-                raise UnprocessableContent("seats can not be negative or 0")
-            t.tableNumber=t.tableNumber.strip()
-            if not t.tableNumber or len(t.tableNumber)>50:
-                raise UnprocessableContent("a table needs a name of 1 to 50 characters")
-            # the same name twice would save one table only, with the seats of the second
-            if t.tableNumber in names:
-                raise UnprocessableContent(f"table {t.tableNumber} is written twice")
-            names.add(t.tableNumber)
+        check_slot(slot)
         # the lock of the bookings: no booking lands between the check of the booked seats and the save,
         # and two equal saves sent together cannot both create the slot
         async with booking_lock:
             # PO issue 31: two slots of the same day can follow each other but cannot overlap
             if await self.repo.find_overlapping_slot(slot.date,slot.startTime,slot.endTime):
-                raise ConflictError("the slot overlaps another slot of the same day")
+                raise ConflictError("the service time overlaps another one on the same day")
 
             # PO issue 47: a table always has the seats it was defined with, a slot only chooses which tables it uses.
             # Checked before saving anything, so a refused request leaves no slot behind
@@ -53,7 +58,7 @@ class SlotController():
             for t in slot.tables:
                 table=await self.repo.find_table(t.tableNumber)
                 if table is not None and t.seats!=table.capacity:
-                    raise ConflictError(f"table {t.tableNumber} has {table.capacity} seats")
+                    raise ConflictError(f"table {table.table_number} has {table.capacity} seats")
                 existing[t.tableNumber]=table
 
             #search time slot, or create it: the employee chooses date and times freely (MH-02)
@@ -70,20 +75,47 @@ class SlotController():
                     if t.seats<booked.get(t.tableNumber,0):
                         raise ConflictError(f"table {t.tableNumber} already has {booked[t.tableNumber]} seats booked")
 
-            # a table used for the first time is created with the seats given
+            # a table used for the first time is created with the seats and the area given
             tables: list[tuple[TableDAO,int]]=[]
             for t in slot.tables:
                 table=existing[t.tableNumber]
                 if table is None:
-                    table=await self.repo.add_table(t.tableNumber,t.seats)
+                    table=await self.repo.add_table(t.tableNumber,t.seats,(t.location or "").strip() or None)
                 tables.append((table,t.seats))
             #add table
             result=await self.repo.transaction_add_table(slotTime,tables)
         return slotTableDto_to_response(slotTime,result)
 
+    async def copyWeek(self, slots: list[SlotCreation]) -> CopyWeekResponse:
+        if not slots:
+            raise UnprocessableContent("at least one slot is required to identify the target week")
+
+        target_week_start = slots[0].date - timedelta(days=slots[0].date.weekday())
+        target_week_end = target_week_start + timedelta(days=6)
+        italy_tz = ZoneInfo("Europe/Rome")
+        if target_week_start <= datetime.now(italy_tz).date():
+            raise UnprocessableContent("the target week has already started")
+        slots_by_date: dict[date, list[SlotCreation]] = {}
+
+        for slot in slots:
+            if not target_week_start <= slot.date <= target_week_end:
+                raise UnprocessableContent("all copied slots must belong to the same week")
+            check_slot(slot)
+            slots_by_date.setdefault(slot.date, []).append(slot)
+
+        for daily_slots in slots_by_date.values():
+            daily_slots.sort(key=lambda slot: slot.startTime)
+            for previous, current in zip(daily_slots, daily_slots[1:]):
+                if previous.endTime > current.startTime:
+                    raise ConflictError("the service time overlaps another one on the same day")
+
+        async with booking_lock:
+            await self.repo.replace_week_schedule(slots, target_week_start, target_week_end)
+        return CopyWeekResponse(slotAdded=len(slots))
+
     async def getSlotTime(self,date:date)->list[SlotDetail]:
         result=await self.repo.get_slot_time(date)
-        return slots_deatils_to_response(result)
+        return slots_details_to_response(result)
 
     async def getSlotAvailability(self, slot_id: int, party_size: Optional[int] = None) -> dict:
         return await ReservationRepository().get_slot_availability(slot_id, party_size)

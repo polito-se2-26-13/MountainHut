@@ -1,5 +1,5 @@
 from fastapi import APIRouter, Depends, HTTPException, Query, status
-from server.models.DTO.slot_dto import SlotResponse,SlotCreation
+from server.models.DTO.slot_dto import CopyWeekResponse, SlotResponse, SlotCreation
 from server.middleware.auth_middleware import authenticate_user
 from server.models.enum.user_type import UserType
 from server.config.config import ROUTES
@@ -20,6 +20,14 @@ controller=SlotController()
              )
 async def setUpSlot(slot: SlotCreation):
     return await controller.setUpSlot(slot)
+
+@router.post("/copy-week",
+             response_model=CopyWeekResponse,
+             status_code=status.HTTP_201_CREATED,
+             dependencies=[Depends(authenticate_user([UserType.EMPLOYEE,UserType.WARDEN]))])
+async def copyWeek(slots: list[SlotCreation]):
+    """Replace a reservation-free target week's schedule with the supplied slots (MH-09)."""
+    return await controller.copyWeek(slots)
 
 @router.get("",
             response_model=list[SlotDetail],

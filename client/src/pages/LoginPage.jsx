@@ -1,11 +1,11 @@
 import { useState } from 'react'
 import { Button, Form, Input } from 'antd'
-import { Link, useLocation, useNavigate } from 'react-router'
+import { useLocation, useNavigate } from 'react-router'
 import { useAuth } from '../auth/AuthContext.jsx'
 import { useToast } from '../components/ToastProvider.jsx'
 import { apiRequest } from '../api/api.js'
+import { emailPattern } from '../utils/validation.js'
 
-const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
 function routeForRole(role) {
   return {
@@ -15,24 +15,27 @@ function routeForRole(role) {
   }[role]
 }
 
-function LoginPage() {
+function getEmailError(username) {
+  if (!username.trim()) return 'Email is required.'
+  if (!emailPattern.test(username.trim())) return 'Please enter a valid email address.'
+  return ''
+}
+
+// onForgot shows the password recovery in the same card
+function LoginPage({ onForgot }) {
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
   const [touched, setTouched] = useState({})
   const [submitted, setSubmitted] = useState(false)
   const [loading, setLoading] = useState(false)
   const [fieldErrors, setFieldErrors] = useState({})
-  const { signIn } = useAuth()
+  const { signIn, signOut } = useAuth()
   const notify = useToast()
   const navigate = useNavigate()
   // a guest who pressed "Sign in to book" goes on to the booking with the search already filled in
   const availabilitySearch = useLocation().state?.availabilitySearch
 
-  const emailError = !username.trim()
-    ? 'Email is required.'
-    : !emailPattern.test(username.trim())
-      ? 'Please enter a valid email address.'
-      : ''
+  const emailError = getEmailError(username)
   const passwordError = password ? '' : 'Password is required.'
   const showEmailError = touched.username || submitted ? emailError : ''
   const showPasswordError = touched.password || submitted ? passwordError : ''
@@ -55,21 +58,30 @@ function LoginPage() {
         throw new Error('The server returned an invalid login response.')
       }
 
-      const destination = routeForRole(result.user.role)
-      if (!destination) {
-        throw new Error('Your account role is not supported by this application.')
-      }
-      signIn(result.token, result.user)
-      if (availabilitySearch && result.user.role === 'Hiker') {
-        navigate('/customer/book-table', { replace: true, state: { availabilitySearch } })
+      const user = result.user
+      // first login of an account made by the staff: the token only opens the password change (PO #36)
+      if (result.mustChangePassword) {
+        signOut()
+        sessionStorage.setItem('tempResetToken', result.token)
+        await navigate('/set-password', { replace: true })
       } else {
-        navigate(destination, { replace: true })
+        const destination = routeForRole(user.role)
+        if (!destination) {
+          throw new Error('Your account role is not supported by this application.')
+        }
+        signIn(result.token, user)
+        if (availabilitySearch && user.role === 'Hiker') {
+          await navigate('/customer/book-table', { replace: true, state: { availabilitySearch } })
+        } else {
+          // the home lets its text come up only on this way in
+          await navigate(destination, { replace: true, state: { welcome: true } })
+        }
       }
     } catch (error) {
+      // only here: after a success the button stays "Signing in…" until the next page shows
+      setLoading(false)
       setFieldErrors(error.fieldErrors || {})
       notify(error.message || 'Invalid email or password.')
-    } finally {
-      setLoading(false)
     }
   }
 
@@ -81,31 +93,30 @@ function LoginPage() {
   }
 
   return (
-    <main className="page register-page">
-      <section className="register-card login-card" aria-labelledby="login-title">
-        <Link className="back-link" to="/">MountainHut</Link>
-        <h1 id="login-title">Welcome back</h1>
-        <p className="form-intro">Sign in with your email and password.</p>
+    <section className="login-section" aria-labelledby="login-title">
+      <h2 id="login-title">Welcome back</h2>
 
-        <Form className="mh-form" onFinish={handleSubmit} noValidate>
-          <div className="login-fields">
-            <label className="form-field">
-              <span>Email <span className="required-mark" aria-hidden="true">*</span></span>
-              <Input
-                className="mh-control"
-                name="username"
-                type="email"
-                required
-                autoComplete="username"
-                value={username}
-                onChange={(event) => updateField('username', event.target.value)}
-                onBlur={() => setTouched((current) => ({ ...current, username: true }))}
-                aria-invalid={Boolean(showEmailError || fieldErrors.username)}
-                aria-describedby={showEmailError || fieldErrors.username ? 'login-email-error' : undefined}
-              />
-              {(showEmailError || fieldErrors.username) && <small className="field-error" id="login-email-error">{fieldErrors.username || showEmailError}</small>}
-            </label>
+      <Form className="mh-form" onFinish={handleSubmit} noValidate>
+        <div className="login-fields">
+          <label className="form-field">
+            <span>Email <span className="required-mark" aria-hidden="true">*</span></span>
+            <Input
+              className="mh-control"
+              name="username"
+              type="email"
+              required
+              autoComplete="username"
+              value={username}
+              onChange={(event) => updateField('username', event.target.value)}
+              onBlur={() => setTouched((current) => ({ ...current, username: true }))}
+              aria-invalid={Boolean(showEmailError || fieldErrors.username)}
+              aria-describedby={showEmailError || fieldErrors.username ? 'login-email-error' : undefined}
+            />
+            {(showEmailError || fieldErrors.username) && <small className="field-error" id="login-email-error">{fieldErrors.username || showEmailError}</small>}
+          </label>
 
+          {/* the link sits on the line of the label, outside it: a link inside a label would not be clickable on its own */}
+          <div className="field-with-link">
             <label className="form-field">
               <span>Password <span className="required-mark" aria-hidden="true">*</span></span>
               <Input.Password
@@ -113,25 +124,24 @@ function LoginPage() {
                 name="password"
                 required
                 autoComplete="current-password"
-                visibilityToggle={false}
                 value={password}
                 onChange={(event) => updateField('password', event.target.value)}
                 onBlur={() => setTouched((current) => ({ ...current, password: true }))}
                 aria-invalid={Boolean(showPasswordError || fieldErrors.password)}
                 aria-describedby={showPasswordError || fieldErrors.password ? 'login-password-error' : undefined}
               />
-              {(showPasswordError || fieldErrors.password) && <small className="field-error" id="login-password-error">{fieldErrors.password || showPasswordError}</small>}
+              {/* under the field, as the line of the label has the link; always there, so nothing moves when it appears */}
+              <small className="field-error field-message" id="login-password-error">{fieldErrors.password || showPasswordError || ' '}</small>
             </label>
+            <button className="field-link" type="button" onClick={onForgot}>Forgot password?</button>
           </div>
+        </div>
 
-          <Button className="submit-button" type="primary" htmlType="submit" loading={loading}>
-            {loading ? 'Signing in…' : 'Sign in'}
-          </Button>
-          <p className="login-register-link">New to MountainHut? <Link to="/register">Create an account</Link></p>
-          <p className="required-note"><span className="required-mark">*</span> Required fields</p>
-        </Form>
-      </section>
-    </main>
+        <Button className="submit-button" type="primary" htmlType="submit" loading={loading}>
+          {loading ? 'Signing in…' : 'Sign in'}
+        </Button>
+      </Form>
+    </section>
   )
 }
 

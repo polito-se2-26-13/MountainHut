@@ -1,10 +1,12 @@
+import { expect } from '@playwright/test'
+
 // password of every account of the sample data, server/migrations/002_seed_data.sql
 const PASSWORD = 'Password123!'
 
-export async function signIn(page, email) {
+export async function signIn(page, email, password = PASSWORD) {
   await page.goto('/login')
   await page.getByLabel('Email').fill(email)
-  await page.getByLabel('Password').fill(PASSWORD)
+  await page.getByLabel('Password').fill(password)
   await page.getByRole('button', { name: 'Sign in' }).click()
 }
 
@@ -22,10 +24,20 @@ export async function typeInPicker(page, label, value) {
   await field.press('Enter')
 }
 
-// a Select of antd: open it, then click the option with that text
+// a Select of antd: open it, then click the option with that text in its menu, the only one open,
+// as a closed menu keeps its options and a chosen option is also the title of its field
 export async function choose(page, label, option) {
-  await page.getByLabel(label).click()
-  await page.getByTitle(option).click()
+  const menu = page.locator('.ant-select-dropdown:visible')
+  const field = page.locator('.ant-select', { has: page.getByLabel(label) })
+  // a new date reloads the options, and a click that falls while they change is lost: then the menu is still open
+  // or the field is empty again, so we choose once more
+  await expect(async () => {
+    if (await menu.count() === 0) await page.getByLabel(label).click()
+    await menu.getByTitle(option).click({ timeout: 2000 })
+    // closed before the next menu opens, which can list the same option
+    await expect(menu).toHaveCount(0, { timeout: 1000 })
+    await expect(field.getByTitle(option)).toBeVisible({ timeout: 1000 })
+  }).toPass({ timeout: 10000 })
 }
 
 export async function bookTable(page, { date, time, guests }) {
