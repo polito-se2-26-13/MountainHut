@@ -1,21 +1,35 @@
 # Technical debt strategy
 
-Team 13. SonarCloud analyses every pull request to `dev` and `main` automatically; results are available on the dashboard.
+Team 13. We use SonarCloud to find the technical debt of Mountain Hut, and we pay it back in a task of every sprint, planned like the other tasks.
+
+Project on SonarCloud: https://sonarcloud.io/project/overview?id=polito-se2-26-13_MountainHut
 
 ## Code quality checks in the sprint
-- We merge only when the tests and SonarCloud analysis are green.
-- If SonarCloud finds an issue in a pull request, it is fixed in that same pull request before the merge, as in #72.
+
+- SonarCloud analyses `main` and every pull request by itself, with the "Sonar way" quality gate on the new code. Nobody has to run anything by hand.
+- A pull request goes into `dev` or `main` only with the approval of another member and with the backend tests green. GitHub enforces these two rules.
+- The quality gate is a rule of the team: the reviewer reads the analysis in the pull request, and a pull request with the gate failed is not merged. What SonarCloud finds in a pull request is fixed in the same pull request before the merge, as in #72, where the gate failed on the reliability and security of the new code and a later commit of the same pull request fixed it.
+- At the sprint planning we look at the open issues of `main` and decide which ones go into the sprint.
+- In the retrospective we report the hours estimated and spent on the technical debt.
 
 ## Paying back technical debt
-- **Planning:** Open issues on `main` are collected in a YouTrack task under #0. The task is estimated and assigned at sprint planning, like the others. This sprint, MH-94 is assigned to me and MH-102 to you.
-- **Workflow:** Fixes are made on a branch from `dev` and go through a pull request like other work. They reach `main` with the release.
-- **Tracking:** Time is logged on the YouTrack task. The retrospective reports the technical-debt hours estimated and spent.
+
+- Priorities: bugs and vulnerabilities first, then the code smells that are serious and quick to fix. A code smell that takes a long time and gives little can stay open.
+- Workflow: the open issues of `main` go into one task of story #0 on YouTrack. The fixes are made on a branch from `dev` and go through a pull request like any other change, reviewed by another member. They reach `main` with the release of the sprint.
+- Organization: the task is estimated and assigned at the sprint planning like the others. Its time is logged on the task in YouTrack.
 
 ## Sprint 3
-- **Findings on `main`:** 1 bug in `db_setup.py`, 1 vulnerability in `EmployeeSlotConfigPage.jsx`, and 3 code smells in `CustomerBookingPage`, `LoginPage`, and `RegisterPage`.
-- **Effort and fix:** SonarCloud estimated 1h15 of effort. The issues were small, so we fixed all of them in `dev` under MH-94: PR polito-se2-26-13/MountainHut#56 — MH-94 SonarCloud fixes.
 
-## Proposals for discussion
-These are suggestions for future sprints, not agreed practices; we can decide together in the pull request.
-- **Estimation:** Start from the effort SonarCloud shows for each issue, then add time to test and review the fix.
-- **Retrospective:** Also record the SonarCloud numbers before and after the sprint, ratings, and open issues.
+- At the start of the sprint `main`, the release of sprint 2, had 5 open issues: 1 bug (a synchronous `open()` in an async function of `server/scripts/db_setup.py`), 1 vulnerability (`Math.random` in `EmployeeSlotConfigPage.jsx`) and 3 code smells (a slow email regular expression in `CustomerBookingPage.jsx`, `LoginPage.jsx` and `RegisterPage.jsx`). SonarCloud gave 1h 15m of effort for all of them. The quality gate was passed, reliability and security were rated C, maintainability A, duplications 0%.
+- They were small, so we fixed all of them on `dev` with MH-94 (#56). The email check is now one pattern shared by the three pages. They leave `main` with the release of sprint 3.
+- Every pull request merged into `dev` in this sprint had the quality gate passed, except #65, where the analysis did not run.
+- Time: 3h 30m estimated at the planning, 2h for the fixes (MH-94) and 1h 30m for this strategy (MH-102). The fixes took 1h.
+
+## Proposals for the next sprints
+
+These are not decided yet, we will talk about them at the next sprint planning.
+
+- Estimate the task from the effort SonarCloud shows for each issue, plus the time to test and review the fix.
+- Write the numbers of SonarCloud before and after the sprint in each retrospective, ratings and open issues.
+- Add the SonarCloud check to the required checks of `dev` and `main`, next to the backend tests, so that the quality gate is enforced by GitHub and not only by the reviewer.
+- When an issue is not a real problem, mark it in SonarCloud as false positive or accepted, with the reason written, and let the reviewer check it.
