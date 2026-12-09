@@ -117,6 +117,36 @@ class ReservationRepository:
         # is_available says if the party fits, so a full slot is still listed and the page decides what to show
         return [await self.get_slot_availability(s.id, party_size) for s in slots]
 
+    def _occupancy_from_availability(self, availability: dict) -> dict:
+        """Return only the employee occupancy fields, not the party-layout preview."""
+        return {
+            key: availability[key]
+            for key in (
+                "slot_id",
+                "date",
+                "start_time",
+                "end_time",
+                "meal_type",
+                "status",
+                "total_capacity",
+                "reserved_seats",
+                "remaining_seats",
+                "tables",
+            )
+        }
+
+    async def get_slot_occupancy(self, slot_id: int) -> dict:
+        availability = await self.get_slot_availability(slot_id)
+        return self._occupancy_from_availability(availability)
+
+    async def get_slots_occupancy(self, slot_date: Optional[date] = None) -> list[dict]:
+        async with await self._get_session() as session:
+            query = select(TimeSlotDAO).order_by(TimeSlotDAO.date, func.time(TimeSlotDAO.start_time))
+            if slot_date is not None:
+                query = query.where(TimeSlotDAO.date == slot_date)
+            slots = (await session.execute(query)).scalars().all()
+        return [await self.get_slot_occupancy(slot.id) for slot in slots]
+
 
     async def _give_place_of_cancelled(self, session: AsyncSession, user_id: int | None, slot_id: int) -> None:
         """uq_user_slot_reservation allows one booking per hiker and slot, and a cancelled booking stays in the history:

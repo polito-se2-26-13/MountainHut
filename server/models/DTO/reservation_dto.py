@@ -116,6 +116,20 @@ class SlotAvailabilityResponse(BaseModel):
     layout: Optional[List[TableLayoutAssignment]] = None
     tables: Optional[List[TableCapacityInfo]] = None
 
+
+class SlotOccupancyResponse(BaseModel):
+    """Booked and free capacity for an employee monitoring one time slot (MH-12)."""
+    slot_id: int
+    date: str
+    start_time: str
+    end_time: str
+    meal_type: Optional[str] = None
+    status: str
+    total_capacity: int
+    reserved_seats: int
+    remaining_seats: int
+    tables: List[TableCapacityInfo]
+
 class ReservationMailDTO(BaseModel):
     hiker_name:str
     booking_name:str
