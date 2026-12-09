@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { cloneElement, useEffect, useMemo, useState } from 'react';
 import { AutoComplete, Button, DatePicker, Form, Input, InputNumber, Modal, Select, TimePicker } from 'antd';
 import enGB from 'antd/es/date-picker/locale/en_GB';
 import dayjs from 'dayjs';
@@ -10,6 +10,11 @@ import { useToast } from '../components/ToastProvider.jsx';
 import { DATE_INPUT_FORMATS, formatDate, formatSlotLabel, formatWeekRange, getSlotId, localDateString, mondayOfWeek, normalizeSlots } from '../utils/slots.js';
 
 const staffRoles = new Set(['Employee', 'Warden']);
+
+// in a calendar of weeks the chosen day gets a class of its own, so it stays brown in its cream week
+const markChosenDay = chosen => (current, info) => (info.type === 'week' && chosen?.isSame(current, 'day')
+  ? cloneElement(info.originNode, { className: `${info.originNode.props.className} week-chosen-day` })
+  : info.originNode);
 
 // times are "HH:MM", so comparing the strings compares the times
 function overlaps(a, b) {
@@ -46,8 +51,8 @@ function EmployeeSlotConfigPage() {
   const [scheduleLoading, setScheduleLoading] = useState(true);
   const [scheduleLoadError, setScheduleLoadError] = useState('');
   const [scheduleReloadKey, setScheduleReloadKey] = useState(0);
-  // the Monday of the week to copy, so its menu names whole weeks
-  const [sourceWeek, setSourceWeek] = useState('');
+  // any day of the week to copy, chosen on a calendar like the week the copy goes to
+  const [sourceDay, setSourceDay] = useState('');
   // any day of the week the copy goes to, next Monday unless chosen otherwise
   const [targetDay, setTargetDay] = useState(() => mondayOfWeek(localDateString()).add(7, 'day').format('YYYY-MM-DD'));
   const [copyConfirmOpen, setCopyConfirmOpen] = useState(false);
@@ -172,22 +177,20 @@ function EmployeeSlotConfigPage() {
     }
     return weeks;
   }, [savedSlots]);
+  const sourceWeek = sourceDay ? mondayOfWeek(sourceDay).format('YYYY-MM-DD') : '';
   const sourceWeekSlots = slotsByWeek.get(sourceWeek) ?? [];
   // the same object until the day changes, as for the date of the slot
+  const sourceDayValue = useMemo(() => (sourceDay ? dayjs(sourceDay) : null), [sourceDay]);
   const targetDayValue = useMemo(() => (targetDay ? dayjs(targetDay) : null), [targetDay]);
   const targetWeek = targetDay ? mondayOfWeek(targetDay).format('YYYY-MM-DD') : '';
   // the saved slots the copy deletes in the destination week
   const targetWeekSlotCount = slotsByWeek.get(targetWeek)?.length ?? 0;
   const savedWeeksLoading = scheduleLoading && !savedSlots.length;
   const nextMonday = mondayOfWeek(localDateString()).add(7, 'day');
-  // any week with saved slots can be copied, in the order of the calendar; in the menu a week is only its days,
-  // its slots are on the line below the menu
-  const sourceWeekOptions = [...slotsByWeek.keys()].sort((a, b) => a.localeCompare(b)).map(monday => ({ value: monday, label: formatWeekRange(monday) }));
-
-  function chooseSourceWeek(week) {
-    setSourceWeek(week);
+  function chooseSourceDay(day) {
+    setSourceDay(day);
     // a week is not copied onto itself
-    if (week === targetWeek) setTargetDay('');
+    if (day && mondayOfWeek(day).format('YYYY-MM-DD') === targetWeek) setTargetDay('');
   }
 
   if (!session?.isAuthenticated || !staffRoles.has(session.userProfile.role)) return <Navigate to="/login" replace />;
@@ -485,28 +488,36 @@ function EmployeeSlotConfigPage() {
         <div className="copy-week-grid">
           <label className="form-field">
             <span>Week to copy</span>
-            <Select
+            <DatePicker
               className="mh-control"
-              value={sourceWeek || undefined}
-              loading={savedWeeksLoading}
+              // the calendar lights up the whole week under the mouse and the one chosen, without week numbers
+              picker="week"
+              showWeek={false}
+              format={DATE_INPUT_FORMATS}
+              locale={enGB}
+              value={sourceDayValue}
+              cellRender={markChosenDay(sourceDayValue)}
               placeholder="Choose a week"
-              // in the menu too, instead of the empty box of antd
-              notFoundContent={savedWeeksLoading ? 'Loading the saved weeks…' : 'No service times saved yet'}
-              options={sourceWeekOptions}
-              onChange={chooseSourceWeek}
+              // only the weeks with saved service times can be chosen
+              disabledDate={date => !slotsByWeek.has(mondayOfWeek(date).format('YYYY-MM-DD'))}
+              onChange={date => chooseSourceDay(date ? date.format('YYYY-MM-DD') : '')}
             />
             <small className="field-hint">
-              {savedWeeksLoading ? 'Loading the saved weeks…' : scheduleLoadError ? 'Could not load the saved weeks' : sourceWeek ? slotCount(sourceWeekSlots.length) : sourceWeekOptions.length ? 'Any week with saved service times' : 'No service times saved yet'}
+              {savedWeeksLoading ? 'Loading the saved weeks…' : scheduleLoadError ? 'Could not load the saved weeks' : sourceWeek ? `${formatWeekRange(sourceWeek)}, ${slotCount(sourceWeekSlots.length)}` : slotsByWeek.size ? 'Any day of a week with saved service times' : 'No service times saved yet'}
             </small>
           </label>
           <label className="form-field">
             <span>Into the week of</span>
             <DatePicker
               className="mh-control"
+              picker="week"
+              showWeek={false}
               format={DATE_INPUT_FORMATS}
               // British English only here, so the rows of the calendar go from Monday to Sunday like the weeks copied
               locale={enGB}
               value={targetDayValue}
+              cellRender={markChosenDay(targetDayValue)}
+              placeholder="Choose a week"
               // a week that has started cannot be replaced, and a week is not copied onto itself
               disabledDate={date => date.isBefore(nextMonday, 'day') || mondayOfWeek(date).format('YYYY-MM-DD') === sourceWeek}
               onChange={date => setTargetDay(date ? date.format('YYYY-MM-DD') : '')}

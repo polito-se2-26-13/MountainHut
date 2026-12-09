@@ -1244,6 +1244,33 @@ main.availability-page {
   line-height: 1.5;
 }
 
+/* in the calendars of a week, the week under the mouse and the week chosen are cream instead of the brown of antd */
+.ant-picker-dropdown .ant-picker-week-panel .ant-picker-week-panel-row-hover td.ant-picker-cell::before,
+.ant-picker-dropdown .ant-picker-week-panel .ant-picker-week-panel-row-selected td.ant-picker-cell::before {
+  background: var(--mh-primary-soft);
+}
+
+.ant-picker-dropdown .ant-picker-week-panel .ant-picker-week-panel-row-hover td.ant-picker-cell .ant-picker-cell-inner,
+.ant-picker-dropdown .ant-picker-week-panel .ant-picker-week-panel-row-selected td.ant-picker-cell .ant-picker-cell-inner {
+  color: var(--mh-text);
+}
+
+/* the days of the next or the last month stay light, as in the other rows */
+.ant-picker-dropdown .ant-picker-week-panel .ant-picker-week-panel-row-hover td.ant-picker-cell:not(.ant-picker-cell-in-view) .ant-picker-cell-inner,
+.ant-picker-dropdown .ant-picker-week-panel .ant-picker-week-panel-row-selected td.ant-picker-cell:not(.ant-picker-cell-in-view) .ant-picker-cell-inner {
+  color: var(--ant-color-text-disabled);
+}
+
+/* and their day is brown: the one under the mouse, or the chosen one while the mouse is on no day.
+   The first selector is as long as the rule of antd it replaces, which has many :not() */
+.ant-picker-dropdown .ant-picker-week-panel .ant-picker-week-panel-row
+  td.ant-picker-cell:hover:not(.ant-picker-cell-selected):not(.ant-picker-cell-disabled) .ant-picker-cell-inner,
+.ant-picker-dropdown .ant-picker-week-panel
+  .ant-picker-content:not(:has(td.ant-picker-cell:hover:not(.ant-picker-cell-disabled))) .week-chosen-day {
+  background: var(--mh-primary);
+  color: #fff;
+}
+
 @media (max-width: 760px) {
   .copy-week-grid {
     grid-template-columns: 1fr;
