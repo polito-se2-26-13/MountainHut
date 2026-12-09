@@ -291,10 +291,6 @@
   grid-column: 1 / -1;
 }
 
-.change-error-banner {
-  margin: 1rem 0;
-}
-
 @media (max-width: 600px) {
   .change-booking-summary {
     grid-template-columns: 1fr;
@@ -324,7 +320,7 @@
   /* the dark at the bottom of the photo, which goes on under it when the page is longer than the screen */
   background-color: #140e0a;
   /* the height of the registration in the card, so Sign in and Create account sit on the same line */
-  --home-card-height: 42.0625rem;
+  --home-card-height: 43.1875rem;
 }
 
 /* the photo fills the first screen and keeps its size when the page gets longer, so it does not grow while the form changes */
@@ -367,6 +363,11 @@
   }
 
   .login-section .submit-button {
+    margin-top: auto;
+  }
+
+  /* with the line of the error the two go down together, the error just above the button */
+  .login-section .form-error {
     margin-top: auto;
   }
 }
@@ -760,11 +761,26 @@
   text-align: right;
 }
 
-/* the line of an error of the whole form, kept also when empty and as tall as the text in it */
+/* the room of an error of the whole form, kept also when empty: two lines, enough for the longest
+   message on a phone too, so nothing moves when one appears. The text sits on the button below it. */
 .form-error {
-  min-height: 1.35em;
+  display: flex;
+  align-items: flex-end;
+  min-height: calc(2 * 1.35em);
   margin: 0;
   line-height: 1.35;
+}
+
+/* in the change window the message also says the booking is unchanged, three lines on a phone */
+@media (max-width: 480px) {
+  .form-error.change-window-error {
+    min-height: calc(3 * 1.35em);
+  }
+}
+
+/* an error stays next to the button that gave it */
+.form-error + .submit-button {
+  margin-top: 0.5rem;
 }
 
 .required-mark,
@@ -1181,14 +1197,19 @@ main.availability-page {
   align-items: center;
   justify-content: flex-end;
   gap: 1rem;
-  padding: 0 0.3rem;
+  margin-top: 1.25rem;
 }
 
-/* on a computer the total is on the line of the Tables title, so only the phone shows it here */
-.slot-form-footer > span {
-  display: none;
-  color: var(--mh-muted);
-  font-size: 0.9rem;
+/* next to Save the error fills the line up to it, in the middle of its height */
+.slot-form-footer > .form-error {
+  flex: 1;
+  align-items: center;
+  justify-content: flex-end;
+  text-align: right;
+}
+
+.slot-form-footer > .form-error + .submit-button {
+  margin-top: 0;
 }
 
 .save-slot-button {
@@ -1475,6 +1496,12 @@ main.availability-page {
 
 .booking-submit {
   margin-top: 0.3rem;
+}
+
+/* under its button the text starts at the top of its room */
+.booking-error {
+  align-items: flex-start;
+  margin-top: 0.5rem;
 }
 
 /* what opens after a click (a requirement, the other email) grows in, instead of pushing the page down at once */
@@ -1825,6 +1852,11 @@ main.availability-page {
     flex-direction: column;
   }
 
+  /* the same room between the error and its button as in the other forms */
+  .slot-form-footer {
+    gap: 0.5rem;
+  }
+
   /* side by side the service time was cut to "Choose a servi…" */
   .slot-form-grid {
     grid-template-columns: minmax(0, 1fr);
@@ -1834,12 +1866,11 @@ main.availability-page {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .tables-chosen {
-    display: none;
-  }
-
-  .slot-form-footer > span {
-    display: block;
+  /* on a phone the error is above Save, as in the other forms */
+  .slot-form-footer > .form-error {
+    align-items: flex-end;
+    justify-content: flex-start;
+    text-align: left;
   }
 
   /* the empty label only lined the button up with the fields of the same row */
@@ -1849,17 +1880,6 @@ main.availability-page {
 
   .define-slot-button {
     width: 100%;
-  }
-
-  /* Save stays in reach while the employee scrolls the tables */
-  .slot-form-footer {
-    position: sticky;
-    z-index: 5;
-    bottom: 0;
-    margin: 0 -0.625rem;
-    padding: 0.75rem 0.625rem max(0.75rem, env(safe-area-inset-bottom));
-    border-top: 1px solid var(--mh-border);
-    background: var(--mh-stone);
   }
 
   .save-slot-button {

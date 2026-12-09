@@ -179,7 +179,7 @@ function ReservationDetailsPanel({
 
 function HikerIdentificationPanel({
   mode, setMode, query, setQuery, searching, searched, hikers, hikerOptions, selectedHikerId, setSelectedHikerId,
-  temporary, setTemporary, full, setFull, handleSubmit, submitting,
+  temporary, setTemporary, full, setFull, handleSubmit, submitting, formError,
 }) {
   const [switched, setSwitched] = useState(false)
 
@@ -228,6 +228,8 @@ function HikerIdentificationPanel({
     />}
     {mode === 'TEMPORARY' && <TemporaryHikerFields temporary={temporary} setTemporary={setTemporary} />}
     {mode === 'FULL_NEW' && <NewHikerFields full={full} setFull={setFull} />}
+    {/* always there, empty without an error, so the button does not move when one appears */}
+    <p className="field-error form-error" role="alert">{formError}</p>
     <Button className="submit-button staff-submit" type="primary" htmlType="button" loading={submitting} onClick={handleSubmit}>
       Create reservation
     </Button>
@@ -335,6 +337,8 @@ function StaffReservationPage() {
   const [searched, setSearched] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   const [confirmation, setConfirmation] = useState(null)
+  const [formError, setFormError] = useState('')
+  const [copyError, setCopyError] = useState('')
   const selectedSlot = slots.find((slot) => String(getSlotId(slot)) === String(slotId))
   const remaining = availability?.remaining_seats ?? 0
   const selectedHiker = hikers.find((hiker) => String(hiker.id) === String(selectedHikerId))
@@ -362,10 +366,10 @@ function StaffReservationPage() {
       .then((result) => {
         if (active) setSlots(normalizeSlots(result).filter((slot) => isSelectableSlot(slot, date)))
       })
-      .catch((error) => { if (active) notify(error.message || 'Could not load service times.') })
+      .catch((error) => { if (active) setFormError(error.message || 'Could not load service times.') })
       .finally(() => { if (active) setLoadingSlots(false) })
     return () => { active = false }
-  }, [date, session, notify])
+  }, [date, session])
 
   useEffect(() => {
     if (!selectedSlot || !session?.isAuthenticated) return undefined
@@ -377,10 +381,10 @@ function StaffReservationPage() {
     })
     apiRequest(`/slots/${encodeURIComponent(getSlotId(selectedSlot))}/availability`, { headers: { Authorization: `Bearer ${session.token}` } })
       .then((result) => { if (active) setAvailability(result) })
-      .catch((error) => { if (active) notify(error.message || 'Could not check remaining seats.') })
+      .catch((error) => { if (active) setFormError(error.message || 'Could not check remaining seats.') })
       .finally(() => { if (active) setLoadingAvailability(false) })
     return () => { active = false }
-  }, [selectedSlot, session, notify])
+  }, [selectedSlot, session])
 
   useEffect(() => {
     if (mode !== 'EXISTING' || query.trim().length < 2 || !session?.isAuthenticated) {
@@ -393,24 +397,30 @@ function StaffReservationPage() {
     const timer = setTimeout(() => {
       apiRequest(`/users/find?${getHikerSearchParams(query)}`, { headers: { Authorization: `Bearer ${session.token}` } })
         .then((result) => { if (active) { setHikers(result); setSearched(true) } })
-        .catch((error) => { if (active) notify(error.message || 'Could not search hikers.') })
+        .catch((error) => { if (active) setFormError(error.message || 'Could not search hikers.') })
         .finally(() => { if (active) setSearching(false) })
     }, 250)
     return () => { active = false; clearTimeout(timer) }
-  }, [mode, query, session, notify])
+  }, [mode, query, session])
 
   if (!session?.isAuthenticated || !staffRoles.has(session.userProfile.role)) return <Navigate to="/login" replace />
+
+  // a change in the form clears the error of the last attempt, which stays until then
+  const editing = (setter) => (value) => { setFormError(''); setter(value) }
 
   function changeDate(value) {
     setDate(value ? value.format('YYYY-MM-DD') : localDateString())
     setConfirmation(null)
+    setFormError('')
   }
 
   async function handleSubmit() {
+    setFormError('')
+    setCopyError('')
     const validationError = validateReservation({
       selectedSlot, date, availability, partySize, remaining, mode, selectedHiker, temporary, full,
     })
-    if (validationError) { notify(validationError); return }
+    if (validationError) { setFormError(validationError); return }
     setSubmitting(true)
     setConfirmation(null)
     const payload = createReservationPayload({
@@ -428,16 +438,17 @@ function StaffReservationPage() {
         `/slots/${encodeURIComponent(getSlotId(selectedSlot))}/availability`,
         { headers: { Authorization: `Bearer ${session.token}` } },
       ))
-    } catch (error) { notify(error.message || 'Could not create this reservation.') }
+    } catch (error) { setFormError(error.message || 'Could not create this reservation.') }
     finally { setSubmitting(false) }
   }
 
   async function copyGeneratedPassword() {
+    setCopyError('')
     try {
       if (!navigator.clipboard?.writeText) throw new Error('Clipboard is unavailable.')
       await navigator.clipboard.writeText(confirmation.generated_password)
       notify('Temporary password copied.', 'success')
-    } catch { notify('Could not copy the password.') }
+    } catch { setCopyError('Could not copy the password, write it down instead.') }
   }
 
   return (
@@ -456,34 +467,35 @@ function StaffReservationPage() {
           loadingSlots={loadingSlots}
           slots={slots}
           slotId={slotId}
-          setSlotId={setSlotId}
+          setSlotId={editing(setSlotId)}
           partySize={partySize}
-          setPartySize={setPartySize}
+          setPartySize={editing(setPartySize)}
           remaining={remaining}
           selectedSlot={selectedSlot}
           loadingAvailability={loadingAvailability}
           availability={availability}
           requirements={requirements}
-          setRequirements={setRequirements}
+          setRequirements={editing(setRequirements)}
           setConfirmation={setConfirmation}
         />
         <HikerIdentificationPanel
           mode={mode}
-          setMode={setMode}
+          setMode={editing(setMode)}
           query={query}
-          setQuery={setQuery}
+          setQuery={editing(setQuery)}
           searching={searching}
           searched={searched}
           hikers={hikers}
           hikerOptions={hikerOptions}
           selectedHikerId={selectedHikerId}
-          setSelectedHikerId={setSelectedHikerId}
+          setSelectedHikerId={editing(setSelectedHikerId)}
           temporary={temporary}
-          setTemporary={setTemporary}
+          setTemporary={editing(setTemporary)}
           full={full}
-          setFull={setFull}
+          setFull={editing(setFull)}
           handleSubmit={handleSubmit}
           submitting={submitting}
+          formError={formError}
         />
       </div>
       <Modal
@@ -504,6 +516,7 @@ function StaffReservationPage() {
             <span>Please share this temporary password with the hiker. They must change it on first login.</span>
             <strong>{confirmation.generated_password}</strong>
             <Button onClick={copyGeneratedPassword}>Copy password</Button>
+            <p className="field-error form-error" role="alert">{copyError}</p>
           </div>}
         </div>}
       </Modal>

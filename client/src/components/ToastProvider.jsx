@@ -23,13 +23,13 @@ function ToastProvider({ children }) {
   return (
     <ToastContext.Provider value={value}>
       {children}
-      <div className="toast-region" aria-label="Notifications">
+      {/* the region is always there, so screen readers read every message that comes into it */}
+      <div className="toast-region" role="status" aria-live="polite" aria-label="Notifications">
         {toasts.map((toast) => (
           <div
             className={`toast toast-${toast.type}`}
             key={toast.id}
-            role={toast.type === 'error' ? 'alert' : 'status'}
-            aria-live={toast.type === 'error' ? 'assertive' : 'polite'}
+            role={toast.type === 'error' ? 'alert' : undefined}
           >
             <span className="toast-icon" aria-hidden="true">{toast.type === 'error' ? '!' : '✓'}</span>
             <span className="toast-message">{toast.message}</span>
