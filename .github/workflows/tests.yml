@@ -1,5 +1,5 @@
-# Runs the server tests on every pull request towards dev and main.
-# The ruleset of dev and main lets a pull request be merged only when this check is green.
+# Runs the server tests and the end-to-end tests on every pull request towards dev and main.
+# The ruleset of dev and main lets a pull request be merged only when the server tests are green.
 name: tests
 
 on:
@@ -19,3 +19,30 @@ jobs:
       - run: "pip install --only-binary :all: --require-hashes -r server/requirements-lock.txt"
       - run: python -m pytest
         working-directory: server
+
+  e2e:
+    runs-on: ubuntu-latest
+    # the time zone of the hut, as on the computers where these tests are written and run
+    env:
+      TZ: Europe/Rome
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: server/requirements-lock.txt
+      # Playwright starts the backend with the python of server/.venv, as written in the README
+      - run: python -m venv server/.venv
+      - run: "server/.venv/bin/pip install --only-binary :all: --require-hashes -r server/requirements-lock.txt"
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: client/package-lock.json
+      - run: npm ci --ignore-scripts
+        working-directory: client
+      - run: npx playwright install --with-deps chromium
+        working-directory: client
+      - run: npx playwright test
+        working-directory: client
