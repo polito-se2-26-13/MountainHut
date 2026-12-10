@@ -4,7 +4,6 @@ import dayjs from 'dayjs'
 import { Navigate, useLocation } from 'react-router'
 import { apiRequest } from '../api/api.js'
 import { useAuth } from '../auth/AuthContext.jsx'
-import { useToast } from '../components/ToastProvider.jsx'
 import RequirementsEditor, { requirementsBody } from '../components/RequirementsEditor.jsx'
 import { DATE_INPUT_FORMATS, formatDate, formatSlotLabel, formatTimeRange, getSlotEnd, getSlotId, getSlotStart, isAtLeast, localDateString, normalizeSlots } from '../utils/slots.js'
 import { emailPattern } from '../utils/validation.js'
@@ -142,7 +141,7 @@ function CustomerBookingPage() {
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [bookingSuccessData, setBookingSuccessData] = useState(null)
   const [touched, setTouched] = useState({})
-  const notify = useToast()
+  const [formError, setFormError] = useState('')
   const selectedSlot = findSelectedSlot(slotOptions, slotOptionsDate, slotDate, slotId)
 
   useEffect(() => {
@@ -162,14 +161,14 @@ function CustomerBookingPage() {
         return upcomingSlots
       })
       .catch((error) => {
-        if (active) notify(error.message || 'Could not load service times for this date.')
+        if (active) setFormError(error.message || 'Could not load service times for this date.')
         return []
       })
       .finally(() => {
         if (active) setIsLoadingSlots(false)
       })
     return () => { active = false }
-  }, [slotDate, session, notify])
+  }, [slotDate, session])
 
   useEffect(() => {
     // after sign out the session is gone and the page is leaving, so nothing to ask
@@ -182,13 +181,13 @@ function CustomerBookingPage() {
         if (active) setAvailability(result)
       })
       .catch((error) => {
-        if (active) notify(error.message || 'Could not check remaining seats for this time.')
+        if (active) setFormError(error.message || 'Could not check remaining seats for this time.')
       })
       .finally(() => {
         if (active) setIsCheckingAvailability(false)
       })
     return () => { active = false }
-  }, [selectedSlot, session, notify])
+  }, [selectedSlot, session])
 
   const remainingSeats = availability?.remaining_seats ?? 0
   const isSlotOpen = availability?.status === 'OPEN'
@@ -214,15 +213,19 @@ function CustomerBookingPage() {
     setIsCheckingAvailability(false)
     setSlotDate(value)
     setBookingSuccessData(null)
+    setFormError('')
   }
 
+  // any change of the form also clears the error of the last attempt
   function clearBookingConfirmation() {
     setBookingSuccessData(null)
+    setFormError('')
   }
 
   async function handleSubmit() {
     setTouched({ partySize: true, contactName: true, contactEmail: true })
     setBookingSuccessData(null)
+    setFormError('')
 
     const userId = Number(session.userProfile.id)
     const validationError = getBookingValidationError({
@@ -237,7 +240,7 @@ function CustomerBookingPage() {
       userId,
     })
     if (validationError) {
-      notify(validationError)
+      setFormError(validationError)
       return
     }
 
@@ -273,7 +276,7 @@ function CustomerBookingPage() {
       setPartySize(2)
       setSpecialRequirements([])
     } catch (error) {
-      notify(error.message || 'Your booking could not be completed. Please try again.')
+      setFormError(error.message || 'Your booking could not be completed. Please try again.')
     } finally {
       setIsSubmitting(false)
     }
@@ -408,6 +411,8 @@ function CustomerBookingPage() {
           <Button className="submit-button booking-submit" type="primary" htmlType="submit" disabled={!canSubmit || isSubmitting} loading={isSubmitting}>
             {isSubmitting ? 'Confirming booking…' : 'Confirm booking'}
           </Button>
+          {/* under the button, always there: the column is narrow, and an error of two lines moves nothing */}
+          <p className="field-error form-error booking-error" role="alert">{formError}</p>
         </aside>
       </Form>
     </main>

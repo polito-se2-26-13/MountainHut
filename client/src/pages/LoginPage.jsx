@@ -2,7 +2,6 @@ import { useState } from 'react'
 import { Button, Form, Input } from 'antd'
 import { useLocation, useNavigate } from 'react-router'
 import { useAuth } from '../auth/AuthContext.jsx'
-import { useToast } from '../components/ToastProvider.jsx'
 import { apiRequest } from '../api/api.js'
 import { emailPattern } from '../utils/validation.js'
 
@@ -29,8 +28,8 @@ function LoginPage({ onForgot }) {
   const [submitted, setSubmitted] = useState(false)
   const [loading, setLoading] = useState(false)
   const [fieldErrors, setFieldErrors] = useState({})
+  const [formError, setFormError] = useState('')
   const { signIn, signOut } = useAuth()
-  const notify = useToast()
   const navigate = useNavigate()
   // a guest who pressed "Sign in to book" goes on to the booking with the search already filled in
   const availabilitySearch = useLocation().state?.availabilitySearch
@@ -44,6 +43,7 @@ function LoginPage({ onForgot }) {
     setSubmitted(true)
     setTouched({ username: true, password: true })
     setFieldErrors({})
+    setFormError('')
     if (emailError || passwordError) return
 
     setLoading(true)
@@ -81,7 +81,7 @@ function LoginPage({ onForgot }) {
       // only here: after a success the button stays "Signing in…" until the next page shows
       setLoading(false)
       setFieldErrors(error.fieldErrors || {})
-      notify(error.message || 'Invalid email or password.')
+      setFormError(error.message || 'Invalid email or password.')
     }
   }
 
@@ -137,6 +137,8 @@ function LoginPage({ onForgot }) {
           </div>
         </div>
 
+        {/* always there, empty without an error, so the button does not move when one appears */}
+        <p className="field-error form-error" role="alert">{formError}</p>
         <Button className="submit-button" type="primary" htmlType="submit" loading={loading}>
           {loading ? 'Signing in…' : 'Sign in'}
         </Button>

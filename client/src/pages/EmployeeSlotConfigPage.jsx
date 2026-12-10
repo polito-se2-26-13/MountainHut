@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { cloneElement, useEffect, useMemo, useState } from 'react';
 import { AutoComplete, Button, DatePicker, Form, Input, InputNumber, Modal, Select, TimePicker } from 'antd';
 import enGB from 'antd/es/date-picker/locale/en_GB';
 import dayjs from 'dayjs';
@@ -10,6 +10,11 @@ import { useToast } from '../components/ToastProvider.jsx';
 import { DATE_INPUT_FORMATS, formatDate, formatSlotLabel, formatWeekRange, getSlotId, localDateString, mondayOfWeek, normalizeSlots } from '../utils/slots.js';
 
 const staffRoles = new Set(['Employee', 'Warden']);
+
+// in a calendar of weeks the chosen day gets a class of its own, so it stays brown in its cream week
+const markChosenDay = chosen => (current, info) => (info.type === 'week' && chosen?.isSame(current, 'day')
+  ? cloneElement(info.originNode, { className: `${info.originNode.props.className} week-chosen-day` })
+  : info.originNode);
 
 // times are "HH:MM", so comparing the strings compares the times
 function overlaps(a, b) {
@@ -46,8 +51,8 @@ function EmployeeSlotConfigPage() {
   const [scheduleLoading, setScheduleLoading] = useState(true);
   const [scheduleLoadError, setScheduleLoadError] = useState('');
   const [scheduleReloadKey, setScheduleReloadKey] = useState(0);
-  // the Monday of the week to copy, so its menu names whole weeks
-  const [sourceWeek, setSourceWeek] = useState('');
+  // any day of the week to copy, chosen on a calendar like the week the copy goes to
+  const [sourceDay, setSourceDay] = useState('');
   // any day of the week the copy goes to, next Monday unless chosen otherwise
   const [targetDay, setTargetDay] = useState(() => mondayOfWeek(localDateString()).add(7, 'day').format('YYYY-MM-DD'));
   const [copyConfirmOpen, setCopyConfirmOpen] = useState(false);
@@ -55,6 +60,8 @@ function EmployeeSlotConfigPage() {
   const [copyWeekError, setCopyWeekError] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
+  // the error of the slot form stays next to Save until something in the form changes
+  const [formError, setFormError] = useState('');
   const [newTimeOpen, setNewTimeOpen] = useState(false);
   const [newTableOpen, setNewTableOpen] = useState(false);
   const [newTimeForm] = Form.useForm();
@@ -73,10 +80,10 @@ function EmployeeSlotConfigPage() {
       setTimeSlots(Array.isArray(times) ? times : []);
       setTables(Array.isArray(physicalTables) ? physicalTables : []);
     }).catch(error => {
-      if (active) notify(error.message || 'Could not load service times and tables.');
+      if (active) setFormError(error.message || 'Could not load service times and tables.');
     }).finally(() => { if (active) setTablesLoaded(true); });
     return () => { active = false; };
-  }, [session, notify]);
+  }, [session]);
 
   // only the slots already saved change with the date
   useEffect(() => {
@@ -90,10 +97,10 @@ function EmployeeSlotConfigPage() {
       setSelectedSourceSlotId('');
       setSelectedTimeId('');
     }).catch(error => {
-      if (active) notify(error.message || 'Could not load the service times saved on this date.');
+      if (active) setFormError(error.message || 'Could not load the service times saved on this date.');
     }).finally(() => { if (active) setIsLoading(false); });
     return () => { active = false; };
-  }, [session, slotDate, notify, scheduleReloadKey]);
+  }, [session, slotDate, scheduleReloadKey]);
 
   useEffect(() => {
     if (!session?.isAuthenticated || !staffRoles.has(session.userProfile.role)) return undefined;
@@ -109,12 +116,11 @@ function EmployeeSlotConfigPage() {
     }).catch(error => {
       if (!active) return;
       setScheduleLoadError(error.message || 'Could not load saved weekly schedules.');
-      notify(error.message || 'Could not load saved weekly schedules.');
     }).finally(() => {
       if (active) setScheduleLoading(false);
     });
     return () => { active = false; };
-  }, [session, notify, scheduleReloadKey]);
+  }, [session, scheduleReloadKey]);
 
   // /slots/times lists every saved slot of every date, but a service time is reused on any date:
   // keep one entry per start, end and meal
@@ -171,22 +177,20 @@ function EmployeeSlotConfigPage() {
     }
     return weeks;
   }, [savedSlots]);
+  const sourceWeek = sourceDay ? mondayOfWeek(sourceDay).format('YYYY-MM-DD') : '';
   const sourceWeekSlots = slotsByWeek.get(sourceWeek) ?? [];
   // the same object until the day changes, as for the date of the slot
+  const sourceDayValue = useMemo(() => (sourceDay ? dayjs(sourceDay) : null), [sourceDay]);
   const targetDayValue = useMemo(() => (targetDay ? dayjs(targetDay) : null), [targetDay]);
   const targetWeek = targetDay ? mondayOfWeek(targetDay).format('YYYY-MM-DD') : '';
   // the saved slots the copy deletes in the destination week
   const targetWeekSlotCount = slotsByWeek.get(targetWeek)?.length ?? 0;
   const savedWeeksLoading = scheduleLoading && !savedSlots.length;
   const nextMonday = mondayOfWeek(localDateString()).add(7, 'day');
-  // any week with saved slots can be copied, in the order of the calendar; in the menu a week is only its days,
-  // its slots are on the line below the menu
-  const sourceWeekOptions = [...slotsByWeek.keys()].sort((a, b) => a.localeCompare(b)).map(monday => ({ value: monday, label: formatWeekRange(monday) }));
-
-  function chooseSourceWeek(week) {
-    setSourceWeek(week);
+  function chooseSourceDay(day) {
+    setSourceDay(day);
     // a week is not copied onto itself
-    if (week === targetWeek) setTargetDay('');
+    if (day && mondayOfWeek(day).format('YYYY-MM-DD') === targetWeek) setTargetDay('');
   }
 
   if (!session?.isAuthenticated || !staffRoles.has(session.userProfile.role)) return <Navigate to="/login" replace />;
@@ -286,6 +290,7 @@ function EmployeeSlotConfigPage() {
 
   // a service time starts from the tables it had the last time it was saved, on any day: the employee only checks them
   function chooseTime(id) {
+    setFormError('');
     setSelectedTimeId(id);
     const chosen = timeSlots.find(slot => String(slot.id) === String(id));
     const key = slot => `${slot.startTime}-${slot.endTime}-${slot.mealType ?? ''}`;
@@ -298,12 +303,13 @@ function EmployeeSlotConfigPage() {
   // the tables of a saved slot become the selection, by their exact saved name, never an unsaved table of this page
   async function applyTablesOf(source) {
     if (!source) return;
+    setFormError('');
     setSelectedSourceSlotId(String(source.id));
     const auth = { headers: { Authorization: `Bearer ${session.token}` } };
     try {
       const saved = normalizeSlots(await apiRequest(`/slots?date=${encodeURIComponent(source.date)}`, auth));
       const names = (saved.find(slot => String(getSlotId(slot)) === String(source.id))?.tables ?? []).map(table => table.tableNumber);
-      if (!names.length) { notify('That service time has no tables, so the selection stays as it is.'); return; }
+      if (!names.length) { setFormError('That service time has no tables, so the selection stays as it is.'); return; }
       let known = tables.filter(table => !table.isDraft);
       if (names.some(name => !known.some(table => table.tableNumber === name))) {
         // a table added by a colleague after this page was opened
@@ -312,14 +318,15 @@ function EmployeeSlotConfigPage() {
       }
       const ids = known.filter(table => names.includes(table.tableNumber)).map(table => String(table.id));
       setSelectedTableIds(ids);
-      if (ids.length < names.length) notify(`${names.length - ids.length} of its tables could not be found, check the selection.`);
-    } catch (error) { notify(error.message || 'Could not read the tables of that service time.'); }
+      if (ids.length < names.length) setFormError(`${names.length - ids.length} of its tables could not be found, check the selection.`);
+    } catch (error) { setFormError(error.message || 'Could not read the tables of that service time.'); }
   }
 
   async function handleSubmit() {
+    setFormError('');
     const selectedTime = timeSlots.find(slot => String(slot.id) === String(selectedTimeId));
-    if (!selectedTime) { notify('Choose a defined service time first.'); return; }
-    if (!selectedTables.length) { notify('Select at least one table for this service time.'); return; }
+    if (!selectedTime) { setFormError('Choose a defined service time first.'); return; }
+    if (!selectedTables.length) { setFormError('Select at least one table for this service time.'); return; }
     setIsSaving(true);
     try {
       await apiRequest('/slots', {
@@ -348,7 +355,7 @@ function EmployeeSlotConfigPage() {
       setSelectedSourceSlotId('');
       // the saved time is now greyed out, so it does not stay selected
       setSelectedTimeId('');
-    } catch (error) { notify(error.message || 'Could not save this service time.'); }
+    } catch (error) { setFormError(error.message || 'Could not save this service time.'); }
     finally { setIsSaving(false); }
   }
 
@@ -374,7 +381,7 @@ function EmployeeSlotConfigPage() {
                 format={DATE_INPUT_FORMATS}
                 value={slotDay}
                 disabledDate={date => date.isBefore(dayjs(localDateString()), 'day')}
-                onChange={date => setSlotDate(date ? date.format('YYYY-MM-DD') : '')}
+                onChange={date => { setSlotDate(date ? date.format('YYYY-MM-DD') : ''); setFormError(''); }}
                 allowClear={false}
               />
             </label>
@@ -407,7 +414,7 @@ function EmployeeSlotConfigPage() {
         <section className="slot-panel" aria-labelledby="tables-title">
           <div className="section-heading">
             <div><span className="section-step">02</span><h2 id="tables-title">Tables</h2></div>
-            {/* the total next to the tables while they are chosen; on a phone it is in the bar with Save instead */}
+            {/* the total next to the tables while they are chosen */}
             <p className="tables-chosen" aria-live="polite">{chosenText}</p>
           </div>
           <label className="form-field slot-source-field">
@@ -441,7 +448,7 @@ function EmployeeSlotConfigPage() {
                     type="button"
                     key={table.id}
                     aria-pressed={selected}
-                    onClick={() => setSelectedTableIds(current => selected ? current.filter(other => other !== id) : [...current, id])}
+                    onClick={() => { setSelectedTableIds(current => selected ? current.filter(other => other !== id) : [...current, id]); setFormError(''); }}
                   >
                     <span className="table-index">{table.tableNumber}</span>
                     <span>{table.capacity} seats</span>
@@ -458,19 +465,20 @@ function EmployeeSlotConfigPage() {
             <Button
               className="secondary-button clear-selection-button"
               htmlType="button"
-              onClick={() => setSelectedTableIds([])}
+              onClick={() => { setSelectedTableIds([]); setFormError(''); }}
               disabled={!selectedTableIds.length}
             >
               Clear selection
             </Button>
             <Button className="add-table-button" htmlType="button" onClick={() => setNewTableOpen(true)}>+ New table</Button>
           </div>
+          {/* Save at the bottom of its panel, like Copy week in the next one */}
+          <footer className="slot-form-footer">
+            {/* always there, empty without an error, so Save does not move when one appears */}
+            <p className="field-error form-error" role="alert">{formError}</p>
+            <Button className="submit-button save-slot-button" type="primary" htmlType="submit" loading={isSaving}>Save</Button>
+          </footer>
         </section>
-
-        <footer className="slot-form-footer">
-          <span aria-live="polite">{chosenText}</span>
-          <Button className="submit-button save-slot-button" type="primary" htmlType="submit" loading={isSaving}>Save</Button>
-        </footer>
       </Form>
 
       <section className="slot-panel copy-week-panel" aria-labelledby="copy-week-title">
@@ -480,28 +488,36 @@ function EmployeeSlotConfigPage() {
         <div className="copy-week-grid">
           <label className="form-field">
             <span>Week to copy</span>
-            <Select
+            <DatePicker
               className="mh-control"
-              value={sourceWeek || undefined}
-              loading={savedWeeksLoading}
+              // the calendar lights up the whole week under the mouse and the one chosen, without week numbers
+              picker="week"
+              showWeek={false}
+              format={DATE_INPUT_FORMATS}
+              locale={enGB}
+              value={sourceDayValue}
+              cellRender={markChosenDay(sourceDayValue)}
               placeholder="Choose a week"
-              // in the menu too, instead of the empty box of antd
-              notFoundContent={savedWeeksLoading ? 'Loading the saved weeks…' : 'No service times saved yet'}
-              options={sourceWeekOptions}
-              onChange={chooseSourceWeek}
+              // only the weeks with saved service times can be chosen
+              disabledDate={date => !slotsByWeek.has(mondayOfWeek(date).format('YYYY-MM-DD'))}
+              onChange={date => chooseSourceDay(date ? date.format('YYYY-MM-DD') : '')}
             />
             <small className="field-hint">
-              {savedWeeksLoading ? 'Loading the saved weeks…' : scheduleLoadError ? 'Could not load the saved weeks' : sourceWeek ? slotCount(sourceWeekSlots.length) : sourceWeekOptions.length ? 'Any week with saved service times' : 'No service times saved yet'}
+              {savedWeeksLoading ? 'Loading the saved weeks…' : scheduleLoadError ? 'Could not load the saved weeks' : sourceWeek ? `${formatWeekRange(sourceWeek)}, ${slotCount(sourceWeekSlots.length)}` : slotsByWeek.size ? 'Any day of a week with saved service times' : 'No service times saved yet'}
             </small>
           </label>
           <label className="form-field">
             <span>Into the week of</span>
             <DatePicker
               className="mh-control"
+              picker="week"
+              showWeek={false}
               format={DATE_INPUT_FORMATS}
               // British English only here, so the rows of the calendar go from Monday to Sunday like the weeks copied
               locale={enGB}
               value={targetDayValue}
+              cellRender={markChosenDay(targetDayValue)}
+              placeholder="Choose a week"
               // a week that has started cannot be replaced, and a week is not copied onto itself
               disabledDate={date => date.isBefore(nextMonday, 'day') || mondayOfWeek(date).format('YYYY-MM-DD') === sourceWeek}
               onChange={date => setTargetDay(date ? date.format('YYYY-MM-DD') : '')}
