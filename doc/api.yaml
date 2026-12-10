@@ -598,6 +598,128 @@ paths:
                 message: Internal Server Error
                 status: 500
 
+  /slots/occupancy:
+    get:
+      tags:
+        - Slots
+      summary: List the occupancy of the time slots
+      description: |
+        Booked and remaining seats of every time slot, with the detail of each table (story MH-12).
+        Without a date, all the time slots are returned. Cancelled bookings do not hold seats.
+        Only authenticated EMPLOYEE and WARDEN users can perform this operation.
+      operationId: getSlotsOccupancy
+
+      security:
+        - BearerAuth: []
+
+      parameters:
+        - name: date
+          in: query
+          required: false
+          description: Only the time slots of this day
+          schema:
+            type: string
+            format: date
+          example: "2026-12-20"
+
+      responses:
+        '200':
+          description: Occupancy of the time slots, ordered by date and start time
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/SlotOccupancyResponse'
+
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AppErrorResponse'
+              example:
+                name: UnauthorizedError
+                message: Authentication required
+                status: 401
+
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AppErrorResponse'
+              example:
+                name: ForbiddenError
+                message: Insufficient permissions
+                status: 403
+
+        '422':
+          description: The date is not a valid YYYY-MM-DD date
+
+  /slots/{slot_id}/occupancy:
+    get:
+      tags:
+        - Slots
+      summary: Get the occupancy of a time slot
+      description: |
+        Booked and remaining seats of one time slot, with the detail of each table (story MH-12).
+        Only authenticated EMPLOYEE and WARDEN users can perform this operation.
+      operationId: getSlotOccupancy
+
+      security:
+        - BearerAuth: []
+
+      parameters:
+        - name: slot_id
+          in: path
+          required: true
+          description: ID of the time slot
+          schema:
+            type: integer
+          example: 1
+
+      responses:
+        '200':
+          description: Occupancy of the time slot
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SlotOccupancyResponse'
+
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AppErrorResponse'
+              example:
+                name: UnauthorizedError
+                message: Authentication required
+                status: 401
+
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AppErrorResponse'
+              example:
+                name: ForbiddenError
+                message: Insufficient permissions
+                status: 403
+
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AppErrorResponse'
+              example:
+                name: NotFoundError
+                message: Time slot with id 1 not found.
+                status: 404
+
   /slots/{slot_id}/availability:
     get:
       tags:
@@ -1715,6 +1837,73 @@ components:
         remaining_seats:
           type: integer
           example: 15
+    SlotOccupancyResponse:
+      type: object
+      required:
+        - slot_id
+        - date
+        - start_time
+        - end_time
+        - status
+        - total_capacity
+        - reserved_seats
+        - remaining_seats
+        - tables
+      properties:
+        slot_id:
+          type: integer
+          example: 1
+        date:
+          type: string
+          example: "2026-12-20"
+        start_time:
+          type: string
+          example: "12:00"
+        end_time:
+          type: string
+          example: "13:00"
+        meal_type:
+          type: string
+          nullable: true
+          example: Lunch
+        status:
+          type: string
+          example: OPEN
+        total_capacity:
+          type: integer
+          example: 10
+        reserved_seats:
+          type: integer
+          example: 5
+        remaining_seats:
+          type: integer
+          example: 5
+        tables:
+          type: array
+          items:
+            type: object
+            required:
+              - table_number
+              - capacity
+              - occupied_seats
+              - free_seats
+            properties:
+              table_number:
+                type: string
+                example: T1
+              capacity:
+                type: integer
+                example: 6
+              occupied_seats:
+                type: integer
+                example: 5
+              free_seats:
+                type: integer
+                example: 1
+              location:
+                type: string
+                nullable: true
+                example: Main hall
     ReservationCreate:
       type: object
       required:

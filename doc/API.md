@@ -49,6 +49,39 @@ Error response:
 }
 ```
 
+**get slot occupancy (MH-12)**
+
+name: `/api/slots/{slot_id}/occupancy`<br>
+parameters: `slot_id` (path, integer, required)<br>
+header: `Authorization: Bearer <token>` (Employee or Warden)<br>
+HTTP Status: 200 ok, 401 unauthorized, 403 forbidden, 404 not found, 500 ISE<br>
+JSON response:
+```json
+{
+  "slot_id": 101,
+  "date": "2026-10-28",
+  "start_time": "12:00",
+  "end_time": "13:00",
+  "meal_type": "Lunch",
+  "status": "OPEN",
+  "total_capacity": 10,
+  "reserved_seats": 5,
+  "remaining_seats": 5,
+  "tables": [
+    { "table_number": "T1", "capacity": 6, "occupied_seats": 5, "free_seats": 1, "location": null },
+    { "table_number": "T2", "capacity": 4, "occupied_seats": 0, "free_seats": 4, "location": null }
+  ]
+}
+```
+
+**list slot occupancy (MH-12)**
+
+name: `/api/slots/occupancy?date={date}`<br>
+parameters: `date` (query, `YYYY-MM-DD`, optional). Without it, all time slots are returned.<br>
+header: `Authorization: Bearer <token>` (Employee or Warden)<br>
+HTTP Status: 200 ok, 401 unauthorized, 403 forbidden, 422 invalid date, 500 ISE<br>
+The response is an array of the same occupancy object returned by the single-slot endpoint. Cancelled bookings do not hold seats.
+
 **get slot availability (MH-04)**
 
 name: `/api/slots/{slot_id}/availability`<br>
