@@ -8,8 +8,8 @@ import { DATE_INPUT_FORMATS, formatDate, formatTimeRange, localDateString } from
 
 const staffRoles = new Set(['Employee', 'Warden'])
 
-function seatLabel(count) {
-  return `${count} ${count === 1 ? 'seat' : 'seats'}`
+function seatWord(count) {
+  return count === 1 ? 'seat' : 'seats'
 }
 
 function OccupancyPage() {
@@ -37,7 +37,7 @@ function OccupancyPage() {
       }
     }).catch((requestError) => {
       if (active) {
-        setOccupancy([])
+        setOccupancy(null)
         setError(requestError.message || 'Occupancy could not be loaded.')
       }
     }).finally(() => {
@@ -52,6 +52,8 @@ function OccupancyPage() {
   }
 
   const slots = occupancy || []
+  // a dash until the numbers of the chosen day have arrived, never a 0 that is not true
+  const total = (count) => (occupancy ? count : '–')
   const totals = slots.reduce((result, slot) => ({
     capacity: result.capacity + slot.total_capacity,
     reserved: result.reserved + slot.reserved_seats,
@@ -78,28 +80,30 @@ function OccupancyPage() {
             allowClear={false}
           />
         </label>
-        <Button htmlType="button" onClick={() => setReloadKey((key) => key + 1)} loading={loading}>
-          Refresh
-        </Button>
+        <div className="occupancy-actions">
+          {/* always there, empty without an error, so nothing below moves when one appears */}
+          <p className="field-error form-error occupancy-error" role="alert">{error}</p>
+          <Button htmlType="button" onClick={() => setReloadKey((key) => key + 1)} loading={loading}>
+            Refresh
+          </Button>
+        </div>
       </section>
-
-      {error && <p className="field-error occupancy-error" role="alert">{error}</p>}
 
       <section className="occupancy-summary" aria-label="Daily occupancy totals" aria-busy={loading}>
         <div>
           <span>Total capacity</span>
-          <strong>{totals.capacity}</strong>
-          <small>{seatLabel(totals.capacity)}</small>
+          <strong>{total(totals.capacity)}</strong>
+          <small>{seatWord(totals.capacity)}</small>
         </div>
         <div>
           <span>Booked</span>
-          <strong>{totals.reserved}</strong>
-          <small>{seatLabel(totals.reserved)}</small>
+          <strong>{total(totals.reserved)}</strong>
+          <small>{seatWord(totals.reserved)}</small>
         </div>
         <div>
           <span>Remaining</span>
-          <strong>{totals.remaining}</strong>
-          <small>{seatLabel(totals.remaining)}</small>
+          <strong>{total(totals.remaining)}</strong>
+          <small>{seatWord(totals.remaining)}</small>
         </div>
       </section>
 
@@ -128,7 +132,8 @@ function OccupancyPage() {
                 <div><span>Remaining</span><strong>{slot.remaining_seats}</strong></div>
               </div>
 
-              <div className="occupancy-progress" aria-label={`${slot.remaining_seats} free seats`}>
+              {/* the numbers are written just above, so screen readers skip the bar */}
+              <div className="occupancy-progress" aria-hidden="true">
                 <span
                   style={{ width: `${slot.total_capacity ? (slot.reserved_seats / slot.total_capacity) * 100 : 0}%` }}
                 />
@@ -146,7 +151,8 @@ function OccupancyPage() {
                     </tr>
                   </thead>
                   <tbody>
-                    {slot.tables.map((table) => (
+                    {/* T2 before T10, as on Times & tables */}
+                    {[...slot.tables].sort((a, b) => a.table_number.localeCompare(b.table_number, undefined, { numeric: true })).map((table) => (
                       <tr key={table.table_number}>
                         <td><strong>{table.table_number}</strong></td>
                         <td>{table.location || '—'}</td>

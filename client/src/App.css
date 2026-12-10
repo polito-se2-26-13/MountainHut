@@ -2045,8 +2045,24 @@ main.availability-page {
   font-weight: 650;
 }
 
+.occupancy-actions {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 1rem;
+}
+
+/* two lines kept for the longest message, so the toolbar never grows */
 .occupancy-error {
-  margin: 0 0 1rem;
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  min-height: calc(2 * 1.35em);
+  margin: 0;
+  line-height: 1.35;
+  text-align: right;
 }
 
 .occupancy-summary {
@@ -2495,6 +2511,18 @@ main.availability-page {
   }
   .occupancy-toolbar .form-field {
     width: 100%;
+  }
+  .occupancy-actions {
+    display: grid;
+    justify-content: stretch;
+    gap: .5rem;
+  }
+  /* under the button, as under Confirm booking */
+  .occupancy-error {
+    order: 1;
+    align-items: flex-start;
+    justify-content: flex-start;
+    text-align: left;
   }
   .occupancy-table th,
   .occupancy-table td {
