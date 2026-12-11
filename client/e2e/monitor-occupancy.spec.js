@@ -22,9 +22,9 @@ test('an employee monitors the occupancy of a day', async ({ page }) => {
   await expect(page.locator('.occupancy-slot')).toHaveCount(4)
 
   const dailyTotals = page.getByRole('region', { name: 'Daily occupancy totals' })
-  await expect(dailyTotals.locator(':scope > div').nth(0)).toHaveText(/Total capacity\s*30\s*30 seats/)
-  await expect(dailyTotals.locator(':scope > div').nth(1)).toHaveText(/Booked\s*14\s*14 seats/)
-  await expect(dailyTotals.locator(':scope > div').nth(2)).toHaveText(/Remaining\s*16\s*16 seats/)
+  await expect(dailyTotals.locator(':scope > div').nth(0)).toHaveText(/Total capacity\s*30\s*seats/)
+  await expect(dailyTotals.locator(':scope > div').nth(1)).toHaveText(/Booked\s*14\s*seats/)
+  await expect(dailyTotals.locator(':scope > div').nth(2)).toHaveText(/Remaining\s*16\s*seats/)
 
   const lunch = page.locator('.occupancy-slot').filter({
     has: page.getByRole('heading', { name: '13:00 – 14:00' }),
