@@ -6,7 +6,7 @@ Project on SonarCloud: https://sonarcloud.io/project/overview?id=polito-se2-26-1
 
 ## Code quality checks in the sprint
 
-- SonarCloud analyses `main` and every pull request by itself, with the "Sonar way" quality gate on the new code. Nobody has to run anything by hand.
+- SonarCloud analyses `dev`, `main` and every pull request, with the "Sonar way" quality gate on the new code. The analysis runs in GitHub Actions together with the backend tests, so SonarCloud also shows how much of the server code they cover. Nobody has to run anything by hand.
 - A pull request goes into `dev` or `main` only with the approval of another member and with the backend tests green. GitHub enforces these two rules.
 - The quality gate is a rule of the team: the reviewer reads the analysis in the pull request, and a pull request with the gate failed is not merged. What SonarCloud finds in a pull request is fixed in the same pull request before the merge, as in #72, where the gate failed on the reliability and security of the new code and a later commit of the same pull request fixed it.
 - At the sprint planning we look at the open issues of `main` and decide which ones go into the sprint.
