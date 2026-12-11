@@ -26,7 +26,7 @@ class UserController():
      user.email=user.email.lower()
      users= await self.repo.get_user_by_email(user.email)
      if users:
-      raise ConflictError(f"exist a user with email {user.email}")
+      raise ConflictError("An account with this email already exists.")
      created= await self.repo.create_user(user,passHash=hash_password(user.password))
      return userdao_to_responsedto(created)
 
@@ -34,7 +34,7 @@ class UserController():
       """Login user - throws 401 if email or password are wrong"""
       users= await self.repo.get_user_by_email(userLog.username)
       if users is None:
-         raise UnauthorizedError("email or password wrong")
+         raise UnauthorizedError("Wrong email or password.")
       userDto=userdao_to_userdto(users)
       if(verify_password(userLog.password,userDto.password)):
          if users.first_login:
@@ -46,7 +46,7 @@ class UserController():
                await self.repo.set_must_be_change(users.id,False)
             return login_response(generate_token(userDto),userdao_to_userdto_detail(users))
       else:
-         raise UnauthorizedError("email or password wrong")
+         raise UnauthorizedError("Wrong email or password.")
 
     async def find_user(self,name:Optional[str]=None,mail:Optional[str]=None,phone:Optional[str]=None)->list[UserSearchResponse]:
       # no hiker found is an empty list, the search itself went well
