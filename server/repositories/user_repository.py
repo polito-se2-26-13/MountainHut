@@ -123,37 +123,3 @@ class UserRepository:
             )
             await session.commit()
             return True
-
-'''
-    async def list_users(self) -> list[UserDAO]:
-        """Get all users"""
-        async with await self._get_session() as session:
-            result = await session.execute(select(UserDAO))
-            return result.scalars().all()
-
-    async def update_user(self, user_id: int, updated_username: str, password: str, type: UserType) -> UserDAO | None:
-        """
-        Update user information. Throw NotFoundError if not found or ConflictError if the new username exists
-        """
-        async with await self._get_session() as session:
-            db_user = await session.get(UserDAO, user_id)
-            if not db_user:
-                return None
-
-            result_conflict = await session.execute(select(UserDAO).filter(UserDAO.id != db_user.id).filter(UserDAO.username == updated_username))
-            conflicting_username = result_conflict.scalars().all()
-            throw_conflict_if_found(
-                conflicting_username,
-                lambda _: True,
-                f"User with username '{updated_username}' already exists"
-            )
-
-            db_user.username = updated_username
-            db_user.password = password
-            db_user.type = type
-
-            await session.commit()
-            await session.refresh(db_user)
-            return db_user
-
-'''
