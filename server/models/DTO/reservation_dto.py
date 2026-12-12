@@ -1,4 +1,5 @@
 """DTOs for table reservation and slot availability (MH-44)."""
+from datetime import date
 from typing import Annotated, Optional, List
 from pydantic import ConfigDict
 from pydantic import BaseModel, EmailStr, Field, StringConstraints, model_validator

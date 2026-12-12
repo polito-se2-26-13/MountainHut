@@ -44,6 +44,8 @@ class TimeSlotDAO(Base):
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), onupdate=func.now(), nullable=False
     )
+    menu_carte: Mapped[int] = mapped_column(Integer, ForeignKey("menus.id", ondelete="SET NULL"), nullable=True)
+    menu_set: Mapped[int] = mapped_column(Integer, ForeignKey("menus.id", ondelete="SET NULL"), nullable=True)
 
     # Relationships with eager selectin loading for async operations
     creator: Mapped[Optional["UserDAO"]] = relationship("UserDAO", lazy="selectin")

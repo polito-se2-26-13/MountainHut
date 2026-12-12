@@ -36,3 +36,10 @@ class SlotDetail(BaseModel):
 class CopyWeekResponse(BaseModel):
     """Response for copying a weekly schedule onto another week (MH-09)."""
     slotAdded: int
+
+class SlotForMenu(BaseModel):
+    slotId: int
+    date:date
+    startTime: time
+    endTime: time
+    mealType: MealType |None=None
