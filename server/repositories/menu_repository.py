@@ -149,18 +149,10 @@ class MenuRepository:
                     for dish in menu.modifyDishes:
                         try:
                             if dish.action==DishAction.ADD:
-                                print("ADD:", menuRecord.id, dish.id)
                                 await session.execute(
                                     insert(MenuDishDAO).values(
                                         dish_id=dish.id,
                                         menu_id=menuRecord.id))
-                                existing = await session.execute(
-                                    select(MenuDishDAO).where(
-                                        MenuDishDAO.menu_id == menuRecord.id,
-                                        MenuDishDAO.dish_id == dish.id
-                                    )
-                                )
-                                print("ASSOCIAZIONE ESISTENTE:", existing.scalars().all())
                             elif(dish.action==DishAction.CANCEL):
                                 await session.execute(
                                     delete(MenuDishDAO).where(

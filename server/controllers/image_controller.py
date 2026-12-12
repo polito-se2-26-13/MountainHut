@@ -21,9 +21,7 @@ class ImageController():
         self.repo=ImageRepository()
 
     async def get_images_info(self,id:int)->ImageResponse:
-        print("IMAGE ID RICHIESTO:", id)
         result=await self.repo.get_images_info(id)
-        print("RISULTATO REPOSITORY:", result)
         if not result:
             raise NotFoundError(f"imange with id {id} not found")
         return ImageRecord_to_ImageResponse(result)

@@ -21,9 +21,7 @@ class MenuController():
         for r in result:
             try:
                 if r.imageId !=None:
-                    print("IMAGE ID DAL DATABASE:", r.imageId)
                     image= await image_controller.get_images_info(r.imageId)
-                    print("IMAGE RECUPERATA:", image)
                 else:
                     image=None
             except:
@@ -36,8 +34,6 @@ class MenuController():
         for a in advise:
             information_email(send_change_menu_email,a,background_tasks)
 
-        for i, dish in enumerate(response):
-            print(i, type(dish), dish)
         return response
 
     async def upsert_menu(self,menu:MenuRequest,background_tasks:BackgroundTasks)->list[MenuResponse]:
