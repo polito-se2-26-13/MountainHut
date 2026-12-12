@@ -48,6 +48,3 @@ export async function apiRequest(path, options = {}) {
 
   return data;
 }
-
-export default API_BASE_URL;
-

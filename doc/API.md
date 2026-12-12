@@ -87,7 +87,7 @@ The response is an array of the same occupancy object returned by the single-slo
 name: `/api/slots/{slot_id}/availability`<br>
 parameters:
 - `slot_id` (path, integer, required)
-- `party_size` or `partySize` (query, integer >= 1, optional) — evaluates real-time table layout allocation for the party<br>
+- `party_size` (query, integer >= 1, optional) — evaluates real-time table layout allocation for the party<br>
 authentication: public (no login required)<br>
 HTTP Status: 200 ok, 404 not found, 500 ISE<br>
 JSON response:
@@ -320,7 +320,7 @@ JSON response:
 // 401 / 500
 {
   "code": 401,
-  "message": "email or password wrong",
+  "message": "Wrong email or password.",
   "name": "UnauthorizedError"
 }
 ```

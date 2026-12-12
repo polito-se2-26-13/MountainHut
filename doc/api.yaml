@@ -133,7 +133,7 @@ paths:
                 $ref: '#/components/schemas/AppErrorResponse'
               example:
                 name: UnauthorizedError
-                message: Email or password wrong
+                message: Wrong email or password.
                 status: 401
 
         '422':

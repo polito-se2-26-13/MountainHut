@@ -69,11 +69,9 @@ async def getSlotOccupancy(slot_id: int):
 async def getSlotAvailability(
     slot_id: int,
     party_size: Optional[int] = Query(None, ge=1, description="Party size to check availability and table layout for"),
-    partySize: Optional[int] = Query(None, ge=1, description="Party size alias (camelCase)"),
 ):
     """Retrieve slot capacity, real-time availability, and table layout breakdown (MH-04)."""
-    p_size = party_size if party_size is not None else partySize
-    return await controller.getSlotAvailability(slot_id, p_size)
+    return await controller.getSlotAvailability(slot_id, party_size)
 
 @router.get("/times",
             response_model=list[TimeResponse],
@@ -86,5 +84,5 @@ async def get_list_time():
             response_model=list[TableResponse],
             status_code=status.HTTP_200_OK,
             dependencies=[Depends(authenticate_user([UserType.EMPLOYEE,UserType.WARDEN]))])
-async def get_list_time():
+async def get_list_table():
     return await controller.get_list_table()
