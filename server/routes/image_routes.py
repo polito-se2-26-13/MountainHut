@@ -15,7 +15,7 @@ controller=ImageController()
 @router.post("",
             response_model=ImageResponse,
             status_code=status.HTTP_201_CREATED,
-            #dependencies=[Depends(authenticate_user([UserType.EMPLOYEE,UserType.WARDEN]))]
+            dependencies=[Depends(authenticate_user([UserType.EMPLOYEE,UserType.WARDEN]))]
             )
 async def receive_image(image: UploadFile = File(...)):
     return await controller.recive_images(image)

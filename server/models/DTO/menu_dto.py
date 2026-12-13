@@ -5,7 +5,7 @@ from pydantic import BaseModel, Field, field_validator
 
 from server.models.DTO.image_dto import ImageRecord, ImageResponse
 from server.models.DTO.slot_dto import SlotForMenu
-from server.models.enum.action_menu import DishAction
+from server.models.enum.action_menu import DishAction, MenuTimeSlotAction
 from server.models.enum.dish_category import DishCategory
 from server.service.sanitization_service import sanitize_html
 
@@ -95,6 +95,10 @@ class ModifyDish(BaseModel):
     id: int
     action: DishAction
 
+class ModifyTimeSlot(BaseModel):
+    id: int
+    action: MenuTimeSlotAction
+
 class MenuRequest(BaseModel):
     """USE FOR UPDATE MENU OR INSERT IF ID NULL"""
     menuId: Optional[int]=None
@@ -104,7 +108,7 @@ class MenuRequest(BaseModel):
     currency:Optional[str]=Field(None,max_length=3)
     notes: Optional[str]=None
     modifyDishes: Optional[list[ModifyDish]]=[]
-    timeSlotId: Optional[list[int]]=[]
+    timeSlotId: Optional[list[ModifyTimeSlot]]=[]
 
     @field_validator("notes", "name")
     @classmethod

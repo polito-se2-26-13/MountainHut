@@ -4,7 +4,7 @@ class DishAction(Enum):
     ADD = "ADD"
     CANCEL = "CANCEL"
 
-class DishTimeSlot(Enum):
+class MenuTimeSlotAction(Enum):
     ADD = "ADD"
     CANCEL = "CANCEL"
 

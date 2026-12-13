@@ -28,6 +28,7 @@ class DishesDAO(Base):
     image_id:Mapped[Optional[int]]= mapped_column(Integer, ForeignKey("images.id"), index=True)
     price: Mapped[str] = mapped_column(nullable=False)
     currency: Mapped[str] = mapped_column(nullable=False)
+    show: Mapped[bool] = mapped_column(Boolean,nullable=False, default=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now(), nullable=False)
 
@@ -38,7 +39,7 @@ class DishesDAO(Base):
             description=self.description,
             ingredients=self.ingredients,
             category=self.category,
-            price=self.price,
+            price=str(self.price) if self.price is not None and self.price != "" else None,
             currency=self.currency,
             imageId=self.image_id,
             createdAt=self.created_at,
@@ -64,6 +65,7 @@ class MenusDAO(Base):
     notes: Mapped[str] =mapped_column(nullable=True)
     price: Mapped[str] =mapped_column(nullable=True)
     currency: Mapped[str] =mapped_column(nullable=True)
+    show: Mapped[bool] = mapped_column(Boolean,nullable=False, default=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now(), nullable=False)
     
@@ -73,7 +75,7 @@ class MenusDAO(Base):
             name=self.name,
             isFixed=self.is_fixed,
             notes=self.notes,
-            price=self.price,
+            price=str(self.price) if self.price is not None and self.price != "" else None,
             currency=self.currency,
             createdAt=self.created_at,
             updatedAt=self.updated_at,

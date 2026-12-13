@@ -30,7 +30,7 @@ class MenuController():
                 DishRecord_To_DishResponse(r,image)
             )
             listDishesId.append(r.id)
-        advise= await self.repo.find_time_slot_dish(listDishesId)
+        advise= await self.repo.find_reservation_dish(listDishesId)
         for a in advise:
             information_email(send_change_menu_email,a,background_tasks)
 
@@ -43,6 +43,7 @@ class MenuController():
         for r in result.dishes:
             try:
                 if r.imageId !=None:
+                    print(f"{r.id}")
                     image=await image_controller.get_images_info(r.imageId)
                 else:
                     image=None
@@ -51,7 +52,7 @@ class MenuController():
             dishes.append(
                 DishRecord_To_DishResponse(r,image)
             )
-        advise:ReservationChangeMenuEmail= await self.repo.find_time_slot_menu(result.id)
+        advise:ReservationChangeMenuEmail= await self.repo.find_reservation_menu(result.id)
         for a in advise:
             information_email(send_change_menu_email,a,background_tasks)
         response=menuRecord_To_MenuResponse(result,dishes)
