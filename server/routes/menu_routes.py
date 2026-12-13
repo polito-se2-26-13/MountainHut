@@ -21,7 +21,7 @@ async def get_allergenes():
 @router.post("/dishes",
             response_model=list[DishResponse],
             status_code=status.HTTP_201_CREATED,
-            #dependencies=[Depends(authenticate_user([UserType.EMPLOYEE,UserType.WARDEN]))]
+            dependencies=[Depends(authenticate_user([UserType.EMPLOYEE,UserType.WARDEN]))]
             )
 async def upset_dishes(dishes:list[DishRequest],background_tasks:BackgroundTasks):
     return await controller.upsert_dish(dishes,background_tasks)
@@ -36,7 +36,7 @@ async def get_dishes(dishes: list[int] = Body(...)):
 @router.post("",
             response_model=MenuResponse,
             status_code=status.HTTP_201_CREATED,
-            #dependencies=[Depends(authenticate_user([UserType.EMPLOYEE,UserType.WARDEN]))]
+            dependencies=[Depends(authenticate_user([UserType.EMPLOYEE,UserType.WARDEN]))]
             )
 async def upset_menu(menu:MenuRequest,background_tasks:BackgroundTasks):
     return await controller.upsert_menu(menu,background_tasks)
