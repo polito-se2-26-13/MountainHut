@@ -22,7 +22,7 @@ async def create_reservation(reservation:ReservationCreate,background_tasks:Back
 @router.post("/search",
             response_model=list[ReservationInfoResponse],
             status_code=status.HTTP_200_OK,
-            #dependencies=[Depends(authenticate_user([UserType.EMPLOYEE, UserType.WARDEN]))]
+            dependencies=[Depends(authenticate_user([UserType.EMPLOYEE, UserType.WARDEN]))]
             )
 async def searchReservaton(filter:SearchFilter)->list[ReservationInfoResponse]:
      return await controller.searchReservation(filter)
@@ -55,10 +55,10 @@ async def get_reservation_by_user_id(user=Depends(authenticate_user([UserType.HI
 async def update_reservation(reference:str,changes:ReservationUpdate,background_tasks:BackgroundTasks,user=Depends(authenticate_user([UserType.HIKER]))):
      return await controller.update_reservation(reference,user.id,changes,background_tasks)
 
-@router.put("/reference/{reference}/staff_change",
+@router.put("/reference/{reference}/staff-change",
             response_model=ReservationInfoResponse,
             status_code=status.HTTP_200_OK,
-            #dependencies=[Depends(authenticate_user([UserType.EMPLOYEE, UserType.WARDEN]))]
+            dependencies=[Depends(authenticate_user([UserType.EMPLOYEE, UserType.WARDEN]))]
             )
 async def update_reservation(reference:str,changes:ReservationUpdateStaff,background_tasks:BackgroundTasks,):
      return await controller.update_reservation_staff(reference,changes,background_tasks)

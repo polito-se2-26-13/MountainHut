@@ -203,7 +203,7 @@ class ReservationInfoResponse(BaseModel):
     user: Optional[UserDetailReservationDTO]=None
     slot: SlotInfoReservation
     partySize: int
-    specialRequirements: List[SpecialRequirementDTO] = []
+    specialRequirements: List[SpecialRequirementDTOStaff] = []
     contactName: str
     contactEmail: Optional[str] = None
     contactPhone: Optional[str] = None
