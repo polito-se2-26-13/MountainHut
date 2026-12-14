@@ -17,7 +17,7 @@ from sqlalchemy import (
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from server.database import Base
-from server.models.DTO.reservation_dto import AssignedTableInfo, ReservationInfoResponse, SpecialRequirementDTO
+from server.models.DTO.reservation_dto import AssignedTableInfo, AssignedTableInfoStaff, ReservationInfoResponse, SpecialRequirementDTO, SpecialRequirementDTOStaff
 from server.models.DTO.slot_dto import SlotInfoReservation
 from server.models.DTO.user_dto import UserDetailReservationDTO
 from server.models.enum.reservation_status import ReservationStatus
@@ -139,7 +139,7 @@ class ReservationDAO(Base):
                 mealType=self.slot.meal_type
             ),
             partySize=self.party_size,
-            specialRequirements=[SpecialRequirementDTO(
+            specialRequirements=[SpecialRequirementDTOStaff(
                     id=req.id,
                     description=req.description,
                     has_allergy=req.has_allergy,
@@ -150,11 +150,12 @@ class ReservationDAO(Base):
             contactEmail=self.contact_email,
             contactPhone= self.contact_phone,
             status=self.status,
-            assignedTables=[AssignedTableInfo(
+            assignedTables=[AssignedTableInfoStaff(
                 table_id=ta.slot_table.table.id,
                 table_number=ta.slot_table.table.table_number,
                 assigned_seats=ta.assigned_seats,
                 capacity=ta.slot_table.table.capacity,
+                #free_seats=ta.slot_table.free_seats
                 )for ta in self.table_assignments
             ]
         )

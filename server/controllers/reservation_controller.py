@@ -164,7 +164,7 @@ class ReservationController():
         confirm_by_mail(res,background_tasks,changed=True)
         return reservationDTO_to_response(res,tables)
 
-    async def update_reservation_staff(self,reference:str,changes:ReservationUpdateStaff,background_tasks:BackgroundTasks):
+    async def update_reservation_staff(self,reference:str,changes:ReservationUpdateStaff,background_tasks:BackgroundTasks)->ReservationInfoResponse:
          async with booking_lock:
             current,_= await self.repo.get_reservation_by_reference(reference)
             
@@ -193,7 +193,7 @@ class ReservationController():
             ):
                 """not advise if table is only change"""
                 confirm_by_mail(res,background_tasks,changed=True)
-            return reservationDTO_to_response(res,tables)
+            return (await self.repo.searchReservation(SearchFilter(bookingReference=reference)))[0]
          
     async def delete_reservation(self,reference:str,user_id:int,background_tasks:BackgroundTasks|None=None)->None:
         """Cancel a reservation, release its seats, and notify the hiker by email (MH-08)."""

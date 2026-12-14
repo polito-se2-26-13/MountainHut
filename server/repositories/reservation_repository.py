@@ -7,7 +7,7 @@ from server.models.DAO.user import UserDAO
 from server.models.DAO.table import TableDAO
 from server.models.DAO.time_slot import SlotTableDAO, TimeSlotDAO
 from server.models.DAO.reservation import ReservationDAO, ReservationTableAssignmentDAO
-from server.models.DTO.reservation_dto import AssignedTableInfo, ReservationCreate, ReservationInfoResponse, SearchFilter, SpecialRequirementDTO
+from server.models.DTO.reservation_dto import AssignedTableInfo, AssignedTableInfoStaff, ReservationCreate, ReservationInfoResponse, SearchFilter, SpecialRequirementDTO, SpecialRequirementDTOStaff
 from server.models.enum.reservation_status import ReservationStatus
 from server.models.enum.slot_status import SlotStatus
 from server.models.enum.user_type import UserType
@@ -225,7 +225,7 @@ class ReservationRepository:
             await session.commit()
     
     async def transaction_update_reservation_staff(self, reservation_id: int, slot_id: int, party_size: int,
-                                             requirements: List[SpecialRequirementDTO],list_tables:list[AssignedTableInfo]) -> None:
+                                             requirements: List[SpecialRequirementDTOStaff],list_tables:list[AssignedTableInfoStaff]) -> None:
         async with await self._get_session() as session:
             reservation = await session.get(ReservationDAO, reservation_id)
             if slot_id != reservation.slot_id:
@@ -254,8 +254,9 @@ class ReservationRepository:
             for slot_table, seats in allocations:
                 session.add(ReservationTableAssignmentDAO(
                     reservation_id=reservation_id, slot_table_id=slot_table.id, assigned_seats=seats))
-            await session.commit()
             
+            await session.commit()
+    
     async def transaction_cancel_reservation(self, reservation_id: int) -> None:
         """Cancels a reservation (MH-08). The booking stays, so the hiker still sees it in the history.
         It keeps its tables, which the lookups by reference and by hiker join, but its seats are free again:

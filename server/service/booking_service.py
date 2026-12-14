@@ -4,7 +4,7 @@ from typing import List, Optional, Tuple
 from zoneinfo import ZoneInfo
 from server.models.DAO.reservation import SpecialRequirementDAO
 from server.models.DAO.time_slot import TimeSlotDAO, SlotTableDAO
-from server.models.DTO.reservation_dto import AssignedTableInfo, SpecialRequirementDTO
+from server.models.DTO.reservation_dto import AssignedTableInfo, AssignedTableInfoStaff, SpecialRequirementDTO, SpecialRequirementDTOStaff
 from server.models.error.conflict_error import ConflictError
 
 def validate_two_hour_rule(
@@ -109,7 +109,7 @@ def assign_tables_for_party(
     return assignments
 
 def manual_assign_tables_for_party(
-    slot: TimeSlotDAO, party_size: int,list_tables:list[AssignedTableInfo],
+    slot: TimeSlotDAO, party_size: int,list_tables:list[AssignedTableInfoStaff],
 ) -> List[Tuple[SlotTableDAO, int]]: 
     """manual allocation of the table"""
     available_tables = [
@@ -145,7 +145,7 @@ def check_time_employee_reservation(slot:TimeSlotDAO)->bool:
 
 def special_requirment_equal_DAO_DTO_list(
     DAO: list[SpecialRequirementDAO],
-    DTO: list[SpecialRequirementDTO]
+    DTO: list[SpecialRequirementDTOStaff]
 ) -> bool:
 
     if len(DAO) != len(DTO):
