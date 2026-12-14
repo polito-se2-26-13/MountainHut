@@ -2,14 +2,14 @@ from typing import Optional
 
 from server.models.enum.user_type import UserType
 from server.repositories.reservation_repository import ReservationRepository
-from server.models.DTO.reservation_dto import ReservationCreate, ReservationForHikerResponse, ReservationHikerCreate, ReservationInfoResponse, ReservationMailDTO,ReservationResponse,ReservationUpdate, SearchFilter
+from server.models.DTO.reservation_dto import ReservationCreate, ReservationForHikerResponse, ReservationHikerCreate, ReservationInfoResponse, ReservationMailDTO,ReservationResponse,ReservationUpdate, ReservationUpdateStaff, SearchFilter
 from server.models.DAO.time_slot import TimeSlotDAO
 from server.models.error.notfound_error import NotFoundError
 from server.models.error.conflict_error import ConflictError
 from server.models.error.forbidden_error import ForbiddenError
 from server.models.enum.slot_status import SlotStatus
 from server.models.enum.reservation_status import ReservationStatus
-from server.service.booking_service import check_time_employee_reservation, validate_two_hour_rule,assign_tables_for_party,validate_change_deadline
+from server.service.booking_service import check_time_employee_reservation, special_requirment_equal_DAO_DTO_list, validate_change_staff_deadline, validate_two_hour_rule,assign_tables_for_party,validate_change_deadline
 from server.service.mapper_service import UserDetailRes_to_UserCreateDTO, reservationDTO_to_response,reservationEmailDto_to_email, reservationHikerCreate_to_reservationCreate
 from server.service.email_service import information_email, send_booking_confirmation_email,send_password_to_user_email
 from server.controllers.user_controller import UserController
@@ -164,6 +164,37 @@ class ReservationController():
         confirm_by_mail(res,background_tasks,changed=True)
         return reservationDTO_to_response(res,tables)
 
+    async def update_reservation_staff(self,reference:str,changes:ReservationUpdateStaff,background_tasks:BackgroundTasks):
+         async with booking_lock:
+            current,_= await self.repo.get_reservation_by_reference(reference)
+            
+            if not current:
+                raise NotFoundError(f"not found reservation with referece: {reference}")
+            if current.status!=ReservationStatus.CONFIRMED.value:
+                raise ConflictError("only confirmed bookings can be changed")
+            validate_change_staff_deadline(current.slot)
+            
+            if changes.slot_id!=current.slot_id:
+                validate_change_staff_deadline(await self._check_slot_for_booking(False,changes.slot_id,current.user_id))
+            elif current.slot.status!=SlotStatus.OPEN:
+                raise ConflictError("time slot is not open")
+    
+            #controll on table setting
+            if changes.table_set:
+                if changes.party_size!= sum(table.assigned_seats for table in changes.table_set):
+                    raise ConflictError("you forgot to assaing some person at the table")
+                
+            await self.repo.transaction_update_reservation_staff(current.id,changes.slot_id,changes.party_size,changes.special_requirements,changes.table_set)
+            # read again, so the answer and the email show the booking as it is now
+            res,tables= await self.repo.get_reservation_by_reference(reference)
+            if (not special_requirment_equal_DAO_DTO_list( current.requirements, changes.special_requirements)
+                or changes.party_size != current.party_size
+                or changes.slot_id != current.slot_id
+            ):
+                """not advise if table is only change"""
+                confirm_by_mail(res,background_tasks,changed=True)
+            return reservationDTO_to_response(res,tables)
+         
     async def delete_reservation(self,reference:str,user_id:int,background_tasks:BackgroundTasks|None=None)->None:
         """Cancel a reservation, release its seats, and notify the hiker by email (MH-08)."""
         async with booking_lock:

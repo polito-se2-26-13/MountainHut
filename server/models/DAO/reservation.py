@@ -128,7 +128,7 @@ class ReservationDAO(Base):
                 email=self.hiker.email,
                 firstName=self.hiker.first_name,
                 lastName=self.hiker.last_name,
-                phone="34829245553",#self.hiker.phone,
+                phone=self.hiker.phone,
                 emergencyContact=self.hiker.emergency_contact
             ) if self.hiker else None,
             slot=SlotInfoReservation(
@@ -148,7 +148,7 @@ class ReservationDAO(Base):
             ],
             contactName=self.contact_name,
             contactEmail=self.contact_email,
-            contactPhone= "3482924553",#self.contact_phone,
+            contactPhone= self.contact_phone,
             status=self.status,
             assignedTables=[AssignedTableInfo(
                 table_id=ta.slot_table.table.id,
