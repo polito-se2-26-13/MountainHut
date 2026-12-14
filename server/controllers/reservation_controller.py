@@ -2,7 +2,7 @@ from typing import Optional
 
 from server.models.enum.user_type import UserType
 from server.repositories.reservation_repository import ReservationRepository
-from server.models.DTO.reservation_dto import ReservationCreate, ReservationForHikerResponse, ReservationHikerCreate, ReservationMailDTO,ReservationResponse,ReservationUpdate
+from server.models.DTO.reservation_dto import ReservationCreate, ReservationForHikerResponse, ReservationHikerCreate, ReservationInfoResponse, ReservationMailDTO,ReservationResponse,ReservationUpdate, SearchFilter
 from server.models.DAO.time_slot import TimeSlotDAO
 from server.models.error.notfound_error import NotFoundError
 from server.models.error.conflict_error import ConflictError
@@ -218,3 +218,6 @@ class ReservationController():
         confirm_by_mail(res,background_tasks)
 
         return response
+    
+    async def searchReservation(self,filter:SearchFilter)->list[ReservationInfoResponse]:
+        return await self.repo.searchReservation(filter)

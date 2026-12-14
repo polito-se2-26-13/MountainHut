@@ -17,6 +17,9 @@ from sqlalchemy import (
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from server.database import Base
+from server.models.DTO.reservation_dto import AssignedTableInfo, ReservationInfoResponse, SpecialRequirementDTO
+from server.models.DTO.slot_dto import SlotInfoReservation
+from server.models.DTO.user_dto import UserDetailReservationDTO
 from server.models.enum.reservation_status import ReservationStatus
 
 if TYPE_CHECKING:
@@ -115,6 +118,46 @@ class ReservationDAO(Base):
         data["slotId"] = self.slot_id
         data["updatedAt"] = self.updated_at.isoformat() if self.updated_at else None
         return data
+
+    def to_ReservationInfoResponse(self)->ReservationInfoResponse:
+        return ReservationInfoResponse(
+            id=self.id,
+            bookingReference=self.booking_reference,
+            user=UserDetailReservationDTO(
+                id=self.hiker.id,
+                email=self.hiker.email,
+                firstName=self.hiker.first_name,
+                lastName=self.hiker.last_name,
+                phone="34829245553",#self.hiker.phone,
+                emergencyContact=self.hiker.emergency_contact
+            ) if self.hiker else None,
+            slot=SlotInfoReservation(
+                slotId=self.slot.id,
+                date=self.slot.date,
+                startTime=self.slot.start_time,
+                endTime=self.slot.end_time,
+                mealType=self.slot.meal_type
+            ),
+            partySize=self.party_size,
+            specialRequirements=[SpecialRequirementDTO(
+                    id=req.id,
+                    description=req.description,
+                    has_allergy=req.has_allergy,
+                )
+                for req in self.requirements
+            ],
+            contactName=self.contact_name,
+            contactEmail=self.contact_email,
+            contactPhone= "3482924553",#self.contact_phone,
+            status=self.status,
+            assignedTables=[AssignedTableInfo(
+                table_id=ta.slot_table.table.id,
+                table_number=ta.slot_table.table.table_number,
+                assigned_seats=ta.assigned_seats,
+                capacity=ta.slot_table.table.capacity,
+                )for ta in self.table_assignments
+            ]
+        )
 
     def __repr__(self) -> str:
         return (
