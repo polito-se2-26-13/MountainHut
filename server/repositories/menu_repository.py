@@ -32,9 +32,6 @@ class MenuRepository:
             async with session.begin():
                 dishRes=[]
                 for d in dishes:
-                    print("ID:", d.id)
-                    print("TIPO ID:", type(d.id))
-                    print("È None:", d.id is None)
                     if d.id is None:
                         dish=await self.insert_dish(session,d)
                     else:
@@ -160,7 +157,7 @@ class MenuRepository:
             }).returning(MenusDAO))
             newMenu=result.scalar().to_domain()
         except:
-            NotFoundError("Menu not found")
+            raise NotFoundError("Menu not found")
         #clone dish references
         dish_refereceses=await session.execute(select(MenuDishDAO.dish_id).where(MenuDishDAO.menu_id==oldId).distinct())
         for ref in dish_refereceses.scalars().all():
