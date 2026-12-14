@@ -55,6 +55,12 @@ class ReservationUpdate(BaseModel):
     party_size: int = Field(..., ge=1, description="Number of people in the party")
     special_requirements: List[SpecialRequirementDTO] = Field(..., description="Dietary requirements and allergies")
 
+class ReservationUpdate(BaseModel):
+    """What a hiker can change in a booking (MH-06), sent whole as the change window of the history page does."""
+    slot_id: int = Field(..., description="ID of the selected time slot")
+    party_size: int = Field(..., ge=1, description="Number of people in the party")
+    special_requirements: List[SpecialRequirementDTO] = Field(..., description="Dietary requirements and allergies")
+    #table_set Optional[list[AssignedTableInfo]]
 
 class AssignedTableInfo(BaseModel):
     """Details of a table assigned to a reservation."""
