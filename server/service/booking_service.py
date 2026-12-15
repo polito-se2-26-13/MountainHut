@@ -113,6 +113,10 @@ def check_time_employee_reservation(slot:TimeSlotDAO)->bool:
     italy_tz = ZoneInfo("Europe/Rome")
     return datetime.now(italy_tz) < datetime.combine(slot.date, slot.start_time, tzinfo=italy_tz)
 
+def check_time_employee_changeMenu(slot:TimeSlotDAO)->bool:
+    italy_tz = ZoneInfo("Europe/Rome")
+    return datetime.now(italy_tz) < datetime.combine(slot.date, slot.start_time, tzinfo=italy_tz)
+
 def special_requirment_equal_DAO_DTO_list(
     DAO: list[SpecialRequirementDAO],
     DTO: list[SpecialRequirementDTOStaff]
