@@ -2629,6 +2629,16 @@ components:
           example: "14:00"
         mealType:
           $ref: '#/components/schemas/MealType'
+        fixedMenuId:
+          type: integer
+          nullable: true
+          description: The fixed price menu of the slot, if there is one
+          example: 2
+        alacarteMenuId:
+          type: integer
+          nullable: true
+          description: The à la carte menu of the slot, if there is one
+          example: 1
         tables:
           type: array
           items:
@@ -2664,6 +2674,16 @@ components:
         status:
           type: string
           example: Available
+        fixed_menu_id:
+          type: integer
+          nullable: true
+          description: The fixed price menu of the slot, if there is one
+          example: 2
+        alacarte_menu_id:
+          type: integer
+          nullable: true
+          description: The à la carte menu of the slot, if there is one
+          example: 1
         total_capacity:
           type: integer
           example: 40

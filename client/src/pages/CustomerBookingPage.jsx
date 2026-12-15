@@ -229,7 +229,7 @@ function CustomerBookingPage() {
     }
     void loadMenuPreview()
     return () => { active = false }
-  }, [selectedSlot, selectedSlotId, session.token])
+  }, [selectedSlot, selectedSlotId, session?.token])
 
   useEffect(() => {
     // after sign out the session is gone and the page is leaving, so nothing to ask

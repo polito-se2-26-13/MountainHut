@@ -132,6 +132,8 @@ class SlotAvailabilityResponse(BaseModel):
     end_time: str
     meal_type: Optional[str] = None
     status: str
+    fixed_menu_id: Optional[int] = None
+    alacarte_menu_id: Optional[int] = None
     total_capacity: int
     reserved_seats: int
     remaining_seats: int
