@@ -1,3 +1,5 @@
+from typing import Optional
+
 from pydantic import BaseModel, EmailStr, Field
 from datetime import date, time, datetime
 from server.models.enum.meal_type import MealType
@@ -43,3 +45,10 @@ class SlotForMenu(BaseModel):
     startTime: time
     endTime: time
     mealType: MealType |None=None
+
+class SlotInfoReservation(BaseModel):
+    slotId: int
+    date:date
+    startTime: time
+    endTime: time
+    mealType: Optional[MealType]=None

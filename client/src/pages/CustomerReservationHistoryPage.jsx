@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Alert, Button, DatePicker, InputNumber, Modal, Select } from 'antd';
+import { Button, DatePicker, InputNumber, Modal, Select } from 'antd';
 import dayjs from 'dayjs';
 import { Navigate } from 'react-router';
 import { apiRequest } from '../api/api.js';
@@ -46,6 +46,7 @@ function CustomerReservationHistoryPage() {
   const [cancelOpen, setCancelOpen] = useState(false);
   const [cancelSubmitting, setCancelSubmitting] = useState(false);
   const [cancelError, setCancelError] = useState('');
+  const [loadError, setLoadError] = useState('');
   const notify = useToast();
 
   useEffect(() => {
@@ -58,7 +59,7 @@ function CustomerReservationHistoryPage() {
         if (active) setReservations(response.sort(newestFirst));
       })
       .catch(requestError => {
-        if (active) notify(requestError.message);
+        if (active) setLoadError(requestError.message);
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -66,7 +67,7 @@ function CustomerReservationHistoryPage() {
     return () => {
       active = false;
     };
-  }, [session, notify]);
+  }, [session]);
 
   useEffect(() => {
     if (!target || !form?.date) return undefined;
@@ -243,7 +244,9 @@ function CustomerReservationHistoryPage() {
         </div>
       </header>
       {loading && <p className="late-note">Loading your bookings…</p>}
-      {!loading && reservations.length === 0 && (
+      {/* a list that could not be loaded is not an empty list */}
+      {!loading && loadError && <p className="field-error reservation-history-empty" role="alert">{loadError}</p>}
+      {!loading && !loadError && reservations.length === 0 && (
         <p className="reservation-history-empty">You don’t have any bookings yet.</p>
       )}
       {!loading && reservations.length > 0 && (
@@ -393,15 +396,6 @@ function CustomerReservationHistoryPage() {
               {target.booking_reference}
             </span>
           </div>
-          {error && (
-            <Alert
-              className="change-error-banner"
-              type="error"
-              showIcon
-              title={error}
-              description="Your original booking remains unchanged."
-            />
-          )}
           <form id="change-booking-form" className="change-modal-form mh-form" onSubmit={handleChangeSubmit}>
             <div className="change-fields">
               <label className="form-field">
@@ -487,6 +481,10 @@ function CustomerReservationHistoryPage() {
               </div>
             </div>
           </form>
+          {/* a line kept for the error, next to the buttons, so nothing moves when it appears */}
+          <p className="field-error form-error change-window-error" role="alert">
+            {error && `${error} Your original booking remains unchanged.`}
+          </p>
         </Modal>
       )}
     </main>

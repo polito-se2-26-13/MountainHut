@@ -135,7 +135,7 @@ paths:
                 $ref: '#/components/schemas/AppErrorResponse'
               example:
                 name: UnauthorizedError
-                message: Email or password wrong
+                message: Wrong email or password.
                 status: 401
 
         '422':
@@ -599,6 +599,128 @@ paths:
                 name: InternalServerError
                 message: Internal Server Error
                 status: 500
+
+  /slots/occupancy:
+    get:
+      tags:
+        - Slots
+      summary: List the occupancy of the time slots
+      description: |
+        Booked and remaining seats of every time slot, with the detail of each table (story MH-12).
+        Without a date, all the time slots are returned. Cancelled bookings do not hold seats.
+        Only authenticated EMPLOYEE and WARDEN users can perform this operation.
+      operationId: getSlotsOccupancy
+
+      security:
+        - BearerAuth: []
+
+      parameters:
+        - name: date
+          in: query
+          required: false
+          description: Only the time slots of this day
+          schema:
+            type: string
+            format: date
+          example: "2026-12-20"
+
+      responses:
+        '200':
+          description: Occupancy of the time slots, ordered by date and start time
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/SlotOccupancyResponse'
+
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AppErrorResponse'
+              example:
+                name: UnauthorizedError
+                message: Authentication required
+                status: 401
+
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AppErrorResponse'
+              example:
+                name: ForbiddenError
+                message: Insufficient permissions
+                status: 403
+
+        '422':
+          description: The date is not a valid YYYY-MM-DD date
+
+  /slots/{slot_id}/occupancy:
+    get:
+      tags:
+        - Slots
+      summary: Get the occupancy of a time slot
+      description: |
+        Booked and remaining seats of one time slot, with the detail of each table (story MH-12).
+        Only authenticated EMPLOYEE and WARDEN users can perform this operation.
+      operationId: getSlotOccupancy
+
+      security:
+        - BearerAuth: []
+
+      parameters:
+        - name: slot_id
+          in: path
+          required: true
+          description: ID of the time slot
+          schema:
+            type: integer
+          example: 1
+
+      responses:
+        '200':
+          description: Occupancy of the time slot
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SlotOccupancyResponse'
+
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AppErrorResponse'
+              example:
+                name: UnauthorizedError
+                message: Authentication required
+                status: 401
+
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AppErrorResponse'
+              example:
+                name: ForbiddenError
+                message: Insufficient permissions
+                status: 403
+
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AppErrorResponse'
+              example:
+                name: NotFoundError
+                message: Time slot with id 1 not found.
+                status: 404
 
   /slots/{slot_id}/availability:
     get:
@@ -1161,7 +1283,241 @@ paths:
               example:
                 name: InternalServerError
                 message: Internal Server Error
-                status: 500                
+                status: 500
+
+  /reservations/reference/{reference}/staff-change:
+    put:
+      tags:
+        - Reservations
+      summary: Change an existing reservation as staff
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: reference
+          in: path
+          required: true
+          description: Booking reference of the reservation to update
+          schema:
+            type: string
+          example: MH-20261129-DA0862
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReservationUpdateStaff'
+            example:
+              slot_id: 1
+              party_size: 1
+              special_requirements:
+                - has_allergy: true
+                  description: string
+      responses:
+        '200':
+          description: Reservation successfully updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReservationInfoResponse'
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AppErrorResponse'
+              example:
+                name: BadRequestError
+                message: Bad Request
+                status: 400
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AppErrorResponse'
+              example:
+                name: UnauthorizedError
+                message: Authentication required
+                status: 401
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AppErrorResponse'
+              example:
+                name: ForbiddenError
+                message: You cannot modify this reservation
+                status: 403
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AppErrorResponse'
+              examples:
+                ReservationNotFound:
+                  value:
+                    name: NotFoundError
+                    message: The reservation with the given reference doesn't exist
+                    status: 404
+                SlotNotFound:
+                  value:
+                    name: NotFoundError
+                    message: Time slot not found
+                    status: 404
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AppErrorResponse'
+              examples:
+                InsufficientCapacity:
+                  value:
+                    name: ConflictError
+                    message: The hut cannot accommodate the requested party size
+                    status: 409
+                SlotNotOpen:
+                  value:
+                    name: ConflictError
+                    message: Time slot is not open
+                    status: 409
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AppErrorResponse'
+              example:
+                name: ValidationError
+                message: Invalid reservation data
+                status: 422
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AppErrorResponse'
+              example:
+                name: InternalServerError
+                message: Internal Server Error
+                status: 500
+
+  /reservations/search:
+    post:
+      tags:
+        - Reservations
+      summary: Search reservations using filters
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SearchFilter'
+            example:
+              bookingReference: MH-20261214-55664C
+              dateMin: "2026-12-14T00:00:00Z"
+              dateMax: "2026-12-17T23:59:59Z"
+              mealType: Lunch
+              partySizeMin: 2
+              partySizeMax: 6
+              contactName: Anna Rossi
+              contactMail: anna@example.com
+              contactNumber: "+393331234567"
+      responses:
+        '200':
+          description: Reservations successfully retrieved
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ReservationInfoResponse'
+              example:
+                - id: 1
+                  bookingReference: MH-20261214-55664C
+                  user:
+                    id: 1
+                    email: anna@example.com
+                    firstName: Anna
+                    lastName: Rossi
+                    phone: "+393331234567"
+                    emergencyContact: "+393339876543"
+                  slot:
+                    slotId: 1
+                    date: "2026-12-17"
+                    startTime: "21:26:00"
+                    endTime: "22:26:00"
+                    mealType: Lunch
+                  partySize: 3
+                  specialRequirements:
+                    - has_allergy: true
+                      description: 1 gluten allergy
+                  contactName: Anna Rossi
+                  contactEmail: anna@example.com
+                  contactPhone: "+393331234567"
+                  status: CONFIRMED
+                  assignedTables:
+                    - table_id: 1
+                      table_number: "1-1"
+                      assigned_seats: 3
+                      capacity: 6
+                      free_seats: 3
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AppErrorResponse'
+              example:
+                name: BadRequestError
+                message: Invalid search filters
+                status: 400
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AppErrorResponse'
+              example:
+                name: UnauthorizedError
+                message: Authentication required
+                status: 401
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AppErrorResponse'
+              example:
+                name: ForbiddenError
+                message: You do not have permission to search reservations
+                status: 403
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AppErrorResponse'
+              example:
+                name: ValidationError
+                message: Invalid search filter data
+                status: 422
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AppErrorResponse'
+              example:
+                name: InternalServerError
+                message: Internal Server Error
+                status: 500
+
+                  
   /reservations/for-hiker:
     post:
       tags:
@@ -2317,6 +2673,74 @@ components:
         remaining_seats:
           type: integer
           example: 15
+    SlotOccupancyResponse:
+      type: object
+      required:
+        - slot_id
+        - date
+        - start_time
+        - end_time
+        - status
+        - total_capacity
+        - reserved_seats
+        - remaining_seats
+        - tables
+      properties:
+        slot_id:
+          type: integer
+          example: 1
+        date:
+          type: string
+          example: "2026-12-20"
+        start_time:
+          type: string
+          example: "12:00"
+        end_time:
+          type: string
+          example: "13:00"
+        meal_type:
+          type: string
+          nullable: true
+          example: Lunch
+        status:
+          type: string
+          example: OPEN
+        total_capacity:
+          type: integer
+          example: 10
+        reserved_seats:
+          type: integer
+          example: 5
+        remaining_seats:
+          type: integer
+          example: 5
+        tables:
+          type: array
+          items:
+            type: object
+            required:
+              - table_number
+              - capacity
+              - occupied_seats
+              - free_seats
+            properties:
+              table_number:
+                type: string
+                example: T1
+              capacity:
+                type: integer
+                example: 6
+              occupied_seats:
+                type: integer
+                example: 5
+              free_seats:
+                type: integer
+                example: 1
+              location:
+                type: string
+                nullable: true
+                example: Main hall
+    
     ReservationCreate:
       type: object
       required:
@@ -2996,3 +3420,179 @@ components:
       required:
         - id
         - action
+
+    ReservationUpdateStaff:
+      type: object
+      required:
+        - slot_id
+        - party_size
+        - special_requirements
+      properties:
+        slot_id:
+          type: integer
+          example: 1
+        party_size:
+          type: integer
+          minimum: 1
+          example: 1
+        special_requirements:
+          type: array
+          items:
+            $ref: '#/components/schemas/SpecialRequirementDTOStaff'
+
+    SpecialRequirementDTOStaff:
+      type: object
+      required:
+        - description
+      properties:
+        id:
+          type: integer
+          nullable: true
+        has_allergy:
+          type: boolean
+          default: false
+        description:
+          type: string
+          minLength: 1
+          maxLength: 500
+
+    AssignedTableInfoStaff:
+      type: object
+      required:
+        - table_id
+        - table_number
+        - assigned_seats
+      properties:
+        table_id:
+          type: integer
+        table_number:
+          type: string
+        assigned_seats:
+          type: integer
+        capacity:
+          type: integer
+          nullable: true
+          default: 0
+        free_seats:
+          type: integer
+          nullable: true
+          default: 0
+
+    ReservationInfoResponse:
+      type: object
+      required:
+        - id
+        - bookingReference
+        - slot
+        - partySize
+        - contactName
+        - status
+      properties:
+        id:
+          type: integer
+        bookingReference:
+          type: string
+        user:
+          allOf:
+            - $ref: '#/components/schemas/UserDetailReservationDTO'
+          nullable: true
+        slot:
+          $ref: '#/components/schemas/SlotInfoReservation'
+        partySize:
+          type: integer
+        specialRequirements:
+          type: array
+          items:
+            $ref: '#/components/schemas/SpecialRequirementDTO'
+        contactName:
+          type: string
+        contactEmail:
+          type: string
+          format: email
+          nullable: true
+        contactPhone:
+          type: string
+          nullable: true
+        status:
+          type: string
+        assignedTables:
+          type: array
+          items:
+            $ref: '#/components/schemas/AssignedTableInfoStaff'
+
+    SlotInfoReservation:
+      type: object
+      required:
+        - slotId
+        - date
+        - startTime
+        - endTime
+      properties:
+        slotId:
+          type: integer
+        date:
+          type: string
+          format: date
+        startTime:
+          type: string
+          format: time
+        endTime:
+          type: string
+          format: time
+        mealType:
+          type: string
+          nullable: true
+          enum:
+            - BREAKFAST
+            - LUNCH
+            - DINNER
+    
+    SearchFilter:
+      type: object
+      properties:
+        bookingReference:
+          type: string
+          maxLength: 20
+          nullable: true
+          example: MH-20261214-55664C
+        dateMin:
+          type: string
+          format: date-time
+          nullable: true
+          example: "2026-12-14T00:00:00Z"
+        dateMax:
+          type: string
+          format: date-time
+          nullable: true
+          example: "2026-12-17T23:59:59Z"
+        mealType:
+          type: string
+          nullable: true
+          enum:
+            - Breakfast
+            - Lunch
+            - Dinner
+          example: Lunch
+        partySizeMin:
+          type: integer
+          nullable: true
+          example: 2
+        partySizeMax:
+          type: integer
+          nullable: true
+          example: 6
+        contactName:
+          type: string
+          maxLength: 100
+          nullable: true
+          example: Anna Rossi
+        contactMail:
+          type: string
+          maxLength: 100
+          nullable: true
+          example: anna@example.com
+        contactNumber:
+          type: string
+          maxLength: 20
+          nullable: true
+          example: "+393331234567"

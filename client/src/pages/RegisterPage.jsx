@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Button, Form, Input } from 'antd'
 import { apiRequest } from '../api/api.js'
-import { useToast } from '../components/ToastProvider.jsx'
 import { emailPattern } from '../utils/validation.js'
 
 const initialValues = {
@@ -37,7 +36,7 @@ function RegisterPage({ onSignIn }) {
   const [submitted, setSubmitted] = useState(false)
   const [loading, setLoading] = useState(false)
   const [success, setSuccess] = useState('')
-  const notify = useToast()
+  const [formError, setFormError] = useState('')
   const loginButtonRef = useRef(null)
 
   useEffect(() => {
@@ -67,6 +66,7 @@ function RegisterPage({ onSignIn }) {
   async function handleSubmit() {
     setSubmitted(true)
     setTouched(Object.fromEntries(Object.keys(initialValues).map((name) => [name, true])))
+    setFormError('')
 
     if (Object.values(errors).some(Boolean)) return
 
@@ -91,7 +91,7 @@ function RegisterPage({ onSignIn }) {
       setTouched({})
       setSubmitted(false)
     } catch (error) {
-      notify(error.message || 'Registration failed. Please try again.')
+      setFormError(error.message || 'Registration failed. Please try again.')
     } finally {
       setLoading(false)
     }
@@ -148,6 +148,8 @@ function RegisterPage({ onSignIn }) {
 
           </div>
 
+          {/* always there, empty without an error, so the button does not move when one appears */}
+          <p className="field-error form-error" role="alert">{formError}</p>
           <Button className="submit-button" type="primary" htmlType="submit" loading={loading}>
             {loading ? 'Creating account…' : 'Create account'}
           </Button>
@@ -161,6 +163,11 @@ function RegisterPage({ onSignIn }) {
             aria-modal="true"
             aria-labelledby="registration-success-title"
             aria-describedby="registration-success-message"
+            // the window has one button: it keeps the focus, and Esc goes on to the sign in like it
+            onKeyDown={(event) => {
+              if (event.key === 'Tab') event.preventDefault()
+              if (event.key === 'Escape') onSignIn()
+            }}
           >
             <div className="success-modal-icon" aria-hidden="true">✓</div>
             <p className="eyebrow">ACCOUNT READY</p>

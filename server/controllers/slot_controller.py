@@ -125,6 +125,12 @@ class SlotController():
     ) -> list[dict]:
         return await ReservationRepository().get_slot_availability_by_date_time(slot_date, slot_time, party_size)
 
+    async def getSlotOccupancy(self, slot_id: int) -> dict:
+        return await ReservationRepository().get_slot_occupancy(slot_id)
+
+    async def getSlotsOccupancy(self, slot_date: Optional[date] = None) -> list[dict]:
+        return await ReservationRepository().get_slots_occupancy(slot_date)
+
     async def get_list_time(self)->list[TimeResponse]:
         result=await self.repo.get_time()
         response:list[TimeResponse]=[]

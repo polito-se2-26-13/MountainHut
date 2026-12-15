@@ -1,12 +1,12 @@
 from server.database import AsyncSessionLocal
 from sqlalchemy.ext.asyncio import AsyncSession
 from typing import List, Optional, Tuple
-from sqlalchemy import func, select
+from sqlalchemy import and_, func, or_, select
 from server.models.DAO.user import UserDAO
 from server.models.DAO.table import TableDAO
 from server.models.DAO.time_slot import SlotTableDAO, TimeSlotDAO
 from server.models.DAO.reservation import ReservationDAO, ReservationTableAssignmentDAO
-from server.models.DTO.reservation_dto import AssignedTableInfo, ReservationCreate, SpecialRequirementDTO
+from server.models.DTO.reservation_dto import AssignedTableInfo, ReservationCreate, ReservationInfoResponse, SearchFilter, SpecialRequirementDTO
 from server.models.enum.reservation_status import ReservationStatus
 from server.models.enum.slot_status import SlotStatus
 from server.models.enum.user_type import UserType
@@ -117,6 +117,36 @@ class ReservationRepository:
         # is_available says if the party fits, so a full slot is still listed and the page decides what to show
         return [await self.get_slot_availability(s.id, party_size) for s in slots]
 
+    def _occupancy_from_availability(self, availability: dict) -> dict:
+        """Return only the employee occupancy fields, not the party-layout preview."""
+        return {
+            key: availability[key]
+            for key in (
+                "slot_id",
+                "date",
+                "start_time",
+                "end_time",
+                "meal_type",
+                "status",
+                "total_capacity",
+                "reserved_seats",
+                "remaining_seats",
+                "tables",
+            )
+        }
+
+    async def get_slot_occupancy(self, slot_id: int) -> dict:
+        availability = await self.get_slot_availability(slot_id)
+        return self._occupancy_from_availability(availability)
+
+    async def get_slots_occupancy(self, slot_date: Optional[date] = None) -> list[dict]:
+        async with await self._get_session() as session:
+            query = select(TimeSlotDAO).order_by(TimeSlotDAO.date, func.time(TimeSlotDAO.start_time))
+            if slot_date is not None:
+                query = query.where(TimeSlotDAO.date == slot_date)
+            slots = (await session.execute(query)).scalars().all()
+        return [await self.get_slot_occupancy(slot.id) for slot in slots]
+
 
     async def _give_place_of_cancelled(self, session: AsyncSession, user_id: int | None, slot_id: int) -> None:
         """uq_user_slot_reservation allows one booking per hiker and slot, and a cancelled booking stays in the history:
@@ -192,7 +222,7 @@ class ReservationRepository:
                 session.add(ReservationTableAssignmentDAO(
                     reservation_id=reservation_id, slot_table_id=slot_table.id, assigned_seats=seats))
             await session.commit()
-
+    
     async def transaction_cancel_reservation(self, reservation_id: int) -> None:
         """Cancels a reservation (MH-08). The booking stays, so the hiker still sees it in the history.
         It keeps its tables, which the lookups by reference and by hiker join, but its seats are free again:
@@ -259,4 +289,50 @@ class ReservationRepository:
 
             return list(reservations.values())
 
+    async def searchReservation(self,filter:SearchFilter)->list[ReservationInfoResponse]:
+        async with await self._get_session() as session:
+            query=select(ReservationDAO)
             
+            if filter.bookingReference:
+                query=query.where(ReservationDAO.booking_reference.ilike(f"{filter.bookingReference}"))
+            
+            if filter.dateMin or filter.dateMax or filter.mealType:
+                query=query.where(ReservationDAO.slot_id==TimeSlotDAO.id)
+            if filter.dateMin:
+                query=query.where( or_(
+                        TimeSlotDAO.date > filter.dateMin.date(),
+                        and_(
+                            TimeSlotDAO.date == filter.dateMin.date(),
+                            TimeSlotDAO.start_time >= filter.dateMin.time()
+                        )))
+            if filter.dateMax:
+                query=query.where( or_(
+                        TimeSlotDAO.date < filter.dateMax.date(),
+                        and_(
+                            TimeSlotDAO.date == filter.dateMax.date(),
+                            TimeSlotDAO.end_time <= filter.dateMax.time()
+                        )))
+
+            if filter.mealType:
+                query=query.where(TimeSlotDAO.meal_type==filter.mealType)
+
+            if filter.partySizeMin:
+                query=query.where(ReservationDAO.party_size>=filter.partySizeMin)
+            if filter.partySizeMax:
+                query=query.where(ReservationDAO.party_size<=filter.partySizeMax)
+
+            if filter.contactName:
+                query=query.where(ReservationDAO.contact_name.ilike(f"{filter.contactName}"))
+            
+            if filter.contactMail:
+                query=query.where(ReservationDAO.contact_email.ilike(f"{filter.contactMail}"))
+            
+            if filter.contactNumber:
+                query=query.where(ReservationDAO.contact_phone.ilike(f"{filter.contactNumber}"))
+
+            result=await session.execute(query)
+
+            response=[]
+            for r in result.scalars().all():
+                response.append(r.to_ReservationInfoResponse())
+            return response

@@ -74,6 +74,7 @@ const roleHomeContent = {
     actions: [
       { title: 'Reserve for a hiker', description: 'Book for someone at the door or on the phone.', to: '/employee/reservations/new', icon: 'person' },
       { title: 'Times & tables', description: 'Open service times and choose their tables.', to: '/employee/slots', icon: 'tables' },
+      { title: 'Occupancy', description: 'See booked and remaining seats for every service time.', to: '/employee/occupancy', icon: 'clock' },
     ],
   },
   Warden: {
@@ -81,6 +82,7 @@ const roleHomeContent = {
     actions: [
       { title: 'Reserve for a hiker', description: 'Book for someone at the door or on the phone.', to: '/employee/reservations/new', icon: 'person' },
       { title: 'Times & tables', description: 'Open service times and choose their tables.', to: '/employee/slots', icon: 'tables' },
+      { title: 'Occupancy', description: 'See booked and remaining seats for every service time.', to: '/employee/occupancy', icon: 'clock' },
     ],
   },
 }

@@ -1,13 +1,24 @@
 """DTOs for table reservation and slot availability (MH-44)."""
-from datetime import date
+from datetime import datetime
 from typing import Annotated, Optional, List
 from pydantic import ConfigDict
 from pydantic import BaseModel, EmailStr, Field, StringConstraints, model_validator
+from server.models.DTO.slot_dto import SlotInfoReservation
 from server.models.DTO.user_dto import Phone, Name, UserDetailReservationDTO
 from server.models.enum.hiker_type import HikerType
+from server.models.enum.meal_type import MealType
 
 class SpecialRequirementDTO(BaseModel):
     """One requirement for part of the party, with its own allergy flag (MH-05)."""
+    has_allergy: bool = False
+    # spaces are cut first, as in Name, so a description of only spaces is refused
+    description: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=500)]
+
+    model_config = ConfigDict(from_attributes=True)
+
+class SpecialRequirementDTOStaff(BaseModel):
+    """One requirement for part of the party, with its own allergy flag (MH-05)."""
+    id: Optional[int]=None
     has_allergy: bool = False
     # spaces are cut first, as in Name, so a description of only spaces is refused
     description: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=500)]
@@ -52,12 +63,25 @@ class ReservationUpdate(BaseModel):
     party_size: int = Field(..., ge=1, description="Number of people in the party")
     special_requirements: List[SpecialRequirementDTO] = Field(..., description="Dietary requirements and allergies")
 
+class ReservationUpdateStaff(BaseModel):
+    """What an employee or warden can change in a booking (MH-13). The tables are assigned again by the usual algorithm (PO issue #60)."""
+    slot_id: int = Field(..., description="ID of the selected time slot")
+    party_size: int = Field(..., ge=1, description="Number of people in the party")
+    special_requirements: List[SpecialRequirementDTOStaff] = Field(..., description="Dietary requirements and allergies")
 
 class AssignedTableInfo(BaseModel):
     """Details of a table assigned to a reservation."""
     table_id: int
     table_number: str
     assigned_seats: int
+
+class AssignedTableInfoStaff(BaseModel):
+    """Details of a table assigned to a reservation."""
+    table_id: int
+    table_number: str
+    assigned_seats: int
+    capacity: Optional[int]=0
+    free_seats: Optional[int]=0
 
 
 class ReservationResponse(BaseModel):
@@ -117,6 +141,20 @@ class SlotAvailabilityResponse(BaseModel):
     layout: Optional[List[TableLayoutAssignment]] = None
     tables: Optional[List[TableCapacityInfo]] = None
 
+
+class SlotOccupancyResponse(BaseModel):
+    """Booked and free capacity for an employee monitoring one time slot (MH-12)."""
+    slot_id: int
+    date: str
+    start_time: str
+    end_time: str
+    meal_type: Optional[str] = None
+    status: str
+    total_capacity: int
+    reserved_seats: int
+    remaining_seats: int
+    tables: List[TableCapacityInfo]
+
 class ReservationMailDTO(BaseModel):
     hiker_name:str
     booking_name:str
@@ -130,3 +168,28 @@ class ReservationMailDTO(BaseModel):
     changed: bool = False
     # true for the mail of a cancellation (MH-08), so the hiker sees that the booking was cancelled
     cancelled: bool = False
+
+class ReservationInfoResponse(BaseModel):
+    """Response containing reservation details and confirmation info."""
+    id: int
+    bookingReference: str
+    user: Optional[UserDetailReservationDTO]=None
+    slot: SlotInfoReservation
+    partySize: int
+    specialRequirements: List[SpecialRequirementDTOStaff] = []
+    contactName: str
+    contactEmail: Optional[str] = None
+    contactPhone: Optional[str] = None
+    status: str
+    assignedTables:List[AssignedTableInfoStaff] = []
+
+class SearchFilter(BaseModel):
+    bookingReference: Optional[str]=Field(None,max_length=20)
+    dateMin: Optional[datetime]=None
+    dateMax: Optional[datetime]=None
+    mealType: Optional[MealType]=None
+    partySizeMin: Optional[int]=None
+    partySizeMax: Optional[int]=None
+    contactName: Optional[str]=Field(None,max_length=100)
+    contactMail: Optional[str]=Field(None,max_length=100)
+    contactNumber: Optional[str]=Field(None,max_length=20)

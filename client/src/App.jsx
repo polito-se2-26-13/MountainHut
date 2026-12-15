@@ -11,6 +11,7 @@ const NotFoundPage = lazy(() => import('./pages/NotFoundPage.jsx'))
 const RoleHomePage = lazy(() => import('./pages/RoleHomePage.jsx'))
 const EmployeeSlotConfigPage = lazy(() => import('./pages/EmployeeSlotConfigPage.jsx'))
 const StaffReservationPage = lazy(() => import('./pages/StaffReservationPage.jsx'))
+const OccupancyPage = lazy(() => import('./pages/OccupancyPage.jsx'))
 const CustomerBookingPage = lazy(() => import('./pages/CustomerBookingPage.jsx'))
 const AvailabilityPage = lazy(() => import('./pages/AvailabilityPage.jsx'))
 const CustomerReservationHistoryPage = lazy(() => import('./pages/CustomerReservationHistoryPage.jsx'))
@@ -32,6 +33,7 @@ function Pages() {
       <Route path="/home/:role" element={<RoleHomePage />} />
       <Route path="/employee/slots" element={<EmployeeSlotConfigPage />} />
       <Route path="/employee/reservations/new" element={<StaffReservationPage />} />
+      <Route path="/employee/occupancy" element={<OccupancyPage />} />
       <Route path="/customer/book-table" element={<CustomerBookingPage />} />
       <Route path="/availability" element={<AvailabilityPage />} />
       <Route path="/customer/reservations" element={<CustomerReservationHistoryPage />} />
