@@ -187,6 +187,9 @@ class MenuRepository:
 
         for r in result:
             email = r.contact_email
+            if not email:
+                # a booking made by the staff can have no email, so nobody to tell
+                continue
             info = ReservationForAdvise(
                 resId=r.id,
                 date=r.date,
@@ -303,9 +306,9 @@ class MenuRepository:
 
         menu_old = await session.execute(select(MenusDAO).where(MenusDAO.id == id))
         menu_old = menu_old.scalar_one_or_none()
-        old_isFixed=menu_old.is_fixed
         if menu_old is None:
             raise NotFoundError("Menu not found")
+        old_isFixed=menu_old.is_fixed
         
         if past==True:
             "if is in the past"
@@ -402,6 +405,8 @@ class MenuRepository:
             #find menu
             result=await session.execute(select(MenusDAO).where(MenusDAO.id==id))
             menu=result.scalar_one_or_none()
+            if menu is None:
+                return None
             #find dishes
             result=await session.execute(select(MenuDishDAO.dish_id).where(MenuDishDAO.menu_id==id))
             dishes:list[int]=result.scalars().all()

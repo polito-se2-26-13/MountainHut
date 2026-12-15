@@ -16,7 +16,8 @@ class ImageRepository:
     async def get_images_info(self,id:int)->ImageRecord:
         async with await self._get_session() as session:
             result= await session.execute(select(ImagesDAO).where(ImagesDAO.id==id))
-        return result.scalar_one_or_none().to_domain()
+        image = result.scalar_one_or_none()
+        return image.to_domain() if image else None
 
     async def save_image(self, image: ImageRecord) -> ImageRecord:
         async with await self._get_session() as session:

@@ -1,6 +1,8 @@
 import nh3
 
-def sanitize_html(content: str) -> str:
+def sanitize_html(content: str | None) -> str | None:
+    if content is None:
+        return None
     return nh3.clean(
         content,
         tags={

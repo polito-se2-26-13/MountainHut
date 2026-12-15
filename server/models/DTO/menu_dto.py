@@ -59,11 +59,13 @@ class DishRequest(BaseModel):
     ingredients: str
     category: DishCategory
     imageId:Optional[int]=None
-    price: Optional[float]=None
+    # the dishes table needs a price, so it is asked here and not refused later by the database
+    price: float = Field(ge=0)
     currency:Optional[str]=Field(max_length=3)
     allergenes: Optional[list[int]]=[]
 
-    @field_validator("description", "name", "ingredients")
+    # only the formatted text is HTML, the plain fields are escaped by the pages
+    @field_validator("description")
     @classmethod
     def validate_html(cls, value: str) -> str:
         return sanitize_html(value)
@@ -110,7 +112,7 @@ class MenuRequest(BaseModel):
     modifyDishes: Optional[list[ModifyDish]]=[]
     timeSlotId: Optional[list[ModifyTimeSlot]]=[]
 
-    @field_validator("notes", "name")
+    @field_validator("notes")
     @classmethod
     def validate_html(cls, value: str) -> str:
         return sanitize_html(value)
