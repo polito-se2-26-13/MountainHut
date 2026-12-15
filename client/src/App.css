@@ -365,6 +365,7 @@
 .formatted-text em { font-synthesis:style; }
 .formatting-field { display:flex; flex-direction:column; gap:.4rem; }
 .formatting-toolbar { display:flex; flex-wrap:wrap; gap:.35rem; }
+.formatting-preview { display:grid; gap:.3rem; padding:.6rem .8rem; border:1px dashed var(--mh-border); border-radius:8px; background:#faf8f5; color:var(--mh-muted); font-weight:400; }
 .dish-detail-section { padding-top:.75rem; border-top:1px solid #eee7df; }
 .dish-detail-section p { margin:.3rem 0 0; color:var(--mh-muted); line-height:1.5; }
 .dish-allergen-warning { padding:1rem; border:1px solid #e5c794; border-radius:9px; background:#fff8e9; }

@@ -31,6 +31,7 @@ test('an employee changes a menu served on two days for the second day only, and
   await notes.pressSequentially('Water')
   await page.getByRole('button', { name: 'Sub-item' }).click()
   await expect(notes).toHaveValue('**Wine and water included**\n- Drinks\n  - Water')
+  await expect(page.locator('.formatting-preview strong')).toHaveText('Wine and water included')
 
   for (const days of [1, 2]) {
     await typeInPicker(page, 'Date', daysFromToday(days))

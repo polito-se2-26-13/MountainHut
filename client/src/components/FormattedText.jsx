@@ -4,12 +4,16 @@ import { Button, Input } from 'antd'
 // MH-10, clarification of the PO: the menu texts can have bold, italic and lists with sub-items.
 // They are kept as plain text with a small part of Markdown, **bold**, *italic*, "- item" and "  - sub-item",
 // and React turns the marks into tags here, so no HTML from the server ever reaches the page.
-const marks = /(\*\*[^*\s](?:[^*]*[^*\s])?\*\*|\*[^*\s](?:[^*]*[^*\s])?\*)/
+const marks = /(\*{1,3}[^*\s](?:[^*]*[^*\s])?\*{1,3})/
 
 function inline(text) {
-  // split keeps the marked parts at the odd places
-  return text.split(marks).map((part, index) => index % 2 === 0 ? part
-    : part.startsWith('**') ? <strong key={index}>{part.slice(2, -2)}</strong> : <em key={index}>{part.slice(1, -1)}</em>)
+  // split keeps the marked parts at the odd places: 1 star is italic, 2 bold, 3 both, the same on the two sides
+  return text.split(marks).map((part, index) => {
+    const stars = part.match(/^\**/)[0].length
+    if (index % 2 === 0 || !part.endsWith('*'.repeat(stars)) || part.endsWith('*'.repeat(stars + 1))) return part
+    const words = part.slice(stars, -stars)
+    return stars === 1 ? <em key={index}>{words}</em> : <strong key={index}>{stars === 3 ? <em>{words}</em> : words}</strong>
+  })
 }
 
 function FormattedText({ text, className = '' }) {
@@ -45,9 +49,22 @@ export function FormattingTextArea({ value, onChange, ...props }) {
     // after React has written the new text, the same words stay selected
     requestAnimationFrame(() => { area.focus(); area.setSelectionRange(start, end) })
   }
-  const wrap = (mark) => edit((start, end) => {
-    const words = value.slice(start, end) || 'text'
-    return { text: value.slice(0, start) + mark + words + mark + value.slice(end), start: start + mark.length, end: start + mark.length + words.length }
+  // the stars already around the selected words count too, so Bold on bold words takes the bold away
+  const wrap = (size) => edit((start, end) => {
+    let from = start, to = end
+    while (value[from - 1] === '*') from--
+    while (value[to] === '*') to++
+    const selected = value.slice(from, to)
+    const lead = selected.match(/^\**/)[0].length, trail = selected.match(/\**$/)[0].length
+    // stars on one side only belong to other words
+    if (!lead || !trail) { from = start; to = end }
+    const words = value.slice(from, to).replace(/^\*+|\*+$/g, '') || 'text'
+    // 1 star is italic, 2 bold, 3 both; more than 3 is a slip, read as bold
+    const stars = !lead || !trail ? 0 : Math.min(lead, trail) > 3 ? 2 : Math.min(lead, trail)
+    const has = size === 2 ? stars >= 2 : stars % 2 === 1
+    const marks = '*'.repeat(has ? stars - size : stars + size)
+    const text = value.slice(0, from) + marks + words + marks + value.slice(to)
+    return { text, start: from + marks.length, end: from + marks.length + words.length }
   })
   const listItems = (prefix) => edit((start, end) => {
     const from = value.lastIndexOf('\n', start - 1) + 1
@@ -58,12 +75,16 @@ export function FormattingTextArea({ value, onChange, ...props }) {
 
   return <div className="formatting-field">
     <div className="formatting-toolbar" role="toolbar" aria-label="Formatting">
-      <Button size="small" onClick={() => wrap('**')}>Bold</Button>
-      <Button size="small" onClick={() => wrap('*')}>Italic</Button>
+      <Button size="small" onClick={() => wrap(2)}>Bold</Button>
+      <Button size="small" onClick={() => wrap(1)}>Italic</Button>
       <Button size="small" onClick={() => listItems('- ')}>List</Button>
       <Button size="small" onClick={() => listItems('  - ')}>Sub-item</Button>
     </div>
     <Input.TextArea ref={ref} value={value} onChange={(event) => onChange(event.target.value)} {...props} />
+    <div className="formatting-preview" aria-live="polite">
+      <span className="field-hint">What guests see</span>
+      {value.trim() ? <FormattedText text={value} /> : <span className="field-hint">Nothing yet.</span>}
+    </div>
   </div>
 }
 
