@@ -67,6 +67,7 @@ const roleHomeContent = {
       { title: 'Check availability', description: 'Free times for your group.', to: '/availability', icon: 'clock' },
       { title: 'Book a table', description: 'Pick a day, a time and the guests.', to: '/customer/book-table', icon: 'calendar' },
       { title: 'Booking history', description: 'See and change your bookings.', to: '/customer/reservations', icon: 'list' },
+      { title: 'Meal times & menus', description: 'Browse service times, dishes and allergen information.', to: '/meals', icon: 'clock' },
     ],
   },
   Employee: {
@@ -75,6 +76,7 @@ const roleHomeContent = {
       { title: 'Reserve for a hiker', description: 'Book for someone at the door or on the phone.', to: '/employee/reservations/new', icon: 'person' },
       { title: 'Times & tables', description: 'Open service times and choose their tables.', to: '/employee/slots', icon: 'tables' },
       { title: 'Occupancy', description: 'See booked and remaining seats for every service time.', to: '/employee/occupancy', icon: 'clock' },
+      { title: 'Menus & dishes', description: 'Build menus, manage dishes and assign future service times.', to: '/employee/menus', icon: 'list' },
     ],
   },
   Warden: {
@@ -83,6 +85,7 @@ const roleHomeContent = {
       { title: 'Reserve for a hiker', description: 'Book for someone at the door or on the phone.', to: '/employee/reservations/new', icon: 'person' },
       { title: 'Times & tables', description: 'Open service times and choose their tables.', to: '/employee/slots', icon: 'tables' },
       { title: 'Occupancy', description: 'See booked and remaining seats for every service time.', to: '/employee/occupancy', icon: 'clock' },
+      { title: 'Menus & dishes', description: 'Build menus, manage dishes and assign future service times.', to: '/employee/menus', icon: 'list' },
     ],
   },
 }

@@ -4,6 +4,7 @@ import dayjs from 'dayjs'
 import { Navigate, useLocation } from 'react-router'
 import { apiRequest } from '../api/api.js'
 import { useAuth } from '../auth/AuthContext.jsx'
+import DishDetailModal from '../components/DishDetailModal.jsx'
 import RequirementsEditor, { requirementsBody } from '../components/RequirementsEditor.jsx'
 import { DATE_INPUT_FORMATS, formatDate, formatSlotLabel, formatTimeRange, getSlotEnd, getSlotId, getSlotStart, isAtLeast, localDateString, normalizeSlots } from '../utils/slots.js'
 import { emailPattern } from '../utils/validation.js'
@@ -18,6 +19,22 @@ function initialSlotId(availabilitySearch) {
 function findSelectedSlot(slotOptions, slotOptionsDate, slotDate, slotId) {
   if (slotOptionsDate !== slotDate) return undefined
   return slotOptions.find((slot) => String(getSlotId(slot)) === String(slotId))
+}
+
+function menuReference(slot, fixed) {
+  const values = fixed
+    ? [slot.fixedMenu, slot.fixed_menu, slot.fixedMenuId, slot.fixed_menu_id]
+    : [slot.alacarteMenu, slot.aLaCarteMenu, slot.alacarte_menu, slot.alacarteMenuId, slot.aLaCarteMenuId, slot.alacarte_menu_id]
+  const reference = values.find((value) => value != null)
+  return typeof reference === 'object' ? reference.id : reference
+}
+
+function menuDishId(dish) {
+  return Number(typeof dish === 'object' ? dish.id ?? dish.dishId : dish)
+}
+
+function menuDishes(menu, dishesById) {
+  return (menu?.dishes || []).map((dish) => dishesById[String(menuDishId(dish))] || (typeof dish === 'object' ? dish : null)).filter(Boolean)
 }
 
 function getServiceTimePlaceholder(isLoadingSlots, slotCount) {
@@ -128,6 +145,9 @@ function CustomerBookingPage() {
   const [slotOptionsDate, setSlotOptionsDate] = useState('')
   const [slotId, setSlotId] = useState(() => initialSlotId(availabilitySearch))
   const [availability, setAvailability] = useState(null)
+  const [menuPreview, setMenuPreview] = useState({ slotId: '', hasMenus: false, menusById: {}, dishesById: {}, failed: false })
+  const [selectedDish, setSelectedDish] = useState(null)
+  const [dishContext, setDishContext] = useState('ALACARTE')
   const [partySize, setPartySize] = useState(availabilitySearch?.partySize ?? 2)
   const [contactName, setContactName] = useState(session?.userProfile?.fullName || '')
   const accountEmail = session?.userProfile?.email || ''
@@ -143,6 +163,7 @@ function CustomerBookingPage() {
   const [touched, setTouched] = useState({})
   const [formError, setFormError] = useState('')
   const selectedSlot = findSelectedSlot(slotOptions, slotOptionsDate, slotDate, slotId)
+  const selectedSlotId = selectedSlot ? String(getSlotId(selectedSlot)) : ''
 
   useEffect(() => {
     if (!session?.isAuthenticated || session.userProfile.role !== 'Hiker') return undefined
@@ -169,6 +190,46 @@ function CustomerBookingPage() {
       })
     return () => { active = false }
   }, [slotDate, session])
+
+  useEffect(() => {
+    if (!selectedSlot) return undefined
+    let active = true
+    async function loadMenuPreview() {
+      try {
+        const ids = [...new Set([menuReference(selectedSlot, true), menuReference(selectedSlot, false)]
+          .filter((id) => id != null).map(Number))]
+        if (ids.length === 0) {
+          if (active) setMenuPreview({ slotId: selectedSlotId, hasMenus: false, menusById: {}, dishesById: {}, failed: false })
+          return
+        }
+        const headers = { Authorization: `Bearer ${session.token}` }
+        const menus = await Promise.all(ids.map(async (id) => {
+          try { return await apiRequest(`/menus/${encodeURIComponent(id)}`, { headers }) }
+          catch { return { id, unavailable: true } }
+        }))
+        const dishIds = [...new Set(menus.flatMap((menu) => (menu.dishes || []).map(menuDishId)).filter(Number.isFinite))]
+        let dishes = []
+        if (dishIds.length) {
+          const response = await apiRequest('/menus/dishes/search', {
+            method: 'POST', headers: { ...headers, 'Content-Type': 'application/json' }, body: JSON.stringify(dishIds),
+          })
+          dishes = Array.isArray(response) ? response : response?.dishes || response?.items || []
+        }
+        if (active) setMenuPreview({
+          slotId: selectedSlotId,
+          hasMenus: true,
+          menusById: Object.fromEntries(menus.map((menu) => [String(menu.id), menu])),
+          dishesById: Object.fromEntries(dishes.map((dish) => [String(dish.id), dish])),
+          failed: menus.every((menu) => menu.unavailable),
+        })
+      } catch {
+        // Menu availability is informational and must never disable the booking form.
+        if (active) setMenuPreview({ slotId: selectedSlotId, hasMenus: true, menusById: {}, dishesById: {}, failed: true })
+      }
+    }
+    void loadMenuPreview()
+    return () => { active = false }
+  }, [selectedSlot, selectedSlotId, session.token])
 
   useEffect(() => {
     // after sign out the session is gone and the page is leaving, so nothing to ask
@@ -282,6 +343,11 @@ function CustomerBookingPage() {
     }
   }
 
+  function showDishDetails(dish, context) {
+    setSelectedDish(dish)
+    setDishContext(context)
+  }
+
   return (
     <main className="page booking-page">
       <header className="booking-header">
@@ -352,6 +418,16 @@ function CustomerBookingPage() {
             </label>
           </section>
 
+          <div className="booking-menu-mobile">
+            <MenuSlotPreview
+              titleId="booking-menu-title-mobile"
+              selectedSlot={selectedSlot}
+              loading={Boolean(selectedSlotId) && menuPreview.slotId !== selectedSlotId}
+              preview={menuPreview}
+              onDishClick={showDishDetails}
+            />
+          </div>
+
           <section className="booking-panel" aria-labelledby="requirements-title">
             <div className="booking-panel-heading">
               <span className="section-step">03</span>
@@ -401,22 +477,70 @@ function CustomerBookingPage() {
           </section>
         </div>
 
-        <aside className="booking-summary" aria-label="Booking summary">
-          <h2>Your booking</h2>
-          <div className="summary-divider" />
-          <div className="summary-line"><span>Date</span><strong>{slotDate ? formatDate(slotDate) : 'Choose a date'}</strong></div>
-          <div className="summary-line"><span>Time</span><strong>{selectedSlot ? formatTimeRange(getSlotStart(selectedSlot), getSlotEnd(selectedSlot)) : 'Choose a time'}</strong></div>
-          <div className="summary-line"><span>Guests</span><strong>{partySize || 0}</strong></div>
-          <div className="summary-line"><span>Seats left</span><strong>{availability ? remainingSeats : '–'}</strong></div>
-          <Button className="submit-button booking-submit" type="primary" htmlType="submit" disabled={!canSubmit || isSubmitting} loading={isSubmitting}>
-            {isSubmitting ? 'Confirming booking…' : 'Confirm booking'}
-          </Button>
-          {/* under the button, always there: the column is narrow, and an error of two lines moves nothing */}
-          <p className="field-error form-error booking-error" role="alert">{formError}</p>
+        <aside className="booking-side-column" aria-label="Menu and booking summary">
+          <div className="booking-menu-desktop">
+            <MenuSlotPreview
+              titleId="booking-menu-title-desktop"
+              selectedSlot={selectedSlot}
+              loading={Boolean(selectedSlotId) && menuPreview.slotId !== selectedSlotId}
+              preview={menuPreview}
+              onDishClick={showDishDetails}
+            />
+          </div>
+          <section className="booking-summary" aria-label="Booking summary">
+            <h2>Your booking</h2>
+            <div className="summary-divider" />
+            <div className="summary-line"><span>Date</span><strong>{slotDate ? formatDate(slotDate) : 'Choose a date'}</strong></div>
+            <div className="summary-line"><span>Time</span><strong>{selectedSlot ? formatTimeRange(getSlotStart(selectedSlot), getSlotEnd(selectedSlot)) : 'Choose a time'}</strong></div>
+            <div className="summary-line"><span>Guests</span><strong>{partySize || 0}</strong></div>
+            <div className="summary-line"><span>Seats left</span><strong>{availability ? remainingSeats : '–'}</strong></div>
+            <Button className="submit-button booking-submit" type="primary" htmlType="submit" disabled={!canSubmit || isSubmitting} loading={isSubmitting}>
+              {isSubmitting ? 'Confirming booking…' : 'Confirm booking'}
+            </Button>
+            {/* under the button, always there: the column is narrow, and an error of two lines moves nothing */}
+            <p className="field-error form-error booking-error" role="alert">{formError}</p>
+          </section>
         </aside>
       </Form>
+      <DishDetailModal open={Boolean(selectedDish)} dish={selectedDish} context={dishContext} onClose={() => setSelectedDish(null)} />
     </main>
   )
+}
+
+function MenuSlotPreview({ titleId, selectedSlot, loading, preview, onDishClick }) {
+  const isReady = selectedSlot && preview.slotId === String(getSlotId(selectedSlot))
+  const fixedId = selectedSlot ? menuReference(selectedSlot, true) : null
+  const alaCarteId = selectedSlot ? menuReference(selectedSlot, false) : null
+  const fixedMenu = isReady && fixedId != null ? preview.menusById[String(fixedId)] : null
+  const alaCarteMenu = isReady && alaCarteId != null ? preview.menusById[String(alaCarteId)] : null
+  const hasMenus = fixedId != null || alaCarteId != null
+
+  return <section className="booking-menu-preview booking-panel" aria-labelledby="booking-menu-title">
+    <div className="booking-menu-heading"><span className="section-step" aria-hidden="true">✳</span><div><h2 id={titleId}>Menu for this time slot</h2><p>{selectedSlot ? formatTimeRange(getSlotStart(selectedSlot), getSlotEnd(selectedSlot)) : 'Menu preview'}</p></div></div>
+    {!selectedSlot && <p className="booking-menu-placeholder">Select a date and meal time to view the available menu and allergens.</p>}
+    {selectedSlot && loading && <p className="booking-menu-placeholder" role="status">Loading menu details…</p>}
+    {selectedSlot && !loading && !hasMenus && <p className="booking-menu-placeholder">Menu details not published yet.</p>}
+    {selectedSlot && !loading && hasMenus && preview.failed && <p className="booking-menu-placeholder">Menu details are temporarily unavailable. You can continue your booking.</p>}
+    {selectedSlot && !loading && hasMenus && !preview.failed && <div className="booking-menu-cards">
+      {fixedMenu && <CompactMenu menu={fixedMenu} fixed onDishClick={onDishClick} dishesById={preview.dishesById} />}
+      {alaCarteMenu && <CompactMenu menu={alaCarteMenu} onDishClick={onDishClick} dishesById={preview.dishesById} />}
+      {!fixedMenu && !alaCarteMenu && <p className="booking-menu-placeholder">Menu details not published yet.</p>}
+    </div>}
+  </section>
+}
+
+function CompactMenu({ menu, fixed = false, dishesById, onDishClick }) {
+  const dishes = menuDishes(menu, dishesById)
+  const type = fixed ? 'FIXED' : 'ALACARTE'
+  return <section className="booking-compact-menu">
+    <div className="booking-compact-menu-heading"><div><span>{fixed ? 'SET MENU' : 'À LA CARTE'}</span><strong>{menu.name}</strong></div>{fixed && <b>{menu.currency || 'EUR'} {Number(menu.price || 0).toFixed(2)}</b>}</div>
+    {menu.notes && <p className="booking-compact-menu-notes">{menu.notes}</p>}
+    {dishes.length === 0 && <p className="booking-menu-placeholder">Dish details not published yet.</p>}
+    {dishes.map((dish) => <button className="booking-compact-dish" type="button" key={dish.id} onClick={() => onDishClick(dish, type)}>
+      <span className="booking-compact-dish-copy"><strong>{dish.name}</strong><span className="booking-allergen-list">{(dish.allergenes || []).length ? dish.allergenes.map((item) => <span className="booking-allergen-tag" key={item.id}>{item.name}</span>) : <small>No declared EU allergens</small>}</span></span>
+      {!fixed && <b>{dish.currency || 'EUR'} {Number(dish.price || 0).toFixed(2)}</b>}
+    </button>)}
+  </section>
 }
 
 export default CustomerBookingPage

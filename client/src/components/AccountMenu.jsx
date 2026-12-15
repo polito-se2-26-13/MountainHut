@@ -16,11 +16,13 @@ function getAccountLinks(pathname, role) {
     { label: 'Availability', to: '/availability' },
     { label: 'Book a table', to: '/customer/book-table' },
     { label: 'Booking history', to: '/customer/reservations' },
+    { label: 'Meal times & menus', to: '/meals' },
   ]
   return [
     { label: 'Reserve for a hiker', to: '/employee/reservations/new' },
     { label: 'Times & tables', to: '/employee/slots' },
     { label: 'Occupancy', to: '/employee/occupancy' },
+    { label: 'Menus & dishes', to: '/employee/menus' },
   ]
 }
 

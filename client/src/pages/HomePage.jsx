@@ -23,7 +23,7 @@ function HomePage({ form = 'Sign in' }) {
         <h1 id="home-title">MountainHut</h1>
         <p className="home-welcome">
           Book your table before you set off,<br />
-          or <Link className="home-availability" to="/availability">check availability</Link> first.
+          or <><Link className="home-availability" to="/availability">check availability</Link> and <Link className="home-availability" to="/meals">explore our menus</Link></> first.
         </p>
       </section>
       <div className="register-card home-auth-card">
