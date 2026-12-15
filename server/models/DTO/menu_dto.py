@@ -104,6 +104,8 @@ class MenuRequest(BaseModel):
     notes: Optional[str]=None
     modifyDishes: Optional[list[ModifyDish]]=[]
     timeSlotId: Optional[list[ModifyTimeSlot]]=[]
+    # only on a change: the future time slots that take it, the others keep the menu as it was (PO #59); None means all of them
+    forTimeSlots: Optional[list[int]]=None
 
 class MenuResponse(BaseModel):
     """USE FOR UPDATE MENU OR INSERT IF ID NULL"""

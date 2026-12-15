@@ -2114,6 +2114,18 @@ paths:
                     name: ConflictError
                     message: the dish 1 is in menu yet
                     status: 409
+                changeForAnotherTimeSlot:
+                  summary: The change is for a time slot that does not use the menu
+                  value:
+                    name: ConflictError
+                    message: the change is for a time slot that does not use this menu or has already started
+                    status: 409
+                kindTaken:
+                  summary: The menu changes kind and a time slot already has a menu of that kind
+                  value:
+                    name: ConflictError
+                    message: the time slot already has a menu of this kind
+                    status: 409
         '422':
           description: Request validation error
           content:
@@ -3408,6 +3420,12 @@ components:
           nullable: true
           items:
             $ref: '#/components/schemas/ModifyTimeSlot'
+        forTimeSlots:
+          type: array
+          nullable: true
+          description: Only when menuId is set. The future time slots that take the change. The other time slots that use the menu keep it as it was, so the change goes to a copy of the menu (PO issue 59). Leave it out to change every future time slot of the menu.
+          items:
+            type: integer
       required:
         - name  
     DishAction:

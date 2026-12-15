@@ -38,6 +38,8 @@ function StaffMenuManagementPage() {
   const [query, setQuery] = useState('')
   const [dishModal, setDishModal] = useState(null)
   const [dishSaving, setDishSaving] = useState(false)
+  // the times that use the menu, when a change must say which of them it is for (PO #59)
+  const [slotChoice, setSlotChoice] = useState(null)
 
   const loadData = useCallback(async () => {
     setError('')
@@ -88,7 +90,7 @@ function StaffMenuManagementPage() {
     } catch (requestError) { setError(requestError.message || 'Menu could not be opened.') }
   }
 
-  async function saveMenu() {
+  async function saveMenu(forTimeSlots) {
     if (!editor.name.trim()) return setError('Enter a menu name.')
     if (editor.isFixed && (editor.price === '' || Number(editor.price) < 0)) return setError('Enter a valid fixed menu price.')
     const baseline = editor.initialSnapshot
@@ -96,6 +98,16 @@ function StaffMenuManagementPage() {
       ...current.filter((id) => !initial.includes(id)).map((id) => ({ id, action: 'ADD' })),
       ...initial.filter((id) => !current.includes(id)).map((id) => ({ id, action: 'CANCEL' })),
     ]
+    // PO #59: the change of a menu served at more than one time is only for the times the employee chooses
+    const before = menus.find((menu) => menu.id === editor.menuId)
+    const sharedIds = baseline.slotIds.filter((id) => editor.selectedSlotIds.includes(id)
+      && slots.some((slot) => Number(getSlotId(slot)) === id && isAtLeast(slotDate(slot), getSlotStart(slot), 0)))
+    const changesContent = before && (before.name !== editor.name.trim() || Boolean(before.isFixed) !== editor.isFixed
+      || (before.notes || '') !== editor.notes.trim() || (editor.isFixed && Number(before.price) !== Number(editor.price))
+      || diff(editor.selectedDishIds, baseline.dishIds).length > 0)
+    if (!forTimeSlots && sharedIds.length > 1 && changesContent) {
+      return setSlotChoice({ ids: sharedIds, chosen: [], addsTimes: editor.selectedSlotIds.some((id) => !baseline.slotIds.includes(id)) })
+    }
     setSaving(true); setError('')
     try {
       const saved = await apiRequest('/menus', {
@@ -104,12 +116,11 @@ function StaffMenuManagementPage() {
           ...(editor.menuId ? { menuId: editor.menuId } : {}), name: editor.name.trim(), isFixed: editor.isFixed,
           price: editor.isFixed ? Number(editor.price) : null, currency: editor.currency || 'EUR', notes: editor.notes.trim(),
           modifyDishes: diff(editor.selectedDishIds, baseline.dishIds),
-          timeSlotId: diff(editor.selectedSlotIds, baseline.slotIds),
+          timeSlotId: diff(editor.selectedSlotIds, baseline.slotIds), ...(forTimeSlots ? { forTimeSlots } : {}),
         }),
       })
       const savedMenu = saved?.menu || saved
       const id = savedMenu?.id ?? editor.menuId
-      setMenus((old) => [savedMenu, ...old.filter((item) => item.id !== id && item.id !== editor.menuId)])
       if (id) {
         const detail = await apiRequest(`/menus/${encodeURIComponent(id)}`, { headers: authHeaders(token) })
         const nextDishIds = dishIds(detail.dishes)
@@ -221,6 +232,16 @@ function StaffMenuManagementPage() {
         {/* the error of the dish stays in its window, next to Save dish */}
         <p className="field-error form-error" role="alert">{dishModal.error}</p>
         <div className="dish-modal-actions"><Button onClick={() => setDishModal(null)}>Cancel</Button><Button type="primary" loading={dishSaving} onClick={() => void saveDish()}>Save dish</Button></div>
+      </div>}
+    </Modal>
+    <Modal title="Which times get the changes?" open={Boolean(slotChoice)} onCancel={() => setSlotChoice(null)} footer={null} destroyOnHidden>
+      {slotChoice && <div className="slot-choice">
+        <p className="form-intro">This menu is served at more than one time. Tick the times that get the changes, the others keep the menu as it was.</p>
+        <div className="menu-slot-list">{slotChoice.ids.map((id) => { const slot = slots.find((item) => Number(getSlotId(item)) === id); return <label key={id} className="menu-slot-option">
+          <Checkbox checked={slotChoice.chosen.includes(id)} onChange={(e) => setSlotChoice({ ...slotChoice, chosen: e.target.checked ? [...slotChoice.chosen, id] : slotChoice.chosen.filter((value) => value !== id) })} />
+          <span className="slot-date-chip">{formatDate(slotDate(slot))}</span><span className="slot-time-copy"><strong>{getSlotStart(slot)} – {getSlotEnd(slot)}</strong></span></label> })}</div>
+        {/* with no time ticked the changes go only to the times just added to the menu */}
+        <div className="dish-modal-actions"><Button onClick={() => setSlotChoice(null)}>Cancel</Button><Button type="primary" disabled={!slotChoice.chosen.length && !slotChoice.addsTimes} onClick={() => { setSlotChoice(null); void saveMenu(slotChoice.chosen) }}>Save menu</Button></div>
       </div>}
     </Modal>
   </main>

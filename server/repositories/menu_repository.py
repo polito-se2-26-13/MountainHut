@@ -144,8 +144,8 @@ class MenuRepository:
         return upDish
 
     @staticmethod
-    async def clone_menu(session:AsyncSession,menu:MenusDAO)->MenusRecord:
-        #clone menu
+    async def clone_menu(session:AsyncSession,menu:MenusDAO,slotIds:set[int]|None=None)->MenusRecord:
+        #clone menu, the copy takes the future time slots in slotIds (all of them if None)
         oldId=menu.id
         try:
             result=await session.execute(insert(MenusDAO).values({
@@ -167,17 +167,23 @@ class MenuRepository:
         #clone menu in the future
         time_slots=await session.execute(select(TimeSlotDAO)
             .where(or_(TimeSlotDAO.menu_set==oldId,TimeSlotDAO.menu_carte==oldId)))
+        keepsFuture=False
         for ts in time_slots.scalars().all():
             if check_time_employee_changeMenu(ts):
                 #true is in the future
-                if newMenu.isFixed:
+                if slotIds is not None and ts.id not in slotIds:
+                    #this time slot keeps the old menu
+                    keepsFuture=True
+                elif newMenu.isFixed:
                     await session.execute(update(TimeSlotDAO).values(menu_set=newMenu.id)
                     .where(TimeSlotDAO.id==ts.id))
                 else:
                     await session.execute(update(TimeSlotDAO).values(menu_carte=newMenu.id)
                     .where(TimeSlotDAO.id==ts.id))
-        await session.execute(update(MenusDAO).values(show=False)
-        .where(MenusDAO.id==oldId))
+        #the old menu stays in the list while a future time slot still uses it
+        if not keepsFuture:
+            await session.execute(update(MenusDAO).values(show=False)
+            .where(MenusDAO.id==oldId))
         return newMenu
 
 
@@ -310,9 +316,14 @@ class MenuRepository:
             raise NotFoundError("Menu not found")
         old_isFixed=menu_old.is_fixed
         
-        if past==True:
-            "if is in the past"
-            newMenu:MenusRecord=await self.clone_menu(session,menu_old)
+        # PO #59: a change reaches only the time slots it is for, the others keep the menu as it was
+        futureIds={ts.id for ts in listTimeSlot if check_time_employee_changeMenu(ts)}
+        changedIds=futureIds if menu.forTimeSlots is None else set(menu.forTimeSlots)
+        if not changedIds <= futureIds:
+            raise ConflictError("the change is for a time slot that does not use this menu or has already started")
+        if past==True or changedIds!=futureIds:
+            "if is in the past or in a time slot left out of the change"
+            newMenu:MenusRecord=await self.clone_menu(session,menu_old,changedIds)
             id=newMenu.id
         #update
         try:
@@ -342,7 +353,10 @@ class MenuRepository:
         if(old_isFixed!=menu.isFixed):
             for ts in listTimeSlot:
                 #ts is before the clone
-                if check_time_employee_changeMenu(ts):
+                if ts.id in changedIds:
+                    if (ts.menu_set if menu.isFixed else ts.menu_carte) is not None:
+                        #a time slot has one menu of each kind, the other one must not be overwritten
+                        raise ConflictError("the time slot already has a menu of this kind")
                     if menu.isFixed:
                         await session.execute(update(TimeSlotDAO)
                         .values(menu_set=id,menu_carte=None).where(TimeSlotDAO.id == ts.id))
