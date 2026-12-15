@@ -357,6 +357,14 @@
 .dish-detail-title .ant-tag { border:0; text-transform:capitalize; background:#efe3d8; color:#724a2c; font-size:.7rem; }
 .dish-detail-title > strong { color:#654328; font-family:var(--mh-font-title); font-size:1.35rem; white-space:nowrap; }
 .dish-detail-description { margin:0; color:var(--mh-muted); line-height:1.55; }
+/* the menu texts with bold, italic and lists (MH-10), see FormattedText.jsx */
+.formatted-text > * { margin:0; }
+.formatted-text > * + * { margin-top:.3rem; }
+.formatted-text ul { margin:0; padding-left:1.2rem; }
+/* the page loads no italic font and index.css turns the drawn one off, so here it is back on */
+.formatted-text em { font-synthesis:style; }
+.formatting-field { display:flex; flex-direction:column; gap:.4rem; }
+.formatting-toolbar { display:flex; flex-wrap:wrap; gap:.35rem; }
 .dish-detail-section { padding-top:.75rem; border-top:1px solid #eee7df; }
 .dish-detail-section p { margin:.3rem 0 0; color:var(--mh-muted); line-height:1.5; }
 .dish-allergen-warning { padding:1rem; border:1px solid #e5c794; border-radius:9px; background:#fff8e9; }

@@ -5,6 +5,7 @@ import { Link, useNavigate } from 'react-router'
 import { apiRequest } from '../api/api.js'
 import { useAuth } from '../auth/AuthContext.jsx'
 import DishDetailModal from '../components/DishDetailModal.jsx'
+import FormattedText from '../components/FormattedText.jsx'
 import { DATE_INPUT_FORMATS, formatDate, formatTimeRange, getSlotEnd, getSlotId, getSlotStart, isAtLeast, localDateString } from '../utils/slots.js'
 
 const TWO_HOURS_MS = 2 * 60 * 60 * 1000
@@ -146,7 +147,7 @@ function MenuCard({ menu, dishesById, type, onDishClick }) {
     <div className="meal-menu-card-head"><div><h3>{menu.name}</h3><span className="meal-menu-label">{fixed ? 'Fixed price menu' : 'À la carte'}</span></div>{fixed && <strong className="fixed-price"><small>{menu.currency || 'EUR'}</small> {Number(menu.price || 0).toFixed(2)}<span>per person</span></strong>}</div>
     {menu.unavailable && <p className="menu-dishes-unavailable">This menu could not be loaded.</p>}
     {!menu.unavailable && <>
-      {menu.notes && <p className="meal-menu-notes">{menu.notes}</p>}
+      {menu.notes && <FormattedText className="meal-menu-notes" text={menu.notes} />}
       {entries.length > 0 && entries.map(([category, dishes]) => <div className="meal-dish-group" key={category}><span className="dish-category-label">{category.replaceAll('_', ' ').toLowerCase()}</span><div className="meal-dish-list">{dishes.map((dish) => <button className="meal-dish-row" type="button" key={dish.id} onClick={() => onDishClick(dish)}>
         {imagePath(dish) ? <img src={imagePath(dish)} alt="" /> : <span className="meal-dish-thumb-fallback" aria-hidden="true" />}
         <span className="meal-dish-copy"><strong>{dish.name}</strong><span className="meal-dish-tags">{(dish.allergenes || []).slice(0, 3).map((allergene) => <Tag key={allergene.id}>{allergene.name}</Tag>)}{(dish.allergenes || []).length > 3 && <small>+{dish.allergenes.length - 3}</small>}{!dish.allergenes?.length && <small>No allergens</small>}</span></span>

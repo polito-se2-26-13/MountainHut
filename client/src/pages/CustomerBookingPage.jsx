@@ -5,6 +5,7 @@ import { Navigate, useLocation } from 'react-router'
 import { apiRequest } from '../api/api.js'
 import { useAuth } from '../auth/AuthContext.jsx'
 import DishDetailModal from '../components/DishDetailModal.jsx'
+import FormattedText from '../components/FormattedText.jsx'
 import RequirementsEditor, { requirementsBody } from '../components/RequirementsEditor.jsx'
 import { DATE_INPUT_FORMATS, formatDate, formatSlotLabel, formatTimeRange, getSlotEnd, getSlotId, getSlotStart, isAtLeast, localDateString, normalizeSlots } from '../utils/slots.js'
 import { emailPattern } from '../utils/validation.js'
@@ -522,7 +523,7 @@ function CompactMenu({ menu, fixed = false, dishesById, onDishClick }) {
   const type = fixed ? 'FIXED' : 'ALACARTE'
   return <section className="booking-compact-menu">
     <div className="booking-compact-menu-heading"><div><strong>{menu.name}</strong><span>{fixed ? 'Fixed price menu' : 'À la carte'}</span></div>{fixed && <b>{menu.currency || 'EUR'} {Number(menu.price || 0).toFixed(2)}</b>}</div>
-    {menu.notes && <p className="booking-compact-menu-notes">{menu.notes}</p>}
+    {menu.notes && <FormattedText className="booking-compact-menu-notes" text={menu.notes} />}
     {dishes.length === 0 && <p className="booking-menu-placeholder">The dishes of this menu are not out yet.</p>}
     {dishes.map((dish) => <button className="booking-compact-dish" type="button" key={dish.id} onClick={() => onDishClick(dish, type)}>
       <span className="booking-compact-dish-copy"><strong>{dish.name}</strong><span className="booking-allergen-list">{(dish.allergenes || []).length ? dish.allergenes.map((item) => <span className="booking-allergen-tag" key={item.id}>{item.name}</span>) : <small>No allergens</small>}</span></span>
