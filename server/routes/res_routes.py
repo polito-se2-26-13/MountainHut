@@ -1,4 +1,4 @@
-from server.models.DTO.reservation_dto import ReservationForHikerResponse, ReservationHikerCreate, ReservationResponse,ReservationCreate,ReservationUpdate
+from server.models.DTO.reservation_dto import ReservationForHikerResponse, ReservationHikerCreate, ReservationInfoResponse, ReservationResponse,ReservationCreate,ReservationUpdate, ReservationUpdateStaff, SearchFilter
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, status
 from server.config.config import ROUTES
 from server.middleware.auth_middleware import authenticate_user
@@ -18,6 +18,14 @@ async def create_reservation(reservation:ReservationCreate,background_tasks:Back
      # the confirmation goes to the account when the hiker does not choose another address (MH-03)
      reservation.contact_email=reservation.contact_email or user.email
      return await controller.create_reservation(reservation,background_tasks)
+
+@router.post("/search",
+            response_model=list[ReservationInfoResponse],
+            status_code=status.HTTP_200_OK,
+            dependencies=[Depends(authenticate_user([UserType.EMPLOYEE, UserType.WARDEN]))]
+            )
+async def search_reservations(filter:SearchFilter)->list[ReservationInfoResponse]:
+     return await controller.searchReservation(filter)
 
 @router.post("/for-hiker",
              response_model=ReservationForHikerResponse,
@@ -47,7 +55,16 @@ async def get_reservation_by_user_id(user=Depends(authenticate_user([UserType.HI
 async def update_reservation(reference:str,changes:ReservationUpdate,background_tasks:BackgroundTasks,user=Depends(authenticate_user([UserType.HIKER]))):
      return await controller.update_reservation(reference,user.id,changes,background_tasks)
 
+@router.put("/reference/{reference}/staff-change",
+            response_model=ReservationInfoResponse,
+            status_code=status.HTTP_200_OK,
+            dependencies=[Depends(authenticate_user([UserType.EMPLOYEE, UserType.WARDEN]))]
+            )
+async def update_reservation_staff(reference:str,changes:ReservationUpdateStaff,background_tasks:BackgroundTasks):
+     return await controller.update_reservation_staff(reference,changes,background_tasks)
+
 @router.delete("/reference/{reference}",
                status_code=status.HTTP_204_NO_CONTENT)
 async def delete_reservation(reference:str,background_tasks:BackgroundTasks,user=Depends(authenticate_user([UserType.HIKER]))):
      await controller.delete_reservation(reference,user.id,background_tasks)
+
