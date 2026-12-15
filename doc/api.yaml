@@ -17,6 +17,8 @@ tags:
   - name: Authentication
   - name: Slots
   - name: Reservations
+  - name: Images
+  - name: Menus
 
 paths:
   /auth/register:
@@ -1281,7 +1283,241 @@ paths:
               example:
                 name: InternalServerError
                 message: Internal Server Error
-                status: 500                
+                status: 500
+
+  /reservations/reference/{reference}/staff-change:
+    put:
+      tags:
+        - Reservations
+      summary: Change an existing reservation as staff
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: reference
+          in: path
+          required: true
+          description: Booking reference of the reservation to update
+          schema:
+            type: string
+          example: MH-20261129-DA0862
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReservationUpdateStaff'
+            example:
+              slot_id: 1
+              party_size: 1
+              special_requirements:
+                - has_allergy: true
+                  description: string
+      responses:
+        '200':
+          description: Reservation successfully updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReservationInfoResponse'
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AppErrorResponse'
+              example:
+                name: BadRequestError
+                message: Bad Request
+                status: 400
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AppErrorResponse'
+              example:
+                name: UnauthorizedError
+                message: Authentication required
+                status: 401
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AppErrorResponse'
+              example:
+                name: ForbiddenError
+                message: You cannot modify this reservation
+                status: 403
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AppErrorResponse'
+              examples:
+                ReservationNotFound:
+                  value:
+                    name: NotFoundError
+                    message: The reservation with the given reference doesn't exist
+                    status: 404
+                SlotNotFound:
+                  value:
+                    name: NotFoundError
+                    message: Time slot not found
+                    status: 404
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AppErrorResponse'
+              examples:
+                InsufficientCapacity:
+                  value:
+                    name: ConflictError
+                    message: The hut cannot accommodate the requested party size
+                    status: 409
+                SlotNotOpen:
+                  value:
+                    name: ConflictError
+                    message: Time slot is not open
+                    status: 409
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AppErrorResponse'
+              example:
+                name: ValidationError
+                message: Invalid reservation data
+                status: 422
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AppErrorResponse'
+              example:
+                name: InternalServerError
+                message: Internal Server Error
+                status: 500
+
+  /reservations/search:
+    post:
+      tags:
+        - Reservations
+      summary: Search reservations using filters
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SearchFilter'
+            example:
+              bookingReference: MH-20261214-55664C
+              dateMin: "2026-12-14T00:00:00Z"
+              dateMax: "2026-12-17T23:59:59Z"
+              mealType: Lunch
+              partySizeMin: 2
+              partySizeMax: 6
+              contactName: Anna Rossi
+              contactMail: anna@example.com
+              contactNumber: "+393331234567"
+      responses:
+        '200':
+          description: Reservations successfully retrieved
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ReservationInfoResponse'
+              example:
+                - id: 1
+                  bookingReference: MH-20261214-55664C
+                  user:
+                    id: 1
+                    email: anna@example.com
+                    firstName: Anna
+                    lastName: Rossi
+                    phone: "+393331234567"
+                    emergencyContact: "+393339876543"
+                  slot:
+                    slotId: 1
+                    date: "2026-12-17"
+                    startTime: "21:26:00"
+                    endTime: "22:26:00"
+                    mealType: Lunch
+                  partySize: 3
+                  specialRequirements:
+                    - has_allergy: true
+                      description: 1 gluten allergy
+                  contactName: Anna Rossi
+                  contactEmail: anna@example.com
+                  contactPhone: "+393331234567"
+                  status: CONFIRMED
+                  assignedTables:
+                    - table_id: 1
+                      table_number: "1-1"
+                      assigned_seats: 3
+                      capacity: 6
+                      free_seats: 3
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AppErrorResponse'
+              example:
+                name: BadRequestError
+                message: Invalid search filters
+                status: 400
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AppErrorResponse'
+              example:
+                name: UnauthorizedError
+                message: Authentication required
+                status: 401
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AppErrorResponse'
+              example:
+                name: ForbiddenError
+                message: You do not have permission to search reservations
+                status: 403
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AppErrorResponse'
+              example:
+                name: ValidationError
+                message: Invalid search filter data
+                status: 422
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AppErrorResponse'
+              example:
+                name: InternalServerError
+                message: Internal Server Error
+                status: 500
+
+                  
   /reservations/for-hiker:
     post:
       tags:
@@ -1526,6 +1762,606 @@ paths:
                 name: InternalServerError
                 message: Internal Server Error
                 status: 500
+
+  /api/menus/allergenes:
+    get:
+      tags:
+        - Menus
+      summary: Retrieve all saved allergens
+      responses:
+        '200':
+          description: Allergens successfully retrieved
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/AllergenesRecord'
+              example:
+                - id: 1
+                  name: Gluten
+                - id: 2
+                  name: Lactose
+        '404':
+          description: No allergens found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AppErrorResponse'
+              example:
+                name: NotFoundError
+                message: any allergenes saved
+                status: 404
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AppErrorResponse'
+              example:
+                name: InternalServerError
+                message: Internal Server Error
+                status: 500
+  /api/menus/dishes:
+    post:
+      tags:
+        - Menus
+      summary: Create or update dishes
+      description: Creates new dishes or updates existing ones. Only employees and wardens can perform this operation.
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                $ref: '#/components/schemas/DishRequest'
+            example:
+              - name: Pasta al pomodoro
+                description: Traditional pasta with tomato sauce
+                ingredients: Pasta, tomato, olive oil
+                category: FIRST_COURSE
+                imageId: 1
+                price: 12.5
+                currency: EUR
+                allergenes: [1, 2]
+      responses:
+        '201':
+          description: Dishes successfully created or updated
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/DishResponse'
+              example:
+                - id: 1
+                  name: Pasta al pomodoro
+                  description: Traditional pasta with tomato sauce
+                  ingredients: Pasta, tomato, olive oil
+                  category: FIRST_COURSE
+                  imageId: 1
+                  price: 12.5
+                  currency: EUR
+                  allergenes: []
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AppErrorResponse'
+              example:
+                name: Unathorize
+                message: you're not authorize
+                status: 401
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AppErrorResponse'
+              example:
+                name: forbidden
+                message: you haven't permiss
+                status: 403
+        '404':
+          description: Dish or one or more allergens not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AppErrorResponse'
+              examples:
+                dishNotFound:
+                  summary: Dish not found
+                  value:
+                    name: NotFoundError
+                    message: dish not found
+                    status: 404
+                allergenNotFound:
+                  summary: Allergen not found
+                  value:
+                    name: NotFoundError
+                    message: allergen(es) not found in dish 1
+                    status: 404
+        '422':
+          description: Request validation error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AppErrorResponse'
+              example:
+                name: ValidationError
+                message: Invalid email format
+                status: 422
+
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AppErrorResponse'
+              example:
+                name: InternalServerError
+                message: Internal Server Error
+                status: 500
+  /api/menus/dishes/search:
+    post:
+      tags:
+        - Menus
+      summary: Retrieve dishes by their IDs
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                type: integer
+            example:
+              - 1
+              - 2
+              - 3
+      responses:
+        '200':
+          description: Dishes successfully retrieved
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/DishResponse'
+              example:
+                - id: 1
+                  name: Pasta al pomodoro
+                  description: Traditional pasta with tomato sauce
+                  ingredients: Pasta, tomato, olive oil
+                  category: FIRST_COURSE
+                  price: "12.50"
+                  currency: EUR
+                  image:
+                    id: 1
+                    contentType: image/jpeg
+                    fileSize: 204800
+                  allergenes:
+                    - id: 1
+                      name: Gluten
+                - id: 2
+                  name: Tiramisù
+                  description: Traditional Italian dessert
+                  ingredients: Mascarpone, coffee, eggs, sugar
+                  category: DESSERT
+                  price: "6.00"
+                  currency: EUR
+                  image: null
+                  allergenes: []
+        '422':
+            description: Request validation error
+            content:
+              application/json:
+                schema:
+                  $ref: '#/components/schemas/AppErrorResponse'
+                example:
+                  name: ValidationError
+                  message: Invalid request body
+                  status: 422
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AppErrorResponse'
+              example:
+                name: InternalServerError
+                message: Internal Server Error
+                status: 500
+  /api/menus:
+    get:
+      tags:
+        - Menus
+      summary: Retrieve all menus
+      responses:
+        '200':
+          description: Menus successfully retrieved
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/MenuItemResponce'
+              example:
+                - id: 1
+                  name: Winter Menu
+                  isFixed: true
+                  price: "35.00"
+                  currency: EUR
+                  notes: Special winter menu
+                - id: 2
+                  name: Daily Menu
+                  isFixed: false
+                  price: "25.00"
+                  currency: EUR
+                  notes: null
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AppErrorResponse'
+              example:
+                name: InternalServerError
+                message: Internal Server Error
+                status: 500
+    post:
+      tags:
+        - Menus
+      summary: Create or update a menu
+      description: Creates a new menu if menuId is null, otherwise updates the existing menu. Only employees and wardens can perform this operation.
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MenuRequest'
+            example:
+              menuId: null
+              name: Winter Menu
+              isFixed: true
+              price: 35.0
+              currency: EUR
+              notes: Special winter menu
+              modifyDishes: []
+              timeSlotId: []
+      responses:
+        '201':
+          description: Menu successfully created or updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MenuResponse'
+              example:
+                id: 1
+                name: Winter Menu
+                isFixed: true
+                price: "35.00"
+                currency: EUR
+                notes: Special winter menu
+                dishes:
+                  - id: 1
+                    name: Pasta al pomodoro
+                    description: Traditional pasta with tomato sauce
+                    ingredients: Pasta, tomato, olive oil
+                    category: FIRST_COURSE
+                    price: "12.50"
+                    currency: EUR
+                    image: null
+                    allergenes: []
+                timeSlot:
+                  - slotId: 1
+                    date: "2026-12-17"
+                    startTime: "12:00:00"
+                    endTime: "14:00:00"
+                    mealType: Lunch
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AppErrorResponse'
+              example:
+                name: UnauthorizedError
+                message: Authentication required
+                status: 401
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AppErrorResponse'
+              example:
+                name: ForbiddenError
+                message: You do not have permission to manage menus
+                status: 403
+        '404':
+          description: Menu not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AppErrorResponse'
+              example:
+                name: NotFoundError
+                message: Menu not found
+                status: 404
+        '409':
+          description: Conflict while modifying the menu
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AppErrorResponse'
+              examples:
+                cancelDishOnCreation:
+                  summary: Cannot cancel a dish when creating a menu
+                  value:
+                    name: ConflictError
+                    message: you cannot cancel dish when create a new menu
+                    status: 409
+                dishAlreadyInMenu:
+                  summary: Dish already belongs to the menu
+                  value:
+                    name: ConflictError
+                    message: the dish 1 is in menu yet
+                    status: 409
+        '422':
+          description: Request validation error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AppErrorResponse'
+              example:
+                name: ValidationError
+                message: Invalid request data
+                status: 422
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AppErrorResponse'
+              example:
+                name: InternalServerError
+                message: Internal Server Error
+                status: 500
+
+
+  /api/menus/{menu_id}:
+    get:
+      tags:
+        - Menus
+      summary: Retrieve a menu by ID
+      parameters:
+        - name: menu_id
+          in: path
+          required: true
+          description: ID of the menu to retrieve
+          schema:
+            type: integer
+          example: 1
+      responses:
+        '200':
+          description: Menu successfully retrieved
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MenuResponse'
+              example:
+                id: 1
+                name: Winter Menu
+                isFixed: true
+                notes: Special winter menu
+                price: "35.00"
+                currency: EUR
+                createdAt: "2026-12-01T10:00:00Z"
+                updatedAt: "2026-12-10T15:30:00Z"
+                dishes:
+                  - dishId: 1
+                    name: Pasta al pomodoro
+                    description: Traditional pasta with tomato sauce
+                    ingredients: Pasta, tomato, olive oil
+                    category: FIRST_COURSE
+                    price: "12.50"
+                    currency: EUR
+                    allergenes: []
+                timeslots:
+                  - slotId: 1
+                    date: "2026-12-17"
+                    startTime: "12:00:00"
+                    endTime: "14:00:00"
+                    mealType: Lunch
+        '404':
+          description: image not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AppErrorResponse'
+              example:
+                name: NotFoundError
+                message: image not found
+                status: 404
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AppErrorResponse'
+              example:
+                name: InternalServerError
+                message: Internal Server Error
+                status: 500
+  /api/images:
+    post:
+      tags:
+        - Images
+      summary: Upload an image
+      description: Uploads and validates an image. Only employees and wardens can perform this operation.
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                image:
+                  type: string
+                  format: binary
+              required:
+                - image
+      responses:
+        '201':
+          description: Image successfully uploaded
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ImageResponse'
+              example:
+                id: 1
+                contentType: image/jpeg
+                fileSize: 204800
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AppErrorResponse'
+              example:
+                name: UnauthorizedError
+                message: Authentication required
+                status: 401
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AppErrorResponse'
+              example:
+                name: ForbiddenError
+                message: You do not have permission to upload images
+                status: 403
+        '415':
+          description: Unsupported Media Type
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AppErrorResponse'
+              examples:
+                imageTooLarge:
+                  summary: Image exceeds the maximum allowed size
+                  value:
+                    name: UnsupportedError
+                    message: Image too large
+                    status: 415
+                emptyImage:
+                  summary: Empty image file
+                  value:
+                    name: UnsupportedError
+                    message: Empty image
+                    status: 415
+                dimensionsTooLarge:
+                  summary: Image dimensions exceed the allowed limits
+                  value:
+                    name: UnsupportedError
+                    message: Image dimensions too large
+                    status: 415
+                invalidImage:
+                  summary: Invalid image file
+                  value:
+                    name: UnsupportedError
+                    message: Invalid image file
+                    status: 415
+        '422':
+          description: Request validation error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AppErrorResponse'
+              example:
+                name: ValidationError
+                message: Image file is required
+                status: 422
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AppErrorResponse'
+              example:
+                name: InternalServerError
+                message: Internal Server Error
+                status: 500
+
+  /api/images/{image_id}:
+    get:
+      tags:
+        - Images
+      summary: Retrieve an image by ID
+      parameters:
+        - name: image_id
+          in: path
+          required: true
+          description: ID of the image to retrieve
+          schema:
+            type: integer
+          example: 1
+      responses:
+        '200':
+          description: Image successfully retrieved
+          content:
+            image/jpeg:
+              schema:
+                type: string
+                format: binary
+            image/png:
+              schema:
+                type: string
+                format: binary
+            image/webp:
+              schema:
+                type: string
+                format: binary
+        '404':
+          description: Image or image file not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AppErrorResponse'
+              examples:
+                imageNotFound:
+                  summary: Image record not found
+                  value:
+                    name: NotFoundError
+                    message: Image not found
+                    status: 404
+                fileNotFound:
+                  summary: Image file not found
+                  value:
+                    name: NotFoundError
+                    message: Image file not found
+                    status: 404
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AppErrorResponse'
+              example:
+                name: InternalServerError
+                message: Internal Server Error
+                status: 500
+
 components:
   schemas:
     UserCreateDTO:
@@ -1904,6 +2740,7 @@ components:
                 type: string
                 nullable: true
                 example: Main hall
+    
     ReservationCreate:
       type: object
       required:
@@ -2225,3 +3062,537 @@ components:
         - email
         - firstName
         - lastName
+
+    AllergenesRecord:
+      type: object
+      properties:
+        id:
+          type: integer
+          nullable: true
+          example: 1
+        name:
+          type: string
+          example: Gluten
+      required:
+        - name
+
+    DishRequest:
+      type: object
+      properties:
+        id:
+          type: integer
+          nullable: true
+          description: Existing dish ID. If null, a new dish is created.
+        name:
+          type: string
+          minLength: 1
+          pattern: '.*\S.*'
+        description:
+          type: string
+          nullable: true
+        ingredients:
+          type: string
+        category:
+          $ref: '#/components/schemas/DishCategory'
+        imageId:
+          type: integer
+          nullable: true
+        price:
+          type: number
+          format: float
+          nullable: true
+        currency:
+          type: string
+          maxLength: 3
+          nullable: true
+        allergenes:
+          type: array
+          nullable: true
+          items:
+            type: integer
+      required:
+        - name
+        - ingredients
+        - category
+
+    DishResponse:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        description:
+          type: string
+          nullable: true
+        ingredients:
+          type: string
+        category:
+          $ref: '#/components/schemas/DishCategory'
+        price:
+          type: string
+          nullable: true
+        currency:
+          type: string
+          nullable: true
+        image:
+          allOf:
+            - $ref: '#/components/schemas/ImageResponse'
+          nullable: true
+        allergenes:
+          type: array
+          nullable: true
+          items:
+            $ref: '#/components/schemas/AllergenesRecord'
+      required:
+        - id
+        - name
+        - ingredients
+        - category
+    DishCategory:
+      type: string
+      enum:
+        - FIRST_COURSE
+        - MAIN_COURSE
+        - SIDE_DISH
+        - APPETIZER
+        - NON_ALCOHOLIC_DRINK
+        - ALCOHOLIC_DRINK
+        - SNACK
+        - DESSERT
+        - COFFEE
+        - SINGLE_COURSE
+    ImageResponse:
+      type: object
+      properties:
+        id:
+          type: integer
+        contentType:
+          type: string
+        fileSize:
+          type: integer
+      required:
+        - id
+        - contentType
+        - fileSize
+
+    MenuItemResponce:
+      type: object
+      properties:
+        id:
+          type: integer
+          nullable: true
+        name:
+          type: string
+        isFixed:
+          type: boolean
+          default: false
+        price:
+          type: string
+          nullable: true
+        currency:
+          type: string
+          nullable: true
+        notes:
+          type: string
+          nullable: true
+      required:
+        - name
+
+    MenuDishRecord:
+      type: object
+      properties:
+        dishId:
+          type: integer
+        menuId:
+          type: integer
+      required:
+        - dishId
+        - menuId
+
+    SlotForMenu:
+      type: object
+      properties:
+        slotId:
+          type: integer
+        date:
+          type: string
+          format: date
+        startTime:
+          type: string
+          format: time
+        endTime:
+          type: string
+          format: time
+        mealType:
+          type: string
+          nullable: true
+          enum:
+            - Breakfast
+            - Lunch
+            - Dinner
+      required:
+        - slotId
+        - date
+        - startTime
+        - endTime
+
+    MenusRecord:
+      type: object
+      properties:
+        id:
+          type: integer
+          nullable: true
+        name:
+          type: string
+        isFixed:
+          type: boolean
+          default: false
+        notes:
+          type: string
+          nullable: true
+        price:
+          type: string
+          nullable: true
+        currency:
+          type: string
+          nullable: true
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+        dishes:
+          type: array
+          nullable: true
+          items:
+            $ref: '#/components/schemas/DishesRecord'
+        timeslots:
+          type: array
+          nullable: true
+          items:
+            $ref: '#/components/schemas/SlotForMenu'
+      required:
+        - name
+        - createdAt
+        - updatedAt
+
+    MenuResponse:
+      type: object
+      properties:
+        id:
+          type: integer
+          nullable: true
+        name:
+          type: string
+        isFixed:
+          type: boolean
+          default: false
+        price:
+          type: string
+          nullable: true
+        currency:
+          type: string
+          nullable: true
+        notes:
+          type: string
+          nullable: true
+        dishes:
+          type: array
+          nullable: true
+          items:
+            $ref: '#/components/schemas/DishResponse'
+        timeSlot:
+          type: array
+          nullable: true
+          items:
+            $ref: '#/components/schemas/SlotForMenu'
+      required:
+        - name
+
+    DishesRecord:
+      type: object
+      properties:
+        id:
+          type: integer
+          nullable: true
+        name:
+          type: string
+        description:
+          type: string
+          nullable: true
+        ingredients:
+          type: string
+        category:
+          $ref: '#/components/schemas/DishCategory'
+        imageId:
+          type: integer
+          nullable: true
+        price:
+          type: string
+          nullable: true
+        currency:
+          type: string
+          nullable: true
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+        allergenes:
+          type: array
+          nullable: true
+          items:
+            $ref: '#/components/schemas/AllergenesRecord'
+      required:
+        - name
+        - ingredients
+        - category
+        - createdAt
+        - updatedAt
+    
+    MenuRequest:
+      type: object
+      properties:
+        menuId:
+          type: integer
+          nullable: true
+          description: Existing menu ID. If null, a new menu is created.
+        name:
+          type: string
+          minLength: 1
+          pattern: '.*\S.*'
+        isFixed:
+          type: boolean
+          default: false
+        price:
+          type: number
+          format: float
+          nullable: true
+        currency:
+          type: string
+          maxLength: 3
+          nullable: true
+        notes:
+          type: string
+          nullable: true
+        modifyDishes:
+          type: array
+          nullable: true
+          items:
+            $ref: '#/components/schemas/ModifyDish'
+        timeSlotId:
+          type: array
+          nullable: true
+          items:
+            $ref: '#/components/schemas/ModifyTimeSlot'
+      required:
+        - name  
+    DishAction:
+      type: string
+      enum:
+        - ADD
+        - CANCEL
+    MenuTimeSlotAction:
+      type: string
+      enum:
+        - ADD
+        - CANCEL
+    ModifyTimeSlot:
+      type: object
+      properties:
+        id:
+          type: integer
+        action:
+          $ref: '#/components/schemas/MenuTimeSlotAction'
+      required:
+        - id
+        - action
+    ModifyDish:
+      type: object
+      properties:
+        id:
+          type: integer
+        action:
+          $ref: '#/components/schemas/DishAction'
+      required:
+        - id
+        - action
+
+    ReservationUpdateStaff:
+      type: object
+      required:
+        - slot_id
+        - party_size
+        - special_requirements
+      properties:
+        slot_id:
+          type: integer
+          example: 1
+        party_size:
+          type: integer
+          minimum: 1
+          example: 1
+        special_requirements:
+          type: array
+          items:
+            $ref: '#/components/schemas/SpecialRequirementDTOStaff'
+
+    SpecialRequirementDTOStaff:
+      type: object
+      required:
+        - description
+      properties:
+        id:
+          type: integer
+          nullable: true
+        has_allergy:
+          type: boolean
+          default: false
+        description:
+          type: string
+          minLength: 1
+          maxLength: 500
+
+    AssignedTableInfoStaff:
+      type: object
+      required:
+        - table_id
+        - table_number
+        - assigned_seats
+      properties:
+        table_id:
+          type: integer
+        table_number:
+          type: string
+        assigned_seats:
+          type: integer
+        capacity:
+          type: integer
+          nullable: true
+          default: 0
+        free_seats:
+          type: integer
+          nullable: true
+          default: 0
+
+    ReservationInfoResponse:
+      type: object
+      required:
+        - id
+        - bookingReference
+        - slot
+        - partySize
+        - contactName
+        - status
+      properties:
+        id:
+          type: integer
+        bookingReference:
+          type: string
+        user:
+          allOf:
+            - $ref: '#/components/schemas/UserDetailReservationDTO'
+          nullable: true
+        slot:
+          $ref: '#/components/schemas/SlotInfoReservation'
+        partySize:
+          type: integer
+        specialRequirements:
+          type: array
+          items:
+            $ref: '#/components/schemas/SpecialRequirementDTO'
+        contactName:
+          type: string
+        contactEmail:
+          type: string
+          format: email
+          nullable: true
+        contactPhone:
+          type: string
+          nullable: true
+        status:
+          type: string
+        assignedTables:
+          type: array
+          items:
+            $ref: '#/components/schemas/AssignedTableInfoStaff'
+
+    SlotInfoReservation:
+      type: object
+      required:
+        - slotId
+        - date
+        - startTime
+        - endTime
+      properties:
+        slotId:
+          type: integer
+        date:
+          type: string
+          format: date
+        startTime:
+          type: string
+          format: time
+        endTime:
+          type: string
+          format: time
+        mealType:
+          type: string
+          nullable: true
+          enum:
+            - BREAKFAST
+            - LUNCH
+            - DINNER
+    
+    SearchFilter:
+      type: object
+      properties:
+        bookingReference:
+          type: string
+          maxLength: 20
+          nullable: true
+          example: MH-20261214-55664C
+        dateMin:
+          type: string
+          format: date-time
+          nullable: true
+          example: "2026-12-14T00:00:00Z"
+        dateMax:
+          type: string
+          format: date-time
+          nullable: true
+          example: "2026-12-17T23:59:59Z"
+        mealType:
+          type: string
+          nullable: true
+          enum:
+            - Breakfast
+            - Lunch
+            - Dinner
+          example: Lunch
+        partySizeMin:
+          type: integer
+          nullable: true
+          example: 2
+        partySizeMax:
+          type: integer
+          nullable: true
+          example: 6
+        contactName:
+          type: string
+          maxLength: 100
+          nullable: true
+          example: Anna Rossi
+        contactMail:
+          type: string
+          maxLength: 100
+          nullable: true
+          example: anna@example.com
+        contactNumber:
+          type: string
+          maxLength: 20
+          nullable: true
+          example: "+393331234567"

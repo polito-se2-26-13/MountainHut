@@ -8,6 +8,8 @@ from server.models.error.app_error import AppError
 from server.middleware.error_middleware import error_handler
 from server.routes import(
     auth_routes,
+    image_routes,
+    menu_routes,
     res_routes,
     slot_routes,
     user_routes,
@@ -35,6 +37,7 @@ app.include_router(auth_routes.router)
 app.include_router(res_routes.router)
 app.include_router(slot_routes.router)
 app.include_router(user_routes.router)
-
+app.include_router(menu_routes.router)
+app.include_router(image_routes.router)
 app.add_exception_handler(AppError, error_handler)
 app.add_exception_handler(Exception, error_handler)

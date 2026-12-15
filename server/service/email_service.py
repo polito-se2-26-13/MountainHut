@@ -7,10 +7,11 @@ import smtplib
 from email.message import EmailMessage
 from dotenv import load_dotenv
 from fastapi import BackgroundTasks
+from server.models.DTO.menu_dto import ReservationChangeMenuEmail, ReservationForAdvise
 from server.models.DTO.reservation_dto import ReservationMailDTO
 from pathlib import Path
 from server.config.config import FRONTEND_URL
-
+from html import escape
 from server.models.DTO.user_dto import ChangePasswordEmail, UserCreateDTO
 
 BASE_DIR = Path(__file__).resolve().parents[1]
@@ -130,6 +131,42 @@ Mountain Hut
 --
 {FOOTER}"""
 
+def format_change_menu_text(info: list[ReservationForAdvise]) -> str:
+    """Plain text of the email notifying customers about menu changes."""
+
+    reservations = ""
+
+    for reservation in info:
+        # TODO: replace with the actual menu URL
+        menu_url = "#TODO"
+
+        date = reservation.date.strftime("%d/%m/%Y")
+        start_time = reservation.startTime.strftime("%H:%M")
+        end_time = reservation.endTime.strftime("%H:%M")
+
+        reservations += f"""
+            Booking reference: {reservation.bookingRef}
+            Date: {date}
+            Start time: {start_time}
+            End time: {end_time}
+            Menu: {menu_url}
+
+            """
+
+    return f"""Dear customer,
+
+We would like to inform you that some menus associated with your reservations have changed.
+
+Below you can find the affected reservations. Open the corresponding link to view the updated menu.
+
+{reservations}
+Thank you for your attention.
+
+Mountain Hut
+
+--
+{FOOTER}"""
+
 def format_booking_email_html(reservation: ReservationMailDTO) -> str:
     """HTML of the booking mail, with the same content as the plain text (MH-03)"""
     heading, intro, closing = booking_sentences(reservation)
@@ -166,6 +203,91 @@ def format_change_password_request_html(content: ChangePasswordEmail) -> str:
     <p {MUTED}>The link works once and for 24 hours. If you did not ask for it, ignore this email and your password stays as it is.</p>"""
     return email_page("Reset your password", body)
 
+
+def format_change_menu_html(info: list[ReservationForAdvise]) -> str:
+    """HTML email notifying the customer about menu changes."""
+
+    heading = "Change menu in your reservation(s)"
+    rows = ""
+
+    for reservation in info:
+        # TODO: replace with the actual menu URL
+        menu_url = "#TODO"
+
+        date = reservation.date.strftime("%d/%m/%Y")
+        start_time = reservation.startTime.strftime("%H:%M")
+        end_time = reservation.endTime.strftime("%H:%M")
+
+        rows += f"""
+        <tr>
+            <td style="padding: 0;">
+                <a href="{escape(menu_url, quote=True)}"
+                style="display: block; padding: 10px; text-decoration: none; color: #2563eb;">
+                    {escape(reservation.bookingRef)}
+                </a>
+            </td>
+            <td style="padding: 0;">
+                <a href="{escape(menu_url, quote=True)}"
+                style="display: block; padding: 10px; text-decoration: none; color: #2563eb;">
+                    {date}
+                </a>
+            </td>
+            <td style="padding: 0;">
+                <a href="{escape(menu_url, quote=True)}"
+                style="display: block; padding: 10px; text-decoration: none; color: #2563eb;">
+                    {start_time}
+                </a>
+            </td>
+            <td style="padding: 0;">
+                <a href="{escape(menu_url, quote=True)}"
+                style="display: block; padding: 10px; text-decoration: none; color: #2563eb;">
+                    {end_time}
+                </a>
+            </td>
+        </tr>
+        """
+
+    body = f"""
+    <p {P}>Dear customer,</p>
+
+    <p {P}>
+        We would like to inform you that some menus associated
+        with your reservations have changed.
+        Below you can find the affected reservations.
+        Click on a row to view the updated menu.
+    </p>
+
+    <div style="background-color: #f7f4f0; border-radius: 8px; padding: 12px 16px;">
+        <table style="border-collapse: collapse; width: 100%; font-size: 15px;">
+            <thead>
+                <tr>
+                    <th style="text-align: left; padding: 10px;">
+                        Booking reference
+                    </th>
+                    <th style="text-align: left; padding: 10px;">
+                        Date
+                    </th>
+                    <th style="text-align: left; padding: 10px;">
+                        Start time
+                    </th>
+                    <th style="text-align: left; padding: 10px;">
+                        End time
+                    </th>
+                </tr>
+            </thead>
+            <tbody>
+                {rows}
+            </tbody>
+        </table>
+    </div>
+
+    <p style="margin: 24px 0 0;">
+        Thank you for your attention.
+    </p>
+    """
+
+    return email_page(heading, body)
+
 def email_subject(reservation: ReservationMailDTO) -> str:
   if reservation.cancelled:
     label = "Cancelled"
@@ -194,6 +316,13 @@ def send_reset_password_to_user_email(content:ChangePasswordEmail):
   to_email=content.email
   text_content= format_change_password_request_text(content)
   html_content= format_change_password_request_html(content)
+  return sender_email(subject,to_email,text_content,html_content)
+
+def send_change_menu_email(content:ReservationChangeMenuEmail):
+  subject="Change menu in your reservation(s)"
+  to_email=content.contactEmail
+  text_content= format_change_menu_text(content.info)
+  html_content= format_change_menu_html(content.info)
   return sender_email(subject,to_email,text_content,html_content)
 
 def sender_email(subject:str,to_email:str,text_content:str,html_content:str) -> Dict[str, Any]:
