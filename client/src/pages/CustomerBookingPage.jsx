@@ -223,7 +223,7 @@ function CustomerBookingPage() {
           failed: menus.every((menu) => menu.unavailable),
         })
       } catch {
-        // Menu availability is informational and must never disable the booking form.
+        // the menu is only there to read: when it fails, the booking goes on
         if (active) setMenuPreview({ slotId: selectedSlotId, hasMenus: true, menusById: {}, dishesById: {}, failed: true })
       }
     }
@@ -418,16 +418,6 @@ function CustomerBookingPage() {
             </label>
           </section>
 
-          <div className="booking-menu-mobile">
-            <MenuSlotPreview
-              titleId="booking-menu-title-mobile"
-              selectedSlot={selectedSlot}
-              loading={Boolean(selectedSlotId) && menuPreview.slotId !== selectedSlotId}
-              preview={menuPreview}
-              onDishClick={showDishDetails}
-            />
-          </div>
-
           <section className="booking-panel" aria-labelledby="requirements-title">
             <div className="booking-panel-heading">
               <span className="section-step">03</span>
@@ -478,15 +468,6 @@ function CustomerBookingPage() {
         </div>
 
         <aside className="booking-side-column" aria-label="Menu and booking summary">
-          <div className="booking-menu-desktop">
-            <MenuSlotPreview
-              titleId="booking-menu-title-desktop"
-              selectedSlot={selectedSlot}
-              loading={Boolean(selectedSlotId) && menuPreview.slotId !== selectedSlotId}
-              preview={menuPreview}
-              onDishClick={showDishDetails}
-            />
-          </div>
           <section className="booking-summary" aria-label="Booking summary">
             <h2>Your booking</h2>
             <div className="summary-divider" />
@@ -500,6 +481,13 @@ function CustomerBookingPage() {
             {/* under the button, always there: the column is narrow, and an error of two lines moves nothing */}
             <p className="field-error form-error booking-error" role="alert">{formError}</p>
           </section>
+          {/* under the summary, so the button does not move when a menu of another height arrives */}
+          <MenuSlotPreview
+            selectedSlot={selectedSlot}
+            loading={Boolean(selectedSlotId) && menuPreview.slotId !== selectedSlotId}
+            preview={menuPreview}
+            onDishClick={showDishDetails}
+          />
         </aside>
       </Form>
       <DishDetailModal open={Boolean(selectedDish)} dish={selectedDish} context={dishContext} onClose={() => setSelectedDish(null)} />
@@ -507,7 +495,7 @@ function CustomerBookingPage() {
   )
 }
 
-function MenuSlotPreview({ titleId, selectedSlot, loading, preview, onDishClick }) {
+function MenuSlotPreview({ selectedSlot, loading, preview, onDishClick }) {
   const isReady = selectedSlot && preview.slotId === String(getSlotId(selectedSlot))
   const fixedId = selectedSlot ? menuReference(selectedSlot, true) : null
   const alaCarteId = selectedSlot ? menuReference(selectedSlot, false) : null
@@ -516,15 +504,15 @@ function MenuSlotPreview({ titleId, selectedSlot, loading, preview, onDishClick 
   const hasMenus = fixedId != null || alaCarteId != null
 
   return <section className="booking-menu-preview booking-panel" aria-labelledby="booking-menu-title">
-    <div className="booking-menu-heading"><span className="section-step" aria-hidden="true">✳</span><div><h2 id={titleId}>Menu for this time slot</h2><p>{selectedSlot ? formatTimeRange(getSlotStart(selectedSlot), getSlotEnd(selectedSlot)) : 'Menu preview'}</p></div></div>
-    {!selectedSlot && <p className="booking-menu-placeholder">Select a date and meal time to view the available menu and allergens.</p>}
-    {selectedSlot && loading && <p className="booking-menu-placeholder" role="status">Loading menu details…</p>}
-    {selectedSlot && !loading && !hasMenus && <p className="booking-menu-placeholder">Menu details not published yet.</p>}
-    {selectedSlot && !loading && hasMenus && preview.failed && <p className="booking-menu-placeholder">Menu details are temporarily unavailable. You can continue your booking.</p>}
+    <div className="booking-panel-heading"><div><h2 id="booking-menu-title">Menu</h2></div></div>
+    {!selectedSlot && <p className="booking-menu-placeholder">Choose a time to see its menu and allergens.</p>}
+    {selectedSlot && loading && <p className="booking-menu-placeholder" role="status">Loading the menu…</p>}
+    {selectedSlot && !loading && !hasMenus && <p className="booking-menu-placeholder">The menu of this time is not out yet.</p>}
+    {selectedSlot && !loading && hasMenus && preview.failed && <p className="booking-menu-placeholder">The menu could not be loaded. You can still book.</p>}
     {selectedSlot && !loading && hasMenus && !preview.failed && <div className="booking-menu-cards">
       {fixedMenu && <CompactMenu menu={fixedMenu} fixed onDishClick={onDishClick} dishesById={preview.dishesById} />}
       {alaCarteMenu && <CompactMenu menu={alaCarteMenu} onDishClick={onDishClick} dishesById={preview.dishesById} />}
-      {!fixedMenu && !alaCarteMenu && <p className="booking-menu-placeholder">Menu details not published yet.</p>}
+      {!fixedMenu && !alaCarteMenu && <p className="booking-menu-placeholder">The menu of this time is not out yet.</p>}
     </div>}
   </section>
 }
@@ -533,11 +521,11 @@ function CompactMenu({ menu, fixed = false, dishesById, onDishClick }) {
   const dishes = menuDishes(menu, dishesById)
   const type = fixed ? 'FIXED' : 'ALACARTE'
   return <section className="booking-compact-menu">
-    <div className="booking-compact-menu-heading"><div><span>{fixed ? 'SET MENU' : 'À LA CARTE'}</span><strong>{menu.name}</strong></div>{fixed && <b>{menu.currency || 'EUR'} {Number(menu.price || 0).toFixed(2)}</b>}</div>
+    <div className="booking-compact-menu-heading"><div><strong>{menu.name}</strong><span>{fixed ? 'Fixed price menu' : 'À la carte'}</span></div>{fixed && <b>{menu.currency || 'EUR'} {Number(menu.price || 0).toFixed(2)}</b>}</div>
     {menu.notes && <p className="booking-compact-menu-notes">{menu.notes}</p>}
-    {dishes.length === 0 && <p className="booking-menu-placeholder">Dish details not published yet.</p>}
+    {dishes.length === 0 && <p className="booking-menu-placeholder">The dishes of this menu are not out yet.</p>}
     {dishes.map((dish) => <button className="booking-compact-dish" type="button" key={dish.id} onClick={() => onDishClick(dish, type)}>
-      <span className="booking-compact-dish-copy"><strong>{dish.name}</strong><span className="booking-allergen-list">{(dish.allergenes || []).length ? dish.allergenes.map((item) => <span className="booking-allergen-tag" key={item.id}>{item.name}</span>) : <small>No declared EU allergens</small>}</span></span>
+      <span className="booking-compact-dish-copy"><strong>{dish.name}</strong><span className="booking-allergen-list">{(dish.allergenes || []).length ? dish.allergenes.map((item) => <span className="booking-allergen-tag" key={item.id}>{item.name}</span>) : <small>No allergens</small>}</span></span>
       {!fixed && <b>{dish.currency || 'EUR'} {Number(dish.price || 0).toFixed(2)}</b>}
     </button>)}
   </section>
