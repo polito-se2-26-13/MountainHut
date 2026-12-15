@@ -1,13 +1,12 @@
 from datetime import date, datetime, time
 from typing import Optional
 
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field
 
 from server.models.DTO.image_dto import ImageRecord, ImageResponse
 from server.models.DTO.slot_dto import SlotForMenu
 from server.models.enum.action_menu import DishAction, MenuTimeSlotAction
 from server.models.enum.dish_category import DishCategory
-from server.service.sanitization_service import sanitize_html
 
 
 class AllergenesRecord(BaseModel):
@@ -64,12 +63,6 @@ class DishRequest(BaseModel):
     currency:Optional[str]=Field(max_length=3)
     allergenes: Optional[list[int]]=[]
 
-    # only the formatted text is HTML, the plain fields are escaped by the pages
-    @field_validator("description")
-    @classmethod
-    def validate_html(cls, value: str) -> str:
-        return sanitize_html(value)
-
 class DishResponse(BaseModel):
     id: int
     name: str
@@ -112,11 +105,6 @@ class MenuRequest(BaseModel):
     modifyDishes: Optional[list[ModifyDish]]=[]
     timeSlotId: Optional[list[ModifyTimeSlot]]=[]
 
-    @field_validator("notes")
-    @classmethod
-    def validate_html(cls, value: str) -> str:
-        return sanitize_html(value)
-    
 class MenuResponse(BaseModel):
     """USE FOR UPDATE MENU OR INSERT IF ID NULL"""
     id: Optional[int]=None

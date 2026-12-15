@@ -7,7 +7,8 @@ import { useToast } from '../components/ToastProvider.jsx'
 import { formatDate, getSlotEnd, getSlotId, getSlotStart, isAtLeast, localDateString, normalizeSlots } from '../utils/slots.js'
 
 const staffRoles = new Set(['Employee', 'Warden'])
-const categories = ['FIRST_COURSE', 'SECOND_COURSE', 'SIDE_DISH', 'DESSERT', 'DRINK', 'OTHER']
+// the categories the server accepts (DishCategory)
+const categories = ['APPETIZER', 'FIRST_COURSE', 'MAIN_COURSE', 'SINGLE_COURSE', 'SIDE_DISH', 'DESSERT', 'SNACK', 'COFFEE', 'NON_ALCOHOLIC_DRINK', 'ALCOHOLIC_DRINK']
 const listFrom = (value, ...keys) => {
   if (Array.isArray(value)) return value
   for (const key of keys) if (Array.isArray(value?.[key])) return value[key]
@@ -120,7 +121,7 @@ function StaffMenuManagementPage() {
         })
       }
       await loadData()
-      notify.success('Menu saved.')
+      notify('Menu saved.', 'success')
     } catch (requestError) { setError(requestError.message || 'Menu could not be saved.') }
     finally { setSaving(false) }
   }
@@ -143,7 +144,7 @@ function StaffMenuManagementPage() {
       setDishModal(null)
       await loadData()
       if (savedDishes[0]?.id) setEditor((current) => ({ ...current, selectedDishIds: [...new Set([...current.selectedDishIds, Number(savedDishes[0].id)])] }))
-      notify.success('Dish saved.')
+      notify('Dish saved.', 'success')
     } catch (requestError) { setError(requestError.message || 'Dish could not be saved.') }
     finally { setDishSaving(false) }
   }
@@ -212,7 +213,7 @@ function StaffMenuManagementPage() {
       <div className="dish-library-grid">{dishes.map((dish) => <article className="dish-library-card" key={dish.id}><div className="dish-card-image">{imageUrl(dish) ? <img src={imageUrl(dish)} alt={dish.name} /> : <span>✳</span>}<Tag>{String(dish.category || 'OTHER').replaceAll('_', ' ')}</Tag></div><div className="dish-card-body"><div className="dish-card-title"><h3>{dish.name}</h3><strong>{dish.currency || 'EUR'} {Number(dish.price || 0).toFixed(2)}</strong></div><p>{dish.description || dish.ingredients || 'No description provided.'}</p><div className="dish-card-allergens">{(dish.allergenes || []).map((item) => <Tag key={item.id}>{item.name}</Tag>)}{!dish.allergenes?.length && <small>No listed allergens</small>}</div><Button onClick={() => openDish(dish)}>Edit dish <span aria-hidden="true">↗</span></Button></div></article>)}{dishes.length === 0 && <Empty description="Add a dish to begin your library" />}</div>
       <div className="allergene-note"><span>ⓘ</span><div><strong>EU allergen reference list</strong><p>The allergen list is provided by the system. Select all allergens present in each dish when editing.</p><div>{allergenes.map((item) => <Tag key={item.id}>{item.name}</Tag>)}</div></div></div>
     </section>}
-    <Modal title={<div className="dish-modal-heading"><span className="menu-step">DISH LIBRARY</span><h2>{dishModal?.mode === 'EDIT' ? 'Edit dish' : 'Add a dish'}</h2><p>Dish details and allergen information</p></div>} open={Boolean(dishModal)} onCancel={() => !dishSaving && setDishModal(null)} footer={null} width={650} destroyOnClose>
+    <Modal title={<div className="dish-modal-heading"><span className="menu-step">DISH LIBRARY</span><h2>{dishModal?.mode === 'EDIT' ? 'Edit dish' : 'Add a dish'}</h2><p>Dish details and allergen information</p></div>} open={Boolean(dishModal)} onCancel={() => !dishSaving && setDishModal(null)} footer={null} width={650} destroyOnHidden>
       {dishModal && <div className="dish-form"><div className="dish-photo-row"><div className="dish-photo-preview">{dishModal.imagePreview ? <img src={dishModal.imagePreview} alt="Dish preview" /> : <span>✳</span>}</div><div><strong>Dish photo</strong><p>Add a clear photo to help identify this dish.</p><Upload accept="image/*" showUploadList={false} beforeUpload={uploadImage}><Button loading={dishModal.uploading}>{dishModal.imageId ? 'Replace photo' : 'Upload photo'}</Button></Upload></div></div>
         <label className="menu-field"><span>Dish name</span><Input value={dishModal.name} onChange={(e) => setDishModal({ ...dishModal, name: e.target.value })} /></label>
         <label className="menu-field"><span>Description</span><Input.TextArea rows={2} value={dishModal.description} onChange={(e) => setDishModal({ ...dishModal, description: e.target.value })} /></label>
