@@ -4,7 +4,7 @@ from typing import List, Optional, Tuple
 from zoneinfo import ZoneInfo
 from server.models.DAO.reservation import SpecialRequirementDAO
 from server.models.DAO.time_slot import TimeSlotDAO, SlotTableDAO
-from server.models.DTO.reservation_dto import AssignedTableInfo, AssignedTableInfoStaff, SpecialRequirementDTO, SpecialRequirementDTOStaff
+from server.models.DTO.reservation_dto import SpecialRequirementDTOStaff
 from server.models.error.conflict_error import ConflictError
 
 def validate_two_hour_rule(
@@ -107,36 +107,6 @@ def assign_tables_for_party(
         remaining -= seats_to_take
 
     return assignments
-
-def manual_assign_tables_for_party(
-    slot: TimeSlotDAO, party_size: int,list_tables:list[AssignedTableInfoStaff],
-) -> List[Tuple[SlotTableDAO, int]]: 
-    """manual allocation of the table"""
-    available_tables = [
-        st for st in slot.slot_tables 
-        if any(
-            lt.table_id==st.id
-            and st.is_available 
-            and st.free_seats >= lt.assigned_seats
-            for lt in list_tables
-        )
-    ]
-    if not available_tables:
-        raise ConflictError("The table configuration is not valid.")
-   
-    assignments = [
-        (st, lt.assigned_seats)
-        for lt in list_tables
-        for st in available_tables
-        if st.id == lt.table_id
-    ]
-
-    if sum(seats for _, seats in assignments) != party_size:
-        raise ConflictError("Assigned seats must match party size.")
-
-    return assignments
-
-
 
 def check_time_employee_reservation(slot:TimeSlotDAO)->bool:
     """MH-07: the employee books until the slot starts, without the 2 hours of the hikers (PO #35)"""

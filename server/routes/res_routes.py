@@ -24,7 +24,7 @@ async def create_reservation(reservation:ReservationCreate,background_tasks:Back
             status_code=status.HTTP_200_OK,
             dependencies=[Depends(authenticate_user([UserType.EMPLOYEE, UserType.WARDEN]))]
             )
-async def searchReservaton(filter:SearchFilter)->list[ReservationInfoResponse]:
+async def search_reservations(filter:SearchFilter)->list[ReservationInfoResponse]:
      return await controller.searchReservation(filter)
 
 @router.post("/for-hiker",
@@ -60,7 +60,7 @@ async def update_reservation(reference:str,changes:ReservationUpdate,background_
             status_code=status.HTTP_200_OK,
             dependencies=[Depends(authenticate_user([UserType.EMPLOYEE, UserType.WARDEN]))]
             )
-async def update_reservation(reference:str,changes:ReservationUpdateStaff,background_tasks:BackgroundTasks,):
+async def update_reservation_staff(reference:str,changes:ReservationUpdateStaff,background_tasks:BackgroundTasks):
      return await controller.update_reservation_staff(reference,changes,background_tasks)
 
 @router.delete("/reference/{reference}",

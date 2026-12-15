@@ -1,19 +1,18 @@
 from server.database import AsyncSessionLocal
 from sqlalchemy.ext.asyncio import AsyncSession
 from typing import List, Optional, Tuple
-from sqlalchemy import and_, delete, func, or_, select
-from sqlalchemy.dialects.sqlite import insert
+from sqlalchemy import and_, func, or_, select
 from server.models.DAO.user import UserDAO
 from server.models.DAO.table import TableDAO
 from server.models.DAO.time_slot import SlotTableDAO, TimeSlotDAO
 from server.models.DAO.reservation import ReservationDAO, ReservationTableAssignmentDAO
-from server.models.DTO.reservation_dto import AssignedTableInfo, AssignedTableInfoStaff, ReservationCreate, ReservationInfoResponse, SearchFilter, SpecialRequirementDTO, SpecialRequirementDTOStaff
+from server.models.DTO.reservation_dto import AssignedTableInfo, ReservationCreate, ReservationInfoResponse, SearchFilter, SpecialRequirementDTO
 from server.models.enum.reservation_status import ReservationStatus
 from server.models.enum.slot_status import SlotStatus
 from server.models.enum.user_type import UserType
 from server.models.error.notfound_error import NotFoundError
 from server.models.error.conflict_error import ConflictError
-from server.service.booking_service import assign_tables_for_party, manual_assign_tables_for_party
+from server.service.booking_service import assign_tables_for_party
 from datetime import date, time
 
 from server.service.mapper_service import reservationTableAssignmentDAO_to_AssignedTableInfo,specialRequirementDTO_to_DAO
@@ -222,39 +221,6 @@ class ReservationRepository:
             for slot_table, seats in allocations:
                 session.add(ReservationTableAssignmentDAO(
                     reservation_id=reservation_id, slot_table_id=slot_table.id, assigned_seats=seats))
-            await session.commit()
-    
-    async def transaction_update_reservation_staff(self, reservation_id: int, slot_id: int, party_size: int,
-                                             requirements: List[SpecialRequirementDTOStaff],list_tables:list[AssignedTableInfoStaff]) -> None:
-        async with await self._get_session() as session:
-            reservation = await session.get(ReservationDAO, reservation_id)
-            if slot_id != reservation.slot_id:
-                await self._give_place_of_cancelled(session, reservation.user_id, slot_id)
-            # the booking gives its seats back: the slot stops counting them, and delete-orphan deletes them at the flush
-            reservation.table_assignments.clear()
-            await session.flush()
-            # load the slot again with all its bookings: after the flush they would be read one by one,
-            # which async SQLAlchemy cannot do (MissingGreenlet when other bookings share the slot)
-            slot = await session.get(TimeSlotDAO, slot_id, populate_existing=True)
-            # a ConflictError here closes the session without commit, so the booking stays as it was (PO issue #38)
-            remaining = sum(st.free_seats for st in slot.slot_tables if st.is_available)
-            if party_size > remaining:
-                # the same check and message as a new booking
-                raise ConflictError(f"Not enough seats available (requested {party_size}, remaining {remaining}).")
-            
-            #manual allocation
-            if list_tables:
-                allocations=manual_assign_tables_for_party(slot,party_size,list_tables)
-            else:
-                allocations = assign_tables_for_party(slot, party_size)
-
-            reservation.slot_id = slot_id
-            reservation.party_size = party_size
-            reservation.requirements = specialRequirementDTO_to_DAO(requirements)
-            for slot_table, seats in allocations:
-                session.add(ReservationTableAssignmentDAO(
-                    reservation_id=reservation_id, slot_table_id=slot_table.id, assigned_seats=seats))
-            
             await session.commit()
     
     async def transaction_cancel_reservation(self, reservation_id: int) -> None:

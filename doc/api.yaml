@@ -1310,10 +1310,6 @@ paths:
               special_requirements:
                 - has_allergy: true
                   description: string
-              table_set:
-                - table_id: 3
-                  table_number: T3
-                  assigned_seats: 1
       responses:
         '200':
           description: Reservation successfully updated
@@ -2483,10 +2479,6 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/SpecialRequirementDTOStaff'
-        table_set:
-          type: array
-          items:
-            $ref: '#/components/schemas/AssignedTableInfoStaff'
 
     SpecialRequirementDTOStaff:
       type: object

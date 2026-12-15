@@ -63,39 +63,12 @@ class ReservationUpdate(BaseModel):
     party_size: int = Field(..., ge=1, description="Number of people in the party")
     special_requirements: List[SpecialRequirementDTO] = Field(..., description="Dietary requirements and allergies")
 
-class ReservationUpdate(BaseModel):
-    """What a hiker can change in a booking (MH-06), sent whole as the change window of the history page does."""
-    slot_id: int = Field(..., description="ID of the selected time slot")
-    party_size: int = Field(..., ge=1, description="Number of people in the party")
-    special_requirements: List[SpecialRequirementDTO] = Field(..., description="Dietary requirements and allergies")
-
 class ReservationUpdateStaff(BaseModel):
-    """What a hiker can change in a booking (MH-06), sent whole as the change window of the history page does."""
+    """What an employee or warden can change in a booking (MH-13). The tables are assigned again by the usual algorithm (PO issue #60)."""
     slot_id: int = Field(..., description="ID of the selected time slot")
     party_size: int = Field(..., ge=1, description="Number of people in the party")
     special_requirements: List[SpecialRequirementDTOStaff] = Field(..., description="Dietary requirements and allergies")
-    table_set: Optional[list[AssignedTableInfoStaff]]=[]
-    
-    @model_validator(mode="after")
-    def validate_table_set(self):
-        if not self.table_set:
-            return self
-        # Every table must have at least one assigned seat
-        if any(table.assigned_seats <= 0 for table in self.table_set):
-            raise ValueError("Each table must have at least one assigned seat.")
-        # No duplicate table IDs
-        table_ids = [table.table_id for table in self.table_set]
-        if len(table_ids) != len(set(table_ids)):
-            raise ValueError("Duplicate tables are not allowed.")
-        # Assigned seats must match party size
-        total_seats = sum(table.assigned_seats for table in self.table_set)
-        if total_seats != self.party_size:
-            raise ValueError(
-                "The total assigned seats must match the party size."
-            )
 
-        return self
-    
 class AssignedTableInfo(BaseModel):
     """Details of a table assigned to a reservation."""
     table_id: int

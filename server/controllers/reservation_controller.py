@@ -178,20 +178,15 @@ class ReservationController():
                 validate_change_staff_deadline(await self._check_slot_for_booking(False,changes.slot_id,current.user_id))
             elif current.slot.status!=SlotStatus.OPEN:
                 raise ConflictError("time slot is not open")
-    
-            #controll on table setting
-            if changes.table_set:
-                if changes.party_size!= sum(table.assigned_seats for table in changes.table_set):
-                    raise ConflictError("you forgot to assaing some person at the table")
-                
-            await self.repo.transaction_update_reservation_staff(current.id,changes.slot_id,changes.party_size,changes.special_requirements,changes.table_set)
+
+            # the same transaction as the hiker's change: the tables are assigned again by the usual algorithm (PO issue #60)
+            await self.repo.transaction_update_reservation(current.id,changes.slot_id,changes.party_size,changes.special_requirements)
             # read again, so the answer and the email show the booking as it is now
-            res,tables= await self.repo.get_reservation_by_reference(reference)
+            res,_= await self.repo.get_reservation_by_reference(reference)
             if (not special_requirment_equal_DAO_DTO_list( current.requirements, changes.special_requirements)
                 or changes.party_size != current.party_size
                 or changes.slot_id != current.slot_id
             ):
-                """not advise if table is only change"""
                 confirm_by_mail(res,background_tasks,changed=True)
             return (await self.repo.searchReservation(SearchFilter(bookingReference=reference)))[0]
          
