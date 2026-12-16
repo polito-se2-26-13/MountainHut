@@ -751,7 +751,27 @@
   line-height: 1.45;
 }
 
+/* on a computer the four cards stand in one row, the title on one line, so the whole home is seen without scrolling */
+@media (min-width: 1000px) {
+  .role-home-content {
+    width: min(100%, 72rem);
+  }
 
+  .role-home-content h1 {
+    max-width: none;
+  }
+
+  .role-home-actions {
+    width: 100%;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .role-home-card {
+    min-height: 0;
+    grid-template-columns: 1fr;
+    align-content: start;
+  }
+}
 
 @media (max-width: 600px) {
   .role-home-page {
