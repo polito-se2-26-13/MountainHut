@@ -37,6 +37,44 @@
   list-style: none;
 }
 
+.staff-reservation-search { padding: 1.5rem; }
+.staff-search-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 1rem; }
+.staff-search-actions { display: flex; justify-content: flex-end; align-items: center; gap: 1rem; margin-top: 1rem; }
+.staff-search-actions .field-error { flex: 1; margin: 0; }
+.staff-management-results { display: grid; gap: 1rem; margin-top: 1.25rem; }
+.staff-management-card { display: flex; align-items: center; justify-content: space-between; gap: 1.5rem; padding: 1.4rem; }
+.staff-management-main { min-width: 0; }
+.staff-reservation-meta { display: flex; align-items: center; gap: .75rem; }
+.staff-reference { color: var(--mh-primary); font-weight: 700; }
+.staff-management-card h2 { margin: .45rem 0 .2rem; color: var(--mh-text); }
+.staff-management-card p { margin: .2rem 0; }
+.staff-assigned-tables { font-size: .95rem; }
+.staff-requirement-badges { display: flex; flex-wrap: wrap; gap: .45rem; margin-top: .65rem; }
+.staff-requirement-badge { padding: .25rem .6rem; border-radius: 999px; background: var(--mh-primary-soft); color: var(--mh-text); font-size: .85rem; }
+.staff-requirement-badge.is-allergy { background: #fff0e8; color: #9c351e; font-weight: 700; }
+.staff-edit-form { display: grid; gap: 1.25rem; }
+.staff-edit-form h3 { margin: 0 0 .75rem; color: var(--mh-text); }
+.staff-edit-tables, .staff-edit-requirements { padding-top: 1rem; border-top: 1px solid var(--mh-border); }
+.staff-mode-buttons { display: flex; flex-wrap: wrap; gap: .6rem; }
+.staff-table-options { display: grid; gap: .55rem; margin-top: 1rem; }
+.staff-table-option { display: grid; grid-template-columns: auto minmax(0, 1fr) 7rem; align-items: center; gap: .75rem; padding: .65rem .8rem; border: 1px solid var(--mh-border); border-radius: .75rem; background: #fff; }
+.staff-table-option > span { display: grid; gap: .15rem; }
+.staff-table-option small { color: var(--mh-muted); }
+.staff-seat-check { margin: .75rem 0 0; font-weight: 700; }
+.staff-seat-check.is-valid { color: var(--mh-success); }
+.staff-edit-actions { display: flex; justify-content: flex-end; gap: .7rem; }
+
+@media (max-width: 800px) {
+  .staff-search-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 520px) {
+  .staff-search-grid { grid-template-columns: 1fr; }
+  .staff-management-card { align-items: stretch; flex-direction: column; }
+  .staff-management-card > .ant-btn { align-self: flex-start; }
+  .staff-search-actions { align-items: stretch; flex-direction: column; }
+  .staff-table-option { grid-template-columns: auto minmax(0, 1fr) 6rem; }
+}
+
 /* one header for the pages of the hiker and of the staff, with the photo of this login, so they do not look like another site */
 .reservation-history-header,
 .booking-header,
