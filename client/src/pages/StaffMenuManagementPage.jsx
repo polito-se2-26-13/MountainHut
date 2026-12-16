@@ -4,7 +4,7 @@ import dayjs from 'dayjs'
 import { Navigate } from 'react-router'
 import { apiRequest } from '../api/api.js'
 import { useAuth } from '../auth/AuthContext.jsx'
-import { FormattingTextArea, PlainText } from '../components/FormattedText.jsx'
+import { FirstLine, FormattingTextArea, PlainText } from '../components/FormattedText.jsx'
 import { useToast } from '../components/ToastProvider.jsx'
 import { DATE_INPUT_FORMATS, formatDate, getSlotEnd, getSlotId, getSlotStart, isAtLeast, localDateString, normalizeSlots } from '../utils/slots.js'
 
@@ -185,23 +185,25 @@ function StaffMenuManagementPage() {
       <button type="button" className={activeTab === 'DISH_LIBRARY' ? 'active' : ''} onClick={() => setActiveTab('DISH_LIBRARY')}>Dishes <span>{dishes.length}</span></button>
     </nav>
     {loading ? <output className="availability-empty">Loading the menus and dishes…</output> : activeTab === 'MENU_BUILDER' ? <div className="menu-builder-layout">
-      <aside className="menu-sidebar">
-        <div className="menu-sidebar-heading"><div><span className="section-step">01</span><h2>Saved menus</h2></div><Button onClick={startNewMenu}>+ New</Button></div>
+      <aside className="menu-sidebar slot-panel">
+        <div className="menu-sidebar-heading"><h2>Saved menus</h2><Button onClick={startNewMenu}>+ New</Button></div>
         <p className="menu-sidebar-intro">Open a menu to change it, or start a new one.</p>
         <div className="saved-menu-list">{menus.map((menu) => <button key={menu.id} type="button" onClick={() => void editMenu(menu)} className={`saved-menu-card ${editor.menuId === menu.id ? 'selected' : ''}`}>
-          <span className="saved-menu-copy"><strong>{menu.name}</strong><small>{menu.isFixed ? `Fixed price, ${menu.currency || 'EUR'} ${Number(menu.price || 0).toFixed(2)}` : 'À la carte'}</small>{menu.notes && <small className="saved-menu-notes"><PlainText text={menu.notes} /></small>}</span>
+          <span className="saved-menu-copy"><strong>{menu.name}</strong><small>{menu.isFixed ? `Fixed price, ${menu.currency || 'EUR'} ${Number(menu.price || 0).toFixed(2)}` : 'À la carte'}</small>{menu.notes && <small className="saved-menu-notes"><FirstLine text={menu.notes} /></small>}</span>
         </button>)}{menus.length === 0 && <p className="menu-empty-hint">No menus saved yet. Create the first one.</p>}</div>
       </aside>
-      <section className="menu-editor" aria-labelledby="menu-editor-title">
-        <div className="menu-editor-top"><div><span className="section-step">02</span><h2 id="menu-editor-title">{editor.mode === 'EDIT' ? 'Edit menu' : 'New menu'}</h2></div></div>
-        <div className="menu-form-section"><div className="menu-section-title"><div><h3>Menu details</h3><p>Name your menu and choose how it is priced.</p></div></div>
+      {/* the saved menus are a list, only the steps of the editor are numbered, each in its panel like the other pages */}
+      <div className="menu-editor">
+        <section className="slot-panel" aria-labelledby="menu-details-title">
+          <div className="section-heading"><div><span className="section-step">01</span><h2 id="menu-details-title">Menu details</h2></div><p>{editor.mode === 'EDIT' ? 'Changing a saved menu' : 'A new menu'}</p></div>
           <div className="menu-fields"><label className="form-field form-field-wide"><span>Menu name</span><Input value={editor.name} maxLength={100} placeholder="e.g. Alpine Sunday lunch" onChange={(e) => setEditor({ ...editor, name: e.target.value })} /></label>
-            <div className="form-field form-field-wide"><label htmlFor="menu-notes">Notes <span className="optional-mark">(optional)</span></label><FormattingTextArea id="menu-notes" value={editor.notes} rows={3} placeholder="e.g. Wine and water included" onChange={(notes) => setEditor({ ...editor, notes })} /></div>
             <div className="pricing-toggle"><div><strong>Fixed price menu</strong><small>One price for the whole menu</small></div><Switch checked={editor.isFixed} onChange={(checked) => setEditor({ ...editor, isFixed: checked })} /></div>
             {editor.isFixed && <div className="price-fields"><label className="form-field"><span>Price per person</span><InputNumber min={0} precision={2} value={editor.price === '' ? null : Number(editor.price)} onChange={(value) => setEditor({ ...editor, price: value ?? '' })} /></label><label className="form-field"><span>Currency</span><Select value={editor.currency} onChange={(currency) => setEditor({ ...editor, currency })} options={[{ value: 'EUR', label: 'Euro' }]} /></label></div>}
+            <div className="form-field form-field-wide"><label htmlFor="menu-notes">Notes <span className="optional-mark">(optional)</span></label><FormattingTextArea id="menu-notes" value={editor.notes} rows={3} placeholder="e.g. Wine and water included" onChange={(notes) => setEditor({ ...editor, notes })} /></div>
           </div>
-        </div>
-        <div className="menu-form-section"><div className="menu-section-title"><div><h3>Dishes <em>{editor.selectedDishIds.length}</em></h3><p>Tick the dishes of this menu.</p></div><Button onClick={() => openDish()}>+ New dish</Button></div>
+        </section>
+        <section className="slot-panel" aria-labelledby="menu-dishes-title">
+          <div className="section-heading"><div><span className="section-step">02</span><h2 id="menu-dishes-title">Dishes <em>{editor.selectedDishIds.length}</em></h2></div><Button onClick={() => openDish()}>+ New dish</Button></div>
           <Input className="dish-search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search dishes or categories…" allowClear />
           <div className="menu-dish-picker">{visibleDishes.map((dish) => { const checked = editor.selectedDishIds.includes(Number(dish.id)); return <label key={dish.id} className={`menu-dish-option ${checked ? 'checked' : ''}`}>
             <Checkbox checked={checked} onChange={(e) => setEditor({ ...editor, selectedDishIds: e.target.checked ? [...new Set([...editor.selectedDishIds, Number(dish.id)])] : editor.selectedDishIds.filter((id) => id !== Number(dish.id)) })} />
@@ -209,19 +211,19 @@ function StaffMenuManagementPage() {
             <span className="dish-option-copy"><strong>{dish.name}</strong><small>{String(dish.category || 'OTHER').replaceAll('_', ' ').toLowerCase()}</small><span className="dish-allergens">{(dish.allergenes || []).map((item) => <Tag key={item.id}>{item.name}</Tag>)}</span></span>
             <span className="dish-price">{dish.currency || 'EUR'} {Number(dish.price || 0).toFixed(2)}</span>
           </label> })}{visibleDishes.length === 0 && <p className="menu-empty-hint">{query ? 'No dish matches the search.' : 'No dishes yet.'}</p>}</div>
-        </div>
-        <div className="menu-form-section"><div className="menu-section-title"><div><h3>Service times</h3><p>A time that has already started keeps the menu it had.</p></div></div>
+        </section>
+        <section className="slot-panel" aria-labelledby="menu-times-title">
+          <div className="section-heading"><div><span className="section-step">03</span><h2 id="menu-times-title">Service times</h2></div><p>A time that has already started keeps the menu it had.</p></div>
           <label className="form-field slot-date-filter"><span>Date</span><DatePicker className="mh-control" format={DATE_INPUT_FORMATS} value={filterDate ? dayjs(filterDate) : null} disabledDate={(day) => day.isBefore(dayjs(localDateString()), 'day')} onChange={(day) => setFilterDate(day ? day.format('YYYY-MM-DD') : '')} /></label>
           <div className="menu-slot-list">{visibleSlots.map((slot) => { const id = Number(getSlotId(slot)); const checked = editor.selectedSlotIds.includes(id); const fixedRef = slot.fixed_menu_id ?? slot.fixedMenuId ?? slot.fixedMenu?.id; const alaCarteRef = slot.alacarte_menu_id ?? slot.alacarteMenuId ?? slot.aLaCarteMenuId ?? slot.aLaCarteMenu?.id ?? slot.alacarteMenu?.id; const boundId = editor.isFixed ? fixedRef : alaCarteRef; const canSelect = !boundId || Number(boundId) === Number(editor.menuId);
             return <label key={id} className="menu-slot-option"><Checkbox disabled={!canSelect} checked={checked} onChange={(e) => setEditor({ ...editor, selectedSlotIds: e.target.checked ? [...new Set([...editor.selectedSlotIds, id])] : editor.selectedSlotIds.filter((value) => value !== id) })} />
               <span className="slot-date-chip">{slotDate(slot) ? formatDate(slotDate(slot)) : 'Service'}</span><span className="slot-time-copy"><strong>{getSlotStart(slot)} – {getSlotEnd(slot)}</strong><small>{boundId ? (Number(boundId) === Number(editor.menuId) ? 'This menu is assigned' : 'Another menu is assigned') : 'No menu yet'}</small></span></label>
           })}{visibleSlots.length === 0 && <p className="menu-empty-hint">No service times{filterDate ? ' on this date' : ' found'}.</p>}</div>
-        </div>
-        <div className="menu-save-row"><p className="field-error form-error" role="alert">{error}</p><Button type="primary" loading={saving} onClick={() => void saveMenu()}>Save menu</Button></div>
-      </section>
-    </div> : <section className="dish-library-panel"><div className="dish-library-heading"><div><h2>Dishes &amp; allergens</h2><p>The dishes of the hut, ready to go into menus.</p></div><Button onClick={() => openDish()}>+ New dish</Button></div>
+          <footer className="slot-form-footer"><p className="field-error form-error" role="alert">{error}</p><Button className="submit-button save-slot-button" type="primary" loading={saving} onClick={() => void saveMenu()}>Save menu</Button></footer>
+        </section>
+      </div>
+    </div> : <section className="dish-library-panel slot-panel"><div className="dish-library-heading"><div><h2>Dishes &amp; allergens</h2><p>The dishes of the hut, ready to go into menus.</p></div><Button onClick={() => openDish()}>+ New dish</Button></div>
       <div className="dish-library-grid">{dishes.map((dish) => <article className="dish-library-card" key={dish.id}><div className="dish-card-image">{imageUrl(dish) ? <img src={imageUrl(dish)} alt={dish.name} /> : null}<Tag>{String(dish.category || 'OTHER').replaceAll('_', ' ').toLowerCase()}</Tag></div><div className="dish-card-body"><div className="dish-card-title"><h3>{dish.name}</h3><strong>{dish.currency || 'EUR'} {Number(dish.price || 0).toFixed(2)}</strong></div><p>{dish.description ? <PlainText text={dish.description} /> : dish.ingredients || 'No description yet.'}</p><div className="dish-card-allergens">{(dish.allergenes || []).map((item) => <Tag key={item.id}>{item.name}</Tag>)}{!dish.allergenes?.length && <small>No allergens</small>}</div><Button onClick={() => openDish(dish)}>Edit dish</Button></div></article>)}{dishes.length === 0 && <p className="menu-empty-hint">No dishes yet.</p>}</div>
-      <div className="allergene-note"><div><strong>Allergens</strong><p>The allergens a dish must declare by EU law. Tick the ones in each dish when you edit it.</p><div>{allergenes.map((item) => <Tag key={item.id}>{item.name}</Tag>)}</div></div></div>
     </section>}
     <Modal title={dishModal?.mode === 'EDIT' ? 'Edit dish' : 'New dish'} open={Boolean(dishModal)} onCancel={() => !dishSaving && setDishModal(null)} footer={null} width={650} destroyOnHidden>
       {dishModal && <div className="dish-form"><div className="dish-photo-row"><div className="dish-photo-preview">{dishModal.imagePreview ? <img src={dishModal.imagePreview} alt="Dish preview" /> : null}</div><div><strong>Photo</strong><p>Guests see it next to the dish.</p><Upload accept="image/*" showUploadList={false} beforeUpload={uploadImage}><Button loading={dishModal.uploading}>{dishModal.imageId ? 'Replace photo' : 'Upload photo'}</Button></Upload></div></div>

@@ -216,11 +216,9 @@
 .menu-tabs button span { min-width:1.4rem; padding:.05rem .35rem; border-radius:999px; background:#eee7df; color:var(--mh-text); font-size:.75rem; text-align:center; }
 .menu-tabs button.active span { background:#76583e; color:white; }
 .menu-builder-layout { display:grid; grid-template-columns:minmax(16rem, .78fr) minmax(0, 2fr); align-items:start; gap:1.25rem; }
-.menu-sidebar,.menu-editor,.dish-library-panel { border:1px solid var(--mh-border); border-radius:var(--mh-radius); background:#fff; box-shadow:0 6px 22px rgb(52 35 21 / 4%); }
-.menu-sidebar { position:sticky; top:1rem; padding:1.35rem; }
-.menu-sidebar-heading,.menu-section-title,.dish-library-heading,.menu-editor-top,.menu-save-row,.dish-card-title { display:flex; align-items:center; justify-content:space-between; gap:1rem; }
-.menu-sidebar-heading > div,.menu-editor-top > div { display:flex; align-items:center; gap:.7rem; }
-.menu-sidebar-heading h2,.menu-editor-top h2,.dish-library-heading h2 { margin:0; font-size:1.15rem; }
+.menu-sidebar { position:sticky; top:1rem; }
+.menu-sidebar-heading,.dish-library-heading,.dish-card-title { display:flex; align-items:center; justify-content:space-between; gap:1rem; }
+.menu-sidebar-heading h2,.dish-library-heading h2 { margin:0; font-size:1.15rem; }
 .menu-sidebar-intro,.dish-library-heading p { margin:.5rem 0 1.1rem; color:var(--mh-muted); }
 .saved-menu-list { display:grid; gap:.6rem; }
 .saved-menu-card { display:grid; grid-template-columns:minmax(0,1fr); align-items:center; gap:.7rem; width:100%; padding:.85rem; border:1px solid #eee7df; border-radius:10px; background:#fffdfa; color:inherit; text-align:left; cursor:pointer; }
@@ -229,15 +227,11 @@
 .saved-menu-copy strong { overflow:hidden; color:var(--mh-text); text-overflow:ellipsis; white-space:nowrap; }
 .saved-menu-copy small { color:var(--mh-muted); font-size:.78rem; }
 .saved-menu-copy .saved-menu-notes { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.saved-menu-notes strong { color:inherit; }
 .menu-empty-hint { padding:1.25rem; border:1px dashed var(--mh-border); border-radius:10px; color:var(--mh-muted); text-align:center; }
-.menu-editor { overflow:hidden; }
-.menu-editor-top { align-items:flex-start; padding:1.5rem 1.65rem 1.15rem; background:#fcfaf7; border-bottom:1px solid #eee7df; }
-.menu-form-section { padding:1.45rem 1.65rem; border-bottom:1px solid #eee7df; }
-.menu-section-title { justify-content:flex-start; align-items:flex-start; margin-bottom:1rem; }
-.menu-section-title > div { flex:1; }
-.menu-section-title h3 { margin:.1rem 0; font-size:1.15rem; }
-.menu-section-title p { margin:.2rem 0 0; color:var(--mh-muted); font-size:.9rem; }
-.menu-section-title h3 em { display:inline-grid; min-width:1.3rem; padding:0 .25rem; border-radius:999px; background:#eee7df; color:var(--mh-muted); font:700 .72rem system-ui; text-align:center; vertical-align:middle; }
+/* the three steps of the editor are panels one under the other, as on the times page */
+.menu-editor { display:grid; gap:1.25rem; min-width:0; }
+.menu-editor .section-heading h2 em { display:inline-grid; min-width:1.3rem; padding:0 .25rem; border-radius:999px; background:#eee7df; color:var(--mh-muted); font:700 .72rem system-ui; text-align:center; vertical-align:middle; }
 .menu-fields,.dish-form { display:grid; gap:.9rem; }
 .pricing-toggle { display:flex; align-items:center; gap:.8rem; padding:.85rem; border:1px solid #eee7df; border-radius:10px; background:#fcfaf7; }
 .pricing-toggle > div { display:grid; flex:1; gap:.18rem; }
@@ -252,7 +246,7 @@
 .dish-option-copy { display:grid; min-width:0; gap:.18rem; }
 .dish-option-copy > small { color:var(--mh-muted); text-transform:capitalize; }
 .dish-allergens { display:flex; flex-wrap:wrap; gap:.15rem; }
-.dish-allergens .ant-tag,.dish-card-allergens .ant-tag,.allergene-note .ant-tag { margin:0; border:0; border-radius:99px; background:#f3eee8; color:#6b5140; font-size:.7rem; }
+.dish-allergens .ant-tag,.dish-card-allergens .ant-tag { margin:0; border:0; border-radius:99px; background:#f3eee8; color:#6b5140; font-size:.7rem; }
 .dish-price { color:#654328; font-weight:800; white-space:nowrap; }
 .slot-date-filter { max-width:15rem; margin-bottom:.7rem; }
 .menu-slot-list { display:grid; gap:.45rem; max-height:20rem; overflow:auto; }
@@ -260,11 +254,6 @@
 .slot-date-chip { padding:.35rem .5rem; border-radius:7px; background:#efe3d8; color:#724a2c; font-size:.75rem; font-weight:800; white-space:nowrap; }
 .slot-time-copy { display:grid; gap:.12rem; }
 .slot-time-copy small { color:var(--mh-muted); }
-.menu-save-row { padding:1rem 1.65rem; }
-/* as next to Save on the times page: the error fills the line up to the button */
-.menu-save-row > .form-error { flex:1; align-items:center; justify-content:flex-end; text-align:right; }
-.menu-save-row .ant-btn { min-width:10rem; }
-.dish-library-panel { padding:1.5rem; }
 .dish-library-heading { align-items:flex-start; margin-bottom:1rem; }
 .dish-library-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:1rem; }
 .dish-library-card { overflow:hidden; border:1px solid #eee7df; border-radius:12px; background:#fffdfa; }
@@ -281,9 +270,6 @@
 .dish-card-allergens { display:flex; flex-wrap:wrap; gap:.3rem; min-height:1.4rem; }
 .dish-card-allergens small { color:var(--mh-muted); }
 .dish-card-body .ant-btn { justify-self:start; }
-.allergene-note { display:flex; gap:.9rem; margin-top:1.5rem; padding:1rem; border-radius:10px; background:#f5f1eb; }
-.allergene-note p { margin:.25rem 0 .6rem; }
-.allergene-note > div > div { display:flex; flex-wrap:wrap; gap:.3rem; }
 .dish-photo-row { display:flex; align-items:center; gap:1rem; padding:.8rem; border:1px solid #eee7df; border-radius:10px; background:#fcfaf7; }
 .dish-photo-preview { display:grid; width:5rem; height:5rem; flex:none; place-items:center; overflow:hidden; border-radius:9px; background:#f0e8df; color:#744a2c; font-size:1.7rem; }
 .dish-photo-preview img { width:100%; height:100%; object-fit:cover; }
@@ -362,10 +348,15 @@
 .formatted-text > * + * { margin-top:.3rem; }
 .formatted-text ul { margin:0; padding-left:1.2rem; }
 /* the page loads no italic font and index.css turns the drawn one off, so here it is back on */
-.formatted-text em { font-synthesis:style; }
-.formatting-field { display:flex; flex-direction:column; gap:.4rem; }
-.formatting-toolbar { display:flex; flex-wrap:wrap; gap:.35rem; }
-.formatting-preview { display:grid; gap:.3rem; padding:.6rem .8rem; border:1px dashed var(--mh-border); border-radius:8px; background:#faf8f5; color:var(--mh-muted); font-weight:400; }
+.formatted-text em,.saved-menu-notes em { font-synthesis:style; }
+/* the buttons, the text and what guests see in one box, with the border and focus of the other fields */
+.formatting-field { display:flex; flex-direction:column; overflow:hidden; border:1px solid #c9bdaf; border-radius:12px; background:#fff; transition:border-color .2s,box-shadow .2s; }
+.formatting-field:hover { border-color:#876244; }
+.formatting-field:focus-within { border-color:var(--mh-primary); box-shadow:0 0 0 2px rgb(39 24 5 / 32%); }
+/* the box already shows the focus, a second line around the text was too much */
+.formatting-field textarea.ant-input { outline:none; }
+.formatting-toolbar { display:flex; flex-wrap:wrap; gap:.15rem; padding:.3rem .45rem; border-bottom:1px solid #eee7df; background:#fcfaf7; }
+.formatting-preview { display:grid; gap:.2rem; padding:.55rem .8rem; border-top:1px dashed var(--mh-border); background:#fcfaf7; color:var(--mh-muted); font-weight:400; }
 .dish-detail-section { padding-top:.75rem; border-top:1px solid #eee7df; }
 .dish-detail-section p { margin:.3rem 0 0; color:var(--mh-muted); line-height:1.5; }
 .dish-allergen-warning { padding:1rem; border:1px solid #e5c794; border-radius:9px; background:#fff8e9; }
@@ -384,18 +375,13 @@
   .menu-tabs { border-radius:12px; }
   .menu-tabs button { flex:1; justify-content:center; padding:.65rem .45rem; font-size:.82rem; }
   .menu-builder-layout { gap:.8rem; }
-  .menu-form-section,.menu-editor-top,.menu-save-row,.menu-sidebar,.dish-library-panel { padding:1rem; }
   .saved-menu-list,.dish-library-grid { grid-template-columns:1fr; }
-  .menu-section-title { flex-wrap:wrap; }
-  .menu-section-title > .ant-btn { margin-left:2.7rem; }
   .menu-dish-option { grid-template-columns:auto 2.8rem minmax(0,1fr); gap:.5rem; }
   .menu-dish-option > img,.dish-thumb-placeholder { width:2.8rem; height:2.8rem; }
   .dish-price { grid-column:3; }
   .menu-slot-option { grid-template-columns:auto minmax(0,1fr); }
   .slot-date-chip { grid-column:2; justify-self:start; grid-row:1; }
   .slot-time-copy { grid-column:2; grid-row:2; }
-  .menu-save-row { align-items:flex-start; flex-direction:column; }
-  .menu-save-row .ant-btn { width:100%; }
   .allergene-options,.price-fields { grid-template-columns:1fr; }
   .meal-date-panel { align-items:flex-start; flex-direction:column; padding:1rem; }
   .meal-date-controls { flex-wrap:wrap; }
@@ -1174,7 +1160,9 @@
 main.slot-page,
 main.booking-page,
 main.reservation-history-page,
-main.availability-page {
+main.availability-page,
+main.menu-management-page,
+main.meal-times-page {
   padding-top: 1.75rem;
 }
 

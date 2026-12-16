@@ -1,5 +1,6 @@
 import { useRef } from 'react'
-import { Button, Input } from 'antd'
+import { BoldOutlined, ItalicOutlined, MenuUnfoldOutlined, UnorderedListOutlined } from '@ant-design/icons'
+import { Button, Input, Tooltip } from 'antd'
 
 // MH-10, clarification of the PO: the menu texts can have bold, italic and lists with sub-items.
 // They are kept as plain text with a small part of Markdown, **bold**, *italic*, "- item" and "  - sub-item",
@@ -35,6 +36,11 @@ function FormattedText({ text, className = '' }) {
 // one line without the marks, for the short previews of the staff pages
 export function PlainText({ text }) {
   return text.replaceAll('*', '').replace(/^\s*- /gm, '')
+}
+
+// only the first line, with its bold and italic, for the saved menus of the staff page
+export function FirstLine({ text }) {
+  return inline(text.split('\n').find((line) => line.trim())?.replace(/^\s*- /, '') ?? '')
 }
 
 // a text area with the buttons that write the marks around the selected text or in front of the selected lines
@@ -75,12 +81,12 @@ export function FormattingTextArea({ value, onChange, ...props }) {
 
   return <div className="formatting-field">
     <div className="formatting-toolbar" role="toolbar" aria-label="Formatting">
-      <Button size="small" onClick={() => wrap(2)}>Bold</Button>
-      <Button size="small" onClick={() => wrap(1)}>Italic</Button>
-      <Button size="small" onClick={() => listItems('- ')}>List</Button>
-      <Button size="small" onClick={() => listItems('  - ')}>Sub-item</Button>
+      <Tooltip title="Bold"><Button type="text" size="small" icon={<BoldOutlined />} aria-label="Bold" onClick={() => wrap(2)} /></Tooltip>
+      <Tooltip title="Italic"><Button type="text" size="small" icon={<ItalicOutlined />} aria-label="Italic" onClick={() => wrap(1)} /></Tooltip>
+      <Tooltip title="List"><Button type="text" size="small" icon={<UnorderedListOutlined />} aria-label="List" onClick={() => listItems('- ')} /></Tooltip>
+      <Tooltip title="Sub-item"><Button type="text" size="small" icon={<MenuUnfoldOutlined />} aria-label="Sub-item" onClick={() => listItems('  - ')} /></Tooltip>
     </div>
-    <Input.TextArea ref={ref} value={value} onChange={(event) => onChange(event.target.value)} {...props} />
+    <Input.TextArea ref={ref} variant="borderless" value={value} onChange={(event) => onChange(event.target.value)} {...props} />
     <div className="formatting-preview" aria-live="polite">
       <span className="field-hint">What guests see</span>
       {value.trim() ? <FormattedText text={value} /> : <span className="field-hint">Nothing yet.</span>}
