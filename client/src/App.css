@@ -795,6 +795,20 @@
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 
+  /* the five of the staff in three and two: in one row they got too narrow, four and one made the page scroll */
+  .role-home-actions:has(> :nth-child(5)) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  /* and with less room above the title, so the two rows fit a laptop screen without scrolling */
+  .role-home-page:has(.role-home-actions > :nth-child(5)) {
+    padding-top: clamp(2.5rem, 5vh, 8rem);
+  }
+
+  .role-home-page:has(.role-home-actions > :nth-child(5)) .role-home-actions {
+    margin-top: 1.5rem;
+  }
+
   .role-home-card {
     min-height: 0;
     grid-template-columns: 1fr;
