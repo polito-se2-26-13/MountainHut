@@ -174,8 +174,11 @@ function StaffMenuManagementPage() {
   }
 
   if (!session?.isAuthenticated || !staffRoles.has(session.userProfile.role)) return <Navigate to="/login" replace />
-  const imageUrl = (dish) => dish.image?.id || dish.imageId ? `/api/images/${dish.image?.id ?? dish.imageId}` : ''
 
+  return <MenuManagementView {...{ activeTab, setActiveTab, loading, menus, dishes, slots, startNewMenu, editMenu, editor, setEditor, visibleDishes, openDish, query, setQuery, visibleSlots, filterDate, setFilterDate, error, saving, saveMenu, dishModal, setDishModal, dishSaving, uploadImage, allergenes, saveDish, slotChoice, setSlotChoice }} />
+}
+
+function MenuManagementView({ activeTab, setActiveTab, loading, menus, dishes, slots, startNewMenu, editMenu, editor, setEditor, visibleDishes, openDish, query, setQuery, visibleSlots, filterDate, setFilterDate, error, saving, saveMenu, dishModal, setDishModal, dishSaving, uploadImage, allergenes, saveDish, slotChoice, setSlotChoice }) {
   return <main className="page menu-management-page">
     <header className="slot-page-header">
       <div><h1>Menus &amp; dishes</h1><p className="form-intro">Put the dishes of the hut into menus and choose the service times that serve them.</p></div>
@@ -184,7 +187,8 @@ function StaffMenuManagementPage() {
       <button type="button" className={activeTab === 'MENU_BUILDER' ? 'active' : ''} onClick={() => setActiveTab('MENU_BUILDER')}>Menus <span>{menus.length}</span></button>
       <button type="button" className={activeTab === 'DISH_LIBRARY' ? 'active' : ''} onClick={() => setActiveTab('DISH_LIBRARY')}>Dishes <span>{dishes.length}</span></button>
     </nav>
-    {loading ? <output className="availability-empty">Loading the menus and dishes…</output> : activeTab === 'MENU_BUILDER' ? <div className="menu-builder-layout">
+    {loading && <output className="availability-empty">Loading the menus and dishes…</output>}
+    {!loading && activeTab === 'MENU_BUILDER' && <div className="menu-builder-layout">
       <aside className="menu-sidebar slot-panel">
         <div className="menu-sidebar-heading"><h2>Saved menus</h2><Button onClick={startNewMenu}>+ New</Button></div>
         <p className="menu-sidebar-intro">Open a menu to change it, or start a new one.</p>
@@ -217,12 +221,13 @@ function StaffMenuManagementPage() {
           <label className="form-field slot-date-filter"><span>Date</span><DatePicker className="mh-control" format={DATE_INPUT_FORMATS} value={filterDate ? dayjs(filterDate) : null} disabledDate={(day) => day.isBefore(dayjs(localDateString()), 'day')} onChange={(day) => setFilterDate(day ? day.format('YYYY-MM-DD') : '')} /></label>
           <div className="menu-slot-list">{visibleSlots.map((slot) => { const id = Number(getSlotId(slot)); const checked = editor.selectedSlotIds.includes(id); const fixedRef = slot.fixed_menu_id ?? slot.fixedMenuId ?? slot.fixedMenu?.id; const alaCarteRef = slot.alacarte_menu_id ?? slot.alacarteMenuId ?? slot.aLaCarteMenuId ?? slot.aLaCarteMenu?.id ?? slot.alacarteMenu?.id; const boundId = editor.isFixed ? fixedRef : alaCarteRef; const canSelect = !boundId || Number(boundId) === Number(editor.menuId);
             return <label key={id} className="menu-slot-option"><Checkbox disabled={!canSelect} checked={checked} onChange={(e) => setEditor({ ...editor, selectedSlotIds: e.target.checked ? [...new Set([...editor.selectedSlotIds, id])] : editor.selectedSlotIds.filter((value) => value !== id) })} />
-              <span className="slot-date-chip">{slotDate(slot) ? formatDate(slotDate(slot)) : 'Service'}</span><span className="slot-time-copy"><strong>{getSlotStart(slot)} – {getSlotEnd(slot)}</strong><small>{boundId ? (Number(boundId) === Number(editor.menuId) ? 'This menu is assigned' : 'Another menu is assigned') : 'No menu yet'}</small></span></label>
+              <span className="slot-date-chip">{slotDate(slot) ? formatDate(slotDate(slot)) : 'Service'}</span><span className="slot-time-copy"><strong>{getSlotStart(slot)} – {getSlotEnd(slot)}</strong><small>{menuAssignmentLabel(boundId, editor.menuId)}</small></span></label>
           })}{visibleSlots.length === 0 && <p className="menu-empty-hint">No service times{filterDate ? ' on this date' : ' found'}.</p>}</div>
           <footer className="slot-form-footer"><p className="field-error form-error" role="alert">{error}</p><Button className="submit-button save-slot-button" type="primary" loading={saving} onClick={() => void saveMenu()}>Save menu</Button></footer>
         </section>
       </div>
-    </div> : <section className="dish-library-panel slot-panel"><div className="dish-library-heading"><div><h2>Dishes &amp; allergens</h2><p>The dishes of the hut, ready to go into menus.</p></div><Button onClick={() => openDish()}>+ New dish</Button></div>
+    </div>}
+    {!loading && activeTab === 'DISH_LIBRARY' && <section className="dish-library-panel slot-panel"><div className="dish-library-heading"><div><h2>Dishes &amp; allergens</h2><p>The dishes of the hut, ready to go into menus.</p></div><Button onClick={() => openDish()}>+ New dish</Button></div>
       <div className="dish-library-grid">{dishes.map((dish) => <article className="dish-library-card" key={dish.id}><div className="dish-card-image">{imageUrl(dish) ? <img src={imageUrl(dish)} alt={dish.name} /> : null}<Tag>{String(dish.category || 'OTHER').replaceAll('_', ' ').toLowerCase()}</Tag></div><div className="dish-card-body"><div className="dish-card-title"><h3>{dish.name}</h3><strong>{dish.currency || 'EUR'} {Number(dish.price || 0).toFixed(2)}</strong></div><p>{dish.description ? <PlainText text={dish.description} /> : dish.ingredients || 'No description yet.'}</p><div className="dish-card-allergens">{(dish.allergenes || []).map((item) => <Tag key={item.id}>{item.name}</Tag>)}{!dish.allergenes?.length && <small>No allergens</small>}</div><Button onClick={() => openDish(dish)}>Edit dish</Button></div></article>)}{dishes.length === 0 && <p className="menu-empty-hint">No dishes yet.</p>}</div>
     </section>}
     <Modal title={dishModal?.mode === 'EDIT' ? 'Edit dish' : 'New dish'} open={Boolean(dishModal)} onCancel={() => !dishSaving && setDishModal(null)} footer={null} width={650} destroyOnHidden>
@@ -248,6 +253,16 @@ function StaffMenuManagementPage() {
       </div>}
     </Modal>
   </main>
+}
+
+function imageUrl(dish) {
+  const id = dish.image?.id ?? dish.imageId
+  return id ? `/api/images/${id}` : ''
+}
+
+function menuAssignmentLabel(boundId, menuId) {
+  if (!boundId) return 'No menu yet'
+  return Number(boundId) === Number(menuId) ? 'This menu is assigned' : 'Another menu is assigned'
 }
 
 function blankMenu() { return { mode: 'NEW', menuId: null, name: '', isFixed: false, price: '', currency: 'EUR', notes: '', selectedDishIds: [], selectedSlotIds: [], initialSnapshot: { dishIds: [], slotIds: [] } } }
