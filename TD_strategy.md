@@ -8,7 +8,8 @@ Project on SonarCloud: https://sonarcloud.io/project/overview?id=polito-se2-26-1
 
 - SonarCloud analyses `dev`, `main` and every pull request, with the "Sonar way" quality gate on the new code. The analysis runs in GitHub Actions together with the backend tests, so SonarCloud also shows how much of the server code they cover. Nobody has to run anything by hand.
 - A pull request goes into `dev` or `main` only with the approval of another member and with the backend tests green. GitHub enforces these two rules.
-- The quality gate is a rule of the team: the reviewer reads the analysis in the pull request, and a pull request with the gate failed is not merged. What SonarCloud finds in a pull request is fixed in the same pull request before the merge, as in #72, where the gate failed on the reliability and security of the new code and a later commit of the same pull request fixed it.
+- The quality gate counts on the release pull request from `dev` to `main`, where the reviewer reads the analysis. What SonarCloud finds there is fixed on `dev` when there is time before the release, otherwise it goes into the technical debt task of the next sprint.
+- On the pull requests towards `dev` the gate is often red only for the coverage, because the tests of a story are a task of their own and arrive after its code. This red does not stop the merge, but the reviewer still reads the new issues and asks to fix the bugs and vulnerabilities in the same pull request, as in #72, where a later commit fixed the reliability and security of the new code.
 - At the sprint planning we look at the open issues of `main` and decide which ones go into the sprint.
 - In the retrospective we report the hours estimated and spent on the technical debt.
 
@@ -31,5 +32,4 @@ These are not decided yet, we will talk about them at the next sprint planning.
 
 - Estimate the task from the effort SonarCloud shows for each issue, plus the time to test and review the fix.
 - Write the numbers of SonarCloud before and after the sprint in each retrospective, ratings and open issues.
-- Add the SonarCloud check to the required checks of `dev` and `main`, next to the backend tests, so that the quality gate is enforced by GitHub and not only by the reviewer.
 - When an issue is not a real problem, mark it in SonarCloud as false positive or accepted, with the reason written, and let the reviewer check it.
