@@ -20,6 +20,7 @@ function getAccountLinks(pathname, role) {
   ]
   return [
     { label: 'Reserve for a hiker', to: '/employee/reservations/new' },
+    { label: 'Manage reservations', to: '/employee/reservations' },
     { label: 'Times & tables', to: '/employee/slots' },
     { label: 'Occupancy', to: '/employee/occupancy' },
     { label: 'Menus & dishes', to: '/employee/menus' },

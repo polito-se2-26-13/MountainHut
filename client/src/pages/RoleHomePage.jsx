@@ -9,7 +9,7 @@ const roleByPath = {
 
 // small coloured drawings of the actions, in SVG so they look the same in every font
 function Icon({ children }) {
-  return <svg width="40" height="40" viewBox="0 0 48 48">{children}</svg>
+  return <svg aria-hidden="true" width="40" height="40" viewBox="0 0 48 48">{children}</svg>
 }
 
 const icons = {
@@ -85,6 +85,7 @@ const roleHomeContent = {
     kicker: 'STAFF',
     actions: [
       { title: 'Reserve for a hiker', description: 'Book for someone at the door or on the phone.', to: '/employee/reservations/new', icon: 'person' },
+      { title: 'Manage reservations', description: 'Find bookings and make on-site changes.', to: '/employee/reservations', icon: 'list' },
       { title: 'Times & tables', description: 'Open service times and choose their tables.', to: '/employee/slots', icon: 'tables' },
       { title: 'Occupancy', description: 'See booked and remaining seats for every service time.', to: '/employee/occupancy', icon: 'clock' },
       { title: 'Menus & dishes', description: 'Build menus, manage dishes and assign future service times.', to: '/employee/menus', icon: 'meal' },
@@ -94,6 +95,7 @@ const roleHomeContent = {
     kicker: 'WARDEN',
     actions: [
       { title: 'Reserve for a hiker', description: 'Book for someone at the door or on the phone.', to: '/employee/reservations/new', icon: 'person' },
+      { title: 'Manage reservations', description: 'Find bookings and make on-site changes.', to: '/employee/reservations', icon: 'list' },
       { title: 'Times & tables', description: 'Open service times and choose their tables.', to: '/employee/slots', icon: 'tables' },
       { title: 'Occupancy', description: 'See booked and remaining seats for every service time.', to: '/employee/occupancy', icon: 'clock' },
       { title: 'Menus & dishes', description: 'Build menus, manage dishes and assign future service times.', to: '/employee/menus', icon: 'meal' },

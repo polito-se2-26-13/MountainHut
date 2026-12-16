@@ -37,6 +37,19 @@
   list-style: none;
 }
 
+.staff-reservation-search { padding: 1.5rem; }
+.staff-search-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 1rem; }
+.staff-search-actions { display: flex; justify-content: flex-end; align-items: center; gap: 1rem; margin-top: 1rem; }
+.staff-search-actions .field-error { flex: 1; margin: 0; }
+
+@media (max-width: 800px) {
+  .staff-search-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 520px) {
+  .staff-search-grid { grid-template-columns: 1fr; }
+  .staff-search-actions { align-items: stretch; flex-direction: column; }
+}
+
 /* one header for the pages of the hiker and of the staff, with the photo of this login, so they do not look like another site */
 .reservation-history-header,
 .booking-header,
@@ -207,6 +220,22 @@
   visibility: hidden;
   opacity: 0;
   transition: opacity 300ms ease, visibility 0s 300ms;
+}
+
+/* the bookings found, under the date of their day: the hiker's card with the time in the tile, needs and status as plain text */
+.staff-management-results { display: grid; margin-top: 1.25rem; }
+.staff-management-results h2 { margin: 1.75rem 0 .65rem; font-size: 1.35rem; }
+.staff-management-results h2:first-child { margin-top: 0; }
+.staff-booking-list { gap: .75rem; margin: 0; }
+.staff-booking-list li { grid-template-columns: auto minmax(0, 1fr) auto; }
+.staff-booking-list .reservation-day { width: 5rem; }
+.staff-booking-list .reservation-day span { text-transform: none; letter-spacing: 0; }
+.staff-booking-list small, .staff-booking-needs { font-size: .875rem; }
+.staff-booking-needs b { color: #8a4b0b; white-space: nowrap; }
+.staff-booking-closed { font-weight: 700; }
+/* on a phone the button goes under the card, as in the hiker's history */
+@media (max-width: 760px) {
+  .staff-booking-list li { grid-template-columns: auto minmax(0, 1fr); align-items: start; }
 }
 
 /* Staff menu workbench */
@@ -764,6 +793,20 @@
   .role-home-actions {
     width: 100%;
     grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  /* the five of the staff in three and two: in one row they got too narrow, four and one made the page scroll */
+  .role-home-actions:has(> :nth-child(5)) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  /* and with less room above the title, so the two rows fit a laptop screen without scrolling */
+  .role-home-page:has(.role-home-actions > :nth-child(5)) {
+    padding-top: clamp(2.5rem, 5vh, 8rem);
+  }
+
+  .role-home-page:has(.role-home-actions > :nth-child(5)) .role-home-actions {
+    margin-top: 1.5rem;
   }
 
   .role-home-card {

@@ -324,7 +324,8 @@ class ReservationRepository:
                 query=query.where(ReservationDAO.party_size<=filter.partySizeMax)
 
             if filter.contactName:
-                query=query.where(ReservationDAO.contact_name.ilike(f"{filter.contactName}"))
+                # a part of the name, in any case, as the staff type it in the search of Manage reservations; % and _ count as letters
+                query=query.where(ReservationDAO.contact_name.icontains(filter.contactName, autoescape=True))
             
             if filter.contactMail:
                 query=query.where(ReservationDAO.contact_email.ilike(f"{filter.contactMail}"))
