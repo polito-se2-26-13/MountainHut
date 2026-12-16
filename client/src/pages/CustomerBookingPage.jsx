@@ -7,6 +7,7 @@ import { useAuth } from '../auth/AuthContext.jsx'
 import DishDetailModal from '../components/DishDetailModal.jsx'
 import FormattedText from '../components/FormattedText.jsx'
 import RequirementsEditor, { requirementsBody } from '../components/RequirementsEditor.jsx'
+import { courseRank } from '../utils/courses.js'
 import { DATE_INPUT_FORMATS, formatDate, formatSlotLabel, formatTimeRange, getSlotEnd, getSlotId, getSlotStart, isAtLeast, localDateString, normalizeSlots } from '../utils/slots.js'
 import { emailPattern } from '../utils/validation.js'
 
@@ -519,7 +520,7 @@ function MenuSlotPreview({ selectedSlot, loading, preview, onDishClick }) {
 }
 
 function CompactMenu({ menu, fixed = false, dishesById, onDishClick }) {
-  const dishes = menuDishes(menu, dishesById)
+  const dishes = menuDishes(menu, dishesById).sort((a, b) => courseRank(a.category) - courseRank(b.category))
   const type = fixed ? 'FIXED' : 'ALACARTE'
   return <section className="booking-compact-menu">
     <div className="booking-compact-menu-heading"><div><strong>{menu.name}</strong><span>{fixed ? 'Fixed price menu' : 'À la carte'}</span></div>{fixed && <b>{menu.currency || 'EUR'} {Number(menu.price || 0).toFixed(2)}</b>}</div>

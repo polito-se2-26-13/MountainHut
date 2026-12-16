@@ -51,11 +51,12 @@ test('an employee changes a menu served on two days for the second day only, and
   await expect(page.getByRole('button', { name: /Alpine Sunday lunch/ })).toBeVisible()
   await expect(page.getByRole('button', { name: /^Alpine lunch/ })).toBeVisible()
 
+  // the day buttons are found by their date, as the sample data counts the days in UTC and the page in local time
   await page.goto('/meals')
-  await page.getByRole('button', { name: 'Next day' }).click()
+  await page.getByRole('button', { name: dayjs(daysFromToday(1)).format('ddd D MMM YYYY') }).click()
   await expect(page.getByRole('heading', { name: 'Alpine lunch', exact: true })).toBeVisible()
   await expect(page.locator('.meal-menu-notes strong')).toHaveText('Wine and water included')
   await expect(page.locator('.meal-menu-notes li li')).toHaveText('Water')
-  await page.getByRole('button', { name: 'Next day' }).click()
+  await page.getByRole('button', { name: dayjs(daysFromToday(2)).format('ddd D MMM YYYY') }).click()
   await expect(page.getByRole('heading', { name: 'Alpine Sunday lunch', exact: true })).toBeVisible()
 })

@@ -281,12 +281,19 @@
 .dish-modal-actions { display:flex; justify-content:flex-end; gap:.6rem; margin-top:.4rem; }
 
 /* Public meal times and menu browsing */
-.meal-date-panel { display:flex; align-items:center; justify-content:space-between; gap:1.5rem; margin-bottom:2rem; padding:1.1rem 1.4rem; border:1px solid var(--mh-border); border-radius:12px; background:#fff; }
-.meal-date-copy { display:grid; gap:.16rem; }
-.meal-date-copy strong { font-family:var(--mh-font-title); font-size:1.4rem; }
-.meal-date-copy small { color:var(--mh-muted); }
-.meal-date-controls { display:flex; align-items:center; gap:.45rem; }
-.meal-date-controls .ant-picker { width:10.5rem; }
+.meal-date-panel { display:flex; align-items:center; gap:.6rem; margin-bottom:2rem; padding:1rem 1.25rem; border:1px solid var(--mh-border); border-radius:12px; background:#fff; }
+/* the chosen day in wood like the chosen filter; the meals and the menu mark in small type under the date */
+.meal-week { display:grid; flex:1; min-width:0; grid-template-columns:repeat(7,minmax(0,1fr)); gap:.4rem; }
+.meal-week button { display:grid; justify-items:center; gap:.1rem; min-width:0; padding:.45rem .3rem; border:1px solid var(--mh-border); border-radius:12px; background:#fff; color:var(--mh-text); font:inherit; line-height:1.15; cursor:pointer; }
+.meal-week button:hover { border-color:#a57955; }
+.meal-week button.active { border-color:var(--mh-wood); background:var(--mh-wood); color:#fff; }
+.meal-week small { color:var(--mh-muted); font-size:.75rem; }
+.meal-week em { max-width:100%; overflow:hidden; color:var(--mh-muted); font-size:.72rem; font-style:normal; text-overflow:ellipsis; white-space:nowrap; }
+.meal-week button.active small,.meal-week button.active em { color:#eadfd4; }
+.meal-week i { margin-top:.15rem; padding:0 .4rem; border-radius:99px; background:#e7f0e8; color:#2f6b3a; font-size:.68rem; font-style:normal; font-weight:700; }
+.meal-week i.empty { visibility:hidden; }
+.meal-calendar-button { flex:none; }
+.meal-calendar { width:18rem; }
 .meal-results-heading { display:flex; align-items:flex-end; justify-content:space-between; margin-bottom:.7rem; }
 .meal-results-heading h2 { margin:.2rem 0 0; font-size:1.8rem; }
 .meal-filters { display:flex; flex-wrap:wrap; gap:.4rem; margin-bottom:1rem; }
@@ -300,12 +307,15 @@
 .meal-time > div { display:grid; gap:.05rem; }
 .meal-time strong { font-family:var(--mh-font-title); font-size:1.35rem; }
 .meal-time > div > span { color:var(--mh-muted); font-size:.82rem; text-transform:capitalize; }
-.meal-slot-status { display:flex; align-items:center; gap:.7rem; }
+.meal-slot-status { display:flex; flex-wrap:wrap; align-items:center; justify-content:flex-end; gap:.7rem; }
+.meal-slot-note { color:var(--mh-muted); font-size:.85rem; }
 .meal-slot-status .ant-tag { margin:0; border:0; border-radius:99px; font-size:.7rem; font-weight:800; letter-spacing:.06em; }
-.meal-slot-status .status-open { background:#e4efe5; color:#2f6b3a; }
 .meal-slot-status .status-closed { background:#eeeae6; color:#61574d; }
 .meal-seats { color:#2f6b3a; font-size:.83rem; font-weight:700; }
 .meal-menu-columns { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.8rem; padding:1rem; }
+/* a menu on its own takes the whole width, with its courses side by side */
+.meal-menu-card:only-child { display:grid; grid-column:1/-1; grid-template-columns:repeat(2,minmax(0,1fr)); align-content:start; column-gap:2rem; }
+.meal-menu-card:only-child > :not(.meal-dish-group) { grid-column:1/-1; }
 .meal-menu-card { min-width:0; padding:1rem; border:1px solid #e8dfd5; border-radius:10px; background:#fffdfa; }
 .meal-menu-card.fixed { border-color:#d4b69c; background:linear-gradient(145deg,#fffdfa,#f9f1e9); }
 .meal-menu-card-head { display:flex; align-items:flex-start; justify-content:space-between; gap:.7rem; padding-bottom:.7rem; border-bottom:1px solid #eee7df; }
@@ -319,7 +329,8 @@
 .dish-category-label { display:block; color:var(--mh-muted); font-size:.8rem; font-weight:700; }
 .dish-category-label::first-letter { text-transform:uppercase; }
 .meal-dish-list { display:grid; }
-.meal-dish-row { display:grid; grid-template-columns:2.7rem minmax(0,1fr) auto; align-items:center; gap:.6rem; width:100%; padding:.55rem 0; border:0; border-bottom:1px solid #f0ebe6; background:transparent; color:inherit; text-align:left; cursor:pointer; }
+.meal-dish-row { display:grid; grid-template-columns:2.7rem minmax(0,1fr) auto; align-items:center; gap:.6rem; width:100%; padding:.55rem 0; border:0; border-bottom:1px solid #f0ebe6; background:transparent; color:inherit; font:inherit; text-align:left; cursor:pointer; }
+.meal-dish-row.no-photo { grid-template-columns:minmax(0,1fr) auto; }
 .meal-dish-row:last-child { border-bottom:0; }
 .meal-dish-row > img,.meal-dish-thumb-fallback { width:2.7rem; height:2.7rem; border-radius:7px; object-fit:cover; }
 .meal-dish-thumb-fallback { display:grid; place-items:center; background:#f0e8df; color:#744a2c; }
@@ -331,7 +342,6 @@
 .meal-dish-price { color:#654328; font-size:.8rem; white-space:nowrap; }
 .menu-dishes-unavailable { margin:.8rem 0 0; color:var(--mh-muted); font-size:.85rem; }
 .meal-not-published { display:flex; grid-column:1/-1; margin:0; align-items:center; gap:.8rem; padding:1.2rem; border:1px dashed #d9d2ca; border-radius:9px; background:#f8f6f3; color:var(--mh-muted); }
-.meal-slot-footer { display:flex; align-items:center; justify-content:space-between; gap:1rem; padding:.8rem 1.25rem; border-top:1px solid #eee7df; color:var(--mh-muted); font-size:.85rem; }
 .meal-error { display:flex; align-items:center; justify-content:space-between; gap:1rem; padding:1rem; border:1px solid #ecc7c2; border-radius:9px; background:#fff3f1; color:#8d2a20; }
 .dish-detail-content { margin:-1.5rem; }
 .dish-detail-photo { height:16rem; overflow:hidden; background:#efe7de; }
@@ -369,7 +379,7 @@
   .menu-sidebar { position:static; }
   .saved-menu-list { grid-template-columns:repeat(2,minmax(0,1fr)); }
   .dish-library-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
-  .meal-menu-columns { grid-template-columns:1fr; }
+  .meal-menu-columns,.meal-menu-card:only-child { grid-template-columns:1fr; }
 }
 @media (max-width: 600px) {
   .menu-tabs { border-radius:12px; }
@@ -383,14 +393,19 @@
   .slot-date-chip { grid-column:2; justify-self:start; grid-row:1; }
   .slot-time-copy { grid-column:2; grid-row:2; }
   .allergene-options,.price-fields { grid-template-columns:1fr; }
-  .meal-date-panel { align-items:flex-start; flex-direction:column; padding:1rem; }
-  .meal-date-controls { flex-wrap:wrap; }
-  .meal-date-controls .ant-picker { width:9.5rem; }
+  /* on a phone a day shows its weekday and number, and a dot when a menu is out */
+  .meal-date-panel { gap:.4rem; padding:.75rem; }
+  .meal-week { gap:.25rem; }
+  .meal-week button { padding:.4rem .1rem; }
+  .meal-week small { font-size:.66rem; }
+  .meal-week strong span,.meal-week em { display:none; }
+  .meal-week i { width:7px; height:7px; padding:0; border-radius:50%; background:#2f6b3a; font-size:0; }
+  .meal-week button.active i { background:#a8d5b0; }
   .meal-slot-header { align-items:flex-start; flex-direction:column; }
   .meal-menu-columns { padding:.65rem; }
   .meal-menu-card { padding:.8rem; }
-  .meal-slot-footer { align-items:flex-start; flex-direction:column; }
-  .meal-slot-footer .ant-btn { width:100%; }
+  .meal-slot-status { width:100%; justify-content:flex-start; }
+  .meal-slot-status .ant-btn { width:100%; }
   .meal-results-heading { align-items:flex-start; flex-direction:column; gap:.6rem; }
   .dish-detail-content { margin:-1rem; }
   .dish-detail-photo { height:12rem; }
@@ -1517,7 +1532,7 @@ main.meal-times-page {
 .booking-compact-menu-heading strong { color:var(--mh-text); font-size:.9rem; line-height:1.25; }
 .booking-compact-menu-heading b { color:#654328; font-size:.78rem; white-space:nowrap; }
 .booking-compact-menu-notes { margin:0; padding:.45rem .75rem 0; color:var(--mh-muted); font-size:.77rem; }
-.booking-compact-dish { display:flex; width:100%; align-items:center; justify-content:space-between; gap:.5rem; padding:.55rem .75rem; border:0; border-top:1px solid #f0ebe6; background:transparent; color:inherit; text-align:left; cursor:pointer; }
+.booking-compact-dish { display:flex; width:100%; align-items:center; justify-content:space-between; gap:.5rem; padding:.55rem .75rem; border:0; border-top:1px solid #f0ebe6; background:transparent; color:inherit; font:inherit; text-align:left; cursor:pointer; }
 .booking-compact-dish:hover,.booking-compact-dish:focus-visible { background:#f8f2eb; }
 .booking-compact-dish-copy { display:grid; min-width:0; gap:.16rem; }
 .booking-compact-dish-copy strong { overflow:hidden; color:var(--mh-text); font-size:.82rem; text-overflow:ellipsis; white-space:nowrap; }
