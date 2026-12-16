@@ -62,6 +62,8 @@ def test_slots_of_a_date_are_listed_as_the_pages_read_them(client, db):
         "startTime": "12:00",
         "endTime": "13:00",
         "mealType": None,
+        "fixedMenuId": None,
+        "alacarteMenuId": None,
         "tables": [{"tableNumber": "T1", "seats": 4}, {"tableNumber": "T2", "seats": 2}],
     }]
 

@@ -85,6 +85,8 @@ class ReservationRepository:
             "end_time": slot.end_time.strftime("%H:%M"),
             "meal_type": slot.meal_type,
             "status": slot.status,
+            "fixed_menu_id": slot.menu_set,
+            "alacarte_menu_id": slot.menu_carte,
             "total_capacity": total_capacity,
             "reserved_seats": reserved_seats,
             "remaining_seats": remaining_seats,

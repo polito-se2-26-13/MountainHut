@@ -90,9 +90,8 @@ class MenuController():
     async def get_dishes(self,dishIds:list[int]|None)->list[DishResponse]:
         response=[]
         image_controller = ImageController()
+        # no dishes yet is an empty list, as for the menus, so the menu page can still load
         result=await self.repo.get_dishes(dishIds)
-        if not result:
-            raise NotFoundError("any dishes found")
         for r in result:
             try:
                 if r.imageId !=None:

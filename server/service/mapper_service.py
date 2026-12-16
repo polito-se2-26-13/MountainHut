@@ -82,6 +82,8 @@ def slots_details_to_response(slots:list[tuple[TimeSlotDAO, list[Table]]])->list
             startTime=slot.start_time.strftime("%H:%M"),
             endTime=slot.end_time.strftime("%H:%M"),
             mealType=slot.meal_type,
+            fixedMenuId=slot.menu_set,
+            alacarteMenuId=slot.menu_carte,
             tables=tables
         ))
     return results
