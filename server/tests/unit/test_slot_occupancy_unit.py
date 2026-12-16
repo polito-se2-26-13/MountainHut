@@ -1,3 +1,9 @@
+"""
+Unit tests for monitoring slot occupancy (MH-12):
+capacity and occupancy calculations of TimeSlotDAO,
+and occupancy formatting and retrieval methods of ReservationRepository,
+using mocked database sessions to isolate database interactions.
+"""
 from types import SimpleNamespace
 from unittest.mock import AsyncMock
 from datetime import date
@@ -5,7 +11,10 @@ from unittest.mock import MagicMock
 import pytest
 
 from server.models.DAO.time_slot import TimeSlotDAO, SlotTableDAO
-from server.models.DAO.reservation import ReservationDAO
+from server.models.DAO.reservation import (
+    ReservationDAO,
+    ReservationTableAssignmentDAO,
+)
 from server.models.enum.reservation_status import ReservationStatus
 from server.repositories.reservation_repository import ReservationRepository
 
@@ -186,7 +195,7 @@ async def test_get_slots_occupancy_returns_empty_list():
     repository._get_session = AsyncMock()
     repository._get_session.return_value.__aenter__.return_value = session
 
-    # Mock get_slot_occupancy，方便验证它是否被调用
+    # Mock get_slot_occupancy
     repository.get_slot_occupancy = AsyncMock()
 
     result = await repository.get_slots_occupancy()
@@ -232,3 +241,48 @@ async def test_get_slots_occupancy_filters_by_date():
     assert len(result) == 2
     repository.get_slot_occupancy.assert_any_await(1)
     repository.get_slot_occupancy.assert_any_await(2)
+
+def test_slot_table_occupied_seats():
+    confirmed = ReservationDAO(
+        party_size=3,
+        status=ReservationStatus.CONFIRMED.value
+    )
+    cancelled = ReservationDAO(
+        party_size=2,
+        status=ReservationStatus.CANCELLED.value
+    )
+
+    slot_table = SlotTableDAO(
+        available_seats=6,
+        assignments=[
+            ReservationTableAssignmentDAO(
+                assigned_seats=3,
+                reservation=confirmed
+            ),
+            ReservationTableAssignmentDAO(
+                assigned_seats=2,
+                reservation=cancelled
+            ),
+        ],
+    )
+
+    assert slot_table.occupied_seats == 3
+
+
+def test_slot_table_free_seats():
+    confirmed = ReservationDAO(
+        party_size=3,
+        status=ReservationStatus.CONFIRMED.value
+    )
+
+    slot_table = SlotTableDAO(
+        available_seats=6,
+        assignments=[
+            ReservationTableAssignmentDAO(
+                assigned_seats=3,
+                reservation=confirmed
+            ),
+        ],
+    )
+
+    assert slot_table.free_seats == 3

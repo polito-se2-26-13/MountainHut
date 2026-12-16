@@ -268,11 +268,12 @@ def test_get_single_slot_occupancy(client, db):
     ],
 )
 def test_occupancy_requires_authentication(client, endpoint):
-    """Unauthenticated users should not access occupancy endpoints."""
+    """Unauthenticated users should receive 401."""
 
     response = client.get(endpoint)
 
     assert response.status_code == 401
+
 
 @pytest.mark.parametrize(
     "endpoint",
@@ -282,7 +283,7 @@ def test_occupancy_requires_authentication(client, endpoint):
     ],
 )
 def test_hiker_cannot_access_occupancy(client, db, endpoint):
-    """Hikers should not access employee occupancy endpoints."""
+    """Hikers should receive 403 when accessing occupancy endpoints."""
 
     hiker = UserDAO(
         email="hiker_permission@test.com",
@@ -302,9 +303,8 @@ def test_hiker_cannot_access_occupancy(client, db, endpoint):
     response = client.get(endpoint, headers=headers)
 
     assert response.status_code == 403
-
 def test_warden_can_access_occupancy(client, db):
-    """Wardens should be allowed to access occupancy endpoints."""
+    """Wardens should be allowed to access both occupancy endpoints."""
 
     warden = UserDAO(
         email="warden_occupancy@test.com",
@@ -315,15 +315,307 @@ def test_warden_can_access_occupancy(client, db):
     )
 
     db.add(warden)
+    db.flush()
+
+    slot = create_slot(
+        db,
+        date.today() + timedelta(days=20),
+    )
     db.commit()
 
     headers = {
         "Authorization": f"Bearer {generate_token(warden)}"
     }
 
+    # Test all slots occupancy
     response = client.get(
         "/api/slots/occupancy",
         headers=headers,
     )
+    assert response.status_code == 200
+
+    # Test single slot occupancy
+    response = client.get(
+        f"/api/slots/{slot.id}/occupancy",
+        headers=headers,
+    )
+    assert response.status_code == 200
+
+def test_cancelled_reservation_does_not_count_as_occupancy(client, db):
+    """Cancelled reservations should not count towards slot occupancy."""
+
+    employee = create_employee(db)
+
+    hiker1 = UserDAO(
+        email="confirmed@test.com",
+        password_hash="dummy",
+        first_name="Alice",
+        last_name="Confirmed",
+        role=UserType.HIKER.value,
+    )
+
+    hiker2 = UserDAO(
+        email="cancelled@test.com",
+        password_hash="dummy",
+        first_name="Bob",
+        last_name="Cancelled",
+        role=UserType.HIKER.value,
+    )
+
+    table = TableDAO(
+        table_number="CANCEL-T1",
+        capacity=6,
+        location="Main Hall",
+    )
+
+    db.add_all([hiker1, hiker2, table])
+    db.flush()
+
+    slot = create_slot(db, date.today() + timedelta(days=25))
+
+    slot_table = SlotTableDAO(
+        slot_id=slot.id,
+        table_id=table.id,
+        available_seats=6,
+        is_available=True,
+    )
+
+    db.add(slot_table)
+    db.flush()
+
+    confirmed = ReservationDAO(
+        user_id=hiker1.id,
+        slot_id=slot.id,
+        party_size=3,
+        contact_name="Alice Confirmed",
+        contact_email="confirmed@test.com",
+        status=ReservationStatus.CONFIRMED.value,
+    )
+
+    cancelled = ReservationDAO(
+        user_id=hiker2.id,
+        slot_id=slot.id,
+        party_size=2,
+        contact_name="Bob Cancelled",
+        contact_email="cancelled@test.com",
+        status=ReservationStatus.CANCELLED.value,
+    )
+
+    db.add_all([confirmed, cancelled])
+    db.flush()
+
+    db.add_all([
+        ReservationTableAssignmentDAO(
+            reservation_id=confirmed.id,
+            slot_table_id=slot_table.id,
+            assigned_seats=3,
+        ),
+        ReservationTableAssignmentDAO(
+            reservation_id=cancelled.id,
+            slot_table_id=slot_table.id,
+            assigned_seats=2,
+        ),
+    ])
+
+    db.commit()
+
+    response = client.get(
+        f"/api/slots/{slot.id}/occupancy",
+        headers=employee_headers(employee),
+    )
 
     assert response.status_code == 200
+
+    data = response.json()
+
+    assert data["total_capacity"] == 6
+    assert data["reserved_seats"] == 3
+    assert data["remaining_seats"] == 3
+
+    assert data["tables"][0]["occupied_seats"] == 3
+    assert data["tables"][0]["free_seats"] == 3
+
+def test_occupancy_calculates_multiple_tables(client, db):
+    """Occupancy should correctly aggregate capacity across multiple tables."""
+
+    employee = create_employee(db)
+
+    hiker1 = UserDAO(
+        email="multi1@test.com",
+        password_hash="dummy",
+        first_name="Alice",
+        last_name="Test",
+        role=UserType.HIKER.value,
+    )
+
+    hiker2 = UserDAO(
+        email="multi2@test.com",
+        password_hash="dummy",
+        first_name="Bob",
+        last_name="Test",
+        role=UserType.HIKER.value,
+    )
+
+    table1 = TableDAO(
+        table_number="MULTI-T1",
+        capacity=6,
+        location="Main Hall",
+    )
+
+    table2 = TableDAO(
+        table_number="MULTI-T2",
+        capacity=4,
+        location="Terrace",
+    )
+
+    db.add_all([hiker1, hiker2, table1, table2])
+    db.flush()
+
+    slot = create_slot(db, date.today() + timedelta(days=26))
+
+    slot_table1 = SlotTableDAO(
+        slot_id=slot.id,
+        table_id=table1.id,
+        available_seats=6,
+        is_available=True,
+    )
+
+    slot_table2 = SlotTableDAO(
+        slot_id=slot.id,
+        table_id=table2.id,
+        available_seats=4,
+        is_available=True,
+    )
+
+    db.add_all([slot_table1, slot_table2])
+    db.flush()
+
+    reservation1 = ReservationDAO(
+        user_id=hiker1.id,
+        slot_id=slot.id,
+        party_size=3,
+        contact_name="Alice Test",
+        contact_email="multi1@test.com",
+        status=ReservationStatus.CONFIRMED.value,
+    )
+
+    reservation2 = ReservationDAO(
+        user_id=hiker2.id,
+        slot_id=slot.id,
+        party_size=2,
+        contact_name="Bob Test",
+        contact_email="multi2@test.com",
+        status=ReservationStatus.CONFIRMED.value,
+    )
+
+    db.add_all([reservation1, reservation2])
+    db.flush()
+
+    db.add_all([
+        ReservationTableAssignmentDAO(
+            reservation_id=reservation1.id,
+            slot_table_id=slot_table1.id,
+            assigned_seats=3,
+        ),
+        ReservationTableAssignmentDAO(
+            reservation_id=reservation2.id,
+            slot_table_id=slot_table2.id,
+            assigned_seats=2,
+        ),
+    ])
+
+    db.commit()
+
+    response = client.get(
+        f"/api/slots/{slot.id}/occupancy",
+        headers=employee_headers(employee),
+    )
+
+    assert response.status_code == 200
+
+    data = response.json()
+
+    assert data["total_capacity"] == 10
+    assert data["reserved_seats"] == 5
+    assert data["remaining_seats"] == 5
+
+    tables = {
+        table["table_number"]: table
+        for table in data["tables"]
+    }
+
+    assert tables["MULTI-T1"]["capacity"] == 6
+    assert tables["MULTI-T1"]["occupied_seats"] == 3
+    assert tables["MULTI-T1"]["free_seats"] == 3
+
+    assert tables["MULTI-T2"]["capacity"] == 4
+    assert tables["MULTI-T2"]["occupied_seats"] == 2
+    assert tables["MULTI-T2"]["free_seats"] == 2
+
+def test_unavailable_tables_are_excluded_from_occupancy(client, db):
+    """Unavailable tables should not be included in slot occupancy."""
+
+    employee = create_employee(db)
+
+    # Create two physical tables
+    available_table = TableDAO(
+        table_number="AVAILABLE-T1",
+        capacity=6,
+        location="Main Hall",
+    )
+
+    unavailable_table = TableDAO(
+        table_number="UNAVAILABLE-T2",
+        capacity=4,
+        location="Terrace",
+    )
+
+    db.add_all([available_table, unavailable_table])
+    db.flush()
+
+    # Create a time slot
+    slot = create_slot(
+        db,
+        date.today() + timedelta(days=16),
+    )
+
+    # Configure one available table and one unavailable table
+    slot_table_available = SlotTableDAO(
+        slot_id=slot.id,
+        table_id=available_table.id,
+        available_seats=6,
+        is_available=True,
+    )
+
+    slot_table_unavailable = SlotTableDAO(
+        slot_id=slot.id,
+        table_id=unavailable_table.id,
+        available_seats=4,
+        is_available=False,
+    )
+
+    db.add_all([
+        slot_table_available,
+        slot_table_unavailable,
+    ])
+    db.commit()
+
+    # Request occupancy through the API
+    response = client.get(
+        f"/api/slots/{slot.id}/occupancy",
+        headers=employee_headers(employee),
+    )
+
+    assert response.status_code == 200
+
+    data = response.json()
+
+    # Only the available table should count
+    assert data["total_capacity"] == 6
+    assert data["reserved_seats"] == 0
+    assert data["remaining_seats"] == 6
+
+    # The unavailable table should not appear in the response
+    assert len(data["tables"]) == 1
+    assert data["tables"][0]["table_number"] == "AVAILABLE-T1"
+    assert data["tables"][0]["capacity"] == 6
