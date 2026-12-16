@@ -1,14 +1,13 @@
-# Runs the server tests with coverage and sends the results to SonarCloud, which analyses main and
-# the release pull requests towards it. The pull requests towards dev are not analysed, because the
-# tests of a story come after its code (TD_strategy.md). It needs the SONAR_TOKEN secret of the
-# repository and the Automatic Analysis turned off on SonarCloud, because the two cannot run together.
+# Runs the server tests with coverage and sends the results to SonarCloud, which analyses dev, main
+# and every pull request towards them. It needs the SONAR_TOKEN secret of the repository and the
+# Automatic Analysis turned off on SonarCloud, because the two kinds of analysis cannot run together.
 name: sonarcloud
 
 on:
   push:
-    branches: [main]
+    branches: [dev, main]
   pull_request:
-    branches: [main]
+    branches: [dev, main]
 
 jobs:
   analysis:
