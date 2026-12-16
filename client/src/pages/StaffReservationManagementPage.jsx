@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Button, DatePicker, Input, InputNumber, Modal, Select } from 'antd'
 import dayjs from 'dayjs'
 import { Navigate } from 'react-router'
@@ -6,10 +6,11 @@ import { apiRequest } from '../api/api.js'
 import { useAuth } from '../auth/AuthContext.jsx'
 import RequirementsEditor, { requirementsBody, withIds } from '../components/RequirementsEditor.jsx'
 import { useToast } from '../components/ToastProvider.jsx'
-import { DATE_INPUT_FORMATS, formatDate, formatTimeRange, localDateString } from '../utils/slots.js'
+import { DATE_INPUT_FORMATS, formatDate, formatTimeRange } from '../utils/slots.js'
 
 const staffRoles = new Set(['Employee', 'Warden'])
 const authHeaders = token => ({ Authorization: `Bearer ${token}` })
+const defaultFilters = { date: '', name: '', reference: '', party_size: null, status: 'CONFIRMED' }
 function searchBody({ date, name, reference, party_size }) {
   return {
     contactName: name.trim() || undefined,
@@ -24,7 +25,7 @@ function searchBody({ date, name, reference, party_size }) {
 function StaffReservationManagementPage() {
   const { session } = useAuth()
   const notify = useToast()
-  const [filters, setFilters] = useState({ date: localDateString(), name: '', reference: '', party_size: null, status: 'CONFIRMED' })
+  const [filters, setFilters] = useState(defaultFilters)
   const [reservations, setReservations] = useState([])
   const [searched, setSearched] = useState(false)
   const [searching, setSearching] = useState(false)
@@ -34,21 +35,36 @@ function StaffReservationManagementPage() {
   const [submitting, setSubmitting] = useState(false)
   const [formError, setFormError] = useState('')
   const day = useMemo(() => filters.date ? dayjs(filters.date) : null, [filters.date])
-
-  if (!session?.isAuthenticated || !staffRoles.has(session.userProfile.role)) return <Navigate to="/login" replace />
-
-  function setFilter(key, value) { setFilters(current => ({ ...current, [key]: value })) }
-  async function search(event) {
-    event?.preventDefault()
+  const requestId = useRef(0)
+  const token = session?.token
+  const isStaff = session?.isAuthenticated && staffRoles.has(session.userProfile.role)
+  const loadReservations = useCallback(async (criteria) => {
+    const id = ++requestId.current
     setSearching(true); setError(''); setSearched(true)
     try {
       const result = await apiRequest('/reservations/search', {
-        method: 'POST', headers: { ...authHeaders(session.token), 'Content-Type': 'application/json' }, body: JSON.stringify(searchBody(filters)),
+        method: 'POST', headers: { ...authHeaders(token), 'Content-Type': 'application/json' }, body: JSON.stringify(searchBody(criteria)),
       })
+      if (id !== requestId.current) return
       // SearchFilter has no status field, so filter the returned bookings here.
-      setReservations(filters.status ? result.filter(item => item.status === filters.status) : result)
-    } catch (requestError) { setError(requestError.message); setReservations([]) }
-    finally { setSearching(false) }
+      setReservations(criteria.status ? result.filter(item => item.status === criteria.status) : result)
+    } catch (requestError) {
+      if (id === requestId.current) { setError(requestError.message); setReservations([]) }
+    } finally { if (id === requestId.current) setSearching(false) }
+  }, [token])
+
+  useEffect(() => {
+    if (!isStaff) return undefined
+    void loadReservations(defaultFilters)
+    return () => { requestId.current += 1 }
+  }, [isStaff, loadReservations])
+
+  if (!isStaff) return <Navigate to="/login" replace />
+
+  function setFilter(key, value) { setFilters(current => ({ ...current, [key]: value })) }
+  function search(event) {
+    event.preventDefault()
+    void loadReservations(filters)
   }
 
   function openEditor(reservation) {
