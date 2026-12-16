@@ -1,0 +1,3 @@
+# SQLAlchemy runs the database calls in greenlets, so without this coverage misses the lines after each await
+[run]
+concurrency = greenlet,thread
