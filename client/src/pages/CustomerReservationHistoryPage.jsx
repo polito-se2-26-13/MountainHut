@@ -1,12 +1,12 @@
-import { useEffect, useMemo, useState } from 'react';
-import { Button, DatePicker, InputNumber, Modal, Select } from 'antd';
+import { useEffect, useState } from 'react';
+import { Button, Modal } from 'antd';
 import dayjs from 'dayjs';
 import { Navigate } from 'react-router';
 import { apiRequest } from '../api/api.js';
 import { useAuth } from '../auth/AuthContext.jsx';
+import ChangeBookingModal from '../components/ChangeBookingModal.jsx';
 import { useToast } from '../components/ToastProvider.jsx';
-import RequirementsEditor, { requirementsBody, withIds } from '../components/RequirementsEditor.jsx';
-import { DATE_INPUT_FORMATS, formatDate, formatSlotLabel, formatTimeRange, getSlotId, getSlotStart, isAtLeast, normalizeSlots } from '../utils/slots.js';
+import { formatDate, formatTimeRange, isAtLeast } from '../utils/slots.js';
 
 const CHANGE_WINDOW_MS = 48 * 60 * 60 * 1000;
 
@@ -20,28 +20,12 @@ function newestFirst(a, b) {
   return `${b.date} ${b.start_time}`.localeCompare(`${a.date} ${a.start_time}`);
 }
 
-function slotPlaceholder(isLoading, availableSlots) {
-  if (isLoading) return 'Loading service times…';
-  if (availableSlots) return 'Select a time';
-  return 'No open times for this date';
-}
-
 function CustomerReservationHistoryPage() {
   const { session } = useAuth();
   const [reservations, setReservations] = useState([]);
   const [loading, setLoading] = useState(true);
   const [target, setTarget] = useState(null);
-  const [form, setForm] = useState(null);
-  // the same object until the date changes: a new one at every render makes the picker drop what is being typed
-  const formDate = form?.date;
-  const formDay = useMemo(() => (formDate ? dayjs(formDate) : null), [formDate]);
   const [modalOpen, setModalOpen] = useState(false);
-  const [slots, setSlots] = useState([]);
-  const [slotsDate, setSlotsDate] = useState('');
-  const [slotsLoading, setSlotsLoading] = useState(false);
-  const [submitting, setSubmitting] = useState(false);
-  const [error, setError] = useState('');
-  const [fieldErrors, setFieldErrors] = useState({});
   const [cancelTarget, setCancelTarget] = useState(null);
   const [cancelOpen, setCancelOpen] = useState(false);
   const [cancelSubmitting, setCancelSubmitting] = useState(false);
@@ -69,135 +53,22 @@ function CustomerReservationHistoryPage() {
     };
   }, [session]);
 
-  useEffect(() => {
-    if (!target || !form?.date) return undefined;
-    let active = true;
-    apiRequest(`/slots?date=${encodeURIComponent(form.date)}`, {
-      headers: { Authorization: `Bearer ${session.token}` },
-    })
-      .then(async response => {
-        const candidates = normalizeSlots(response).filter(
-          slot => getSlotId(slot) != null && isAtLeast(form.date, getSlotStart(slot), CHANGE_WINDOW_MS)
-        );
-        const checks = await Promise.all(
-          candidates.map(async slot => {
-            try {
-              const availability = await apiRequest(
-                `/slots/${encodeURIComponent(getSlotId(slot))}/availability`,
-                {
-                  headers: { Authorization: `Bearer ${session.token}` },
-                }
-              );
-              // the booking's own slot stays on offer even when full: its seats are released by the change
-              const offered =
-                availability.status === 'OPEN' &&
-                (availability.is_available || getSlotId(slot) === target.slot_id);
-              return offered ? slot : null;
-            } catch {
-              return null;
-            }
-          })
-        );
-        if (active) {
-          setSlots(
-            checks.filter(Boolean).sort((a, b) => getSlotStart(a).localeCompare(getSlotStart(b)))
-          );
-          setSlotsDate(form.date);
-        }
-      })
-      .catch(requestError => {
-        if (active) setError(requestError.message);
-      })
-      .finally(() => {
-        if (active) setSlotsLoading(false);
-      });
-    return () => {
-      active = false;
-    };
-  }, [target, form?.date, session]);
-
   if (!session?.isAuthenticated || session.userProfile.role !== 'Hiker')
     return <Navigate to="/login" replace />;
-
-  const changeBody = form && {
-    slot_id: Number(form.slot_id),
-    party_size: Number(form.party_size),
-    special_requirements: requirementsBody(form.requirements),
-  };
-  const dirty =
-    Boolean(form?.slot_id) &&
-    (changeBody.slot_id !== target.slot_id ||
-      changeBody.party_size !== target.party_size ||
-      JSON.stringify(changeBody.special_requirements) !==
-        JSON.stringify(requirementsBody(target.special_requirements)));
 
   function beginChange(reservation) {
     setTarget(reservation);
     setModalOpen(true);
-    setForm({
-      date: reservation.date,
-      slot_id: reservation.slot_id,
-      party_size: reservation.party_size,
-      requirements: withIds(reservation.special_requirements),
-    });
-    setSlots([]);
-    setSlotsDate('');
-    setSlotsLoading(true);
-    setError('');
-    setFieldErrors({});
   }
 
-  function closeModal() {
-    if (submitting) return;
-    // target and form are cleared in afterClose, so antd can close the Modal and give the focus back
+  function changeSaved(updated) {
+    setReservations(list =>
+      list
+        .map(item => (item.id === updated.id ? updated : item))
+        .sort(newestFirst)
+    );
     setModalOpen(false);
-  }
-
-  function updateForm(updates) {
-    setForm(current => ({ ...current, ...updates }));
-    setError('');
-    setFieldErrors({});
-  }
-
-  async function handleChangeSubmit(event) {
-    event.preventDefault();
-    // an Enter during the closing animation must not send the change again
-    if (!modalOpen) return;
-    const validationErrors = {};
-    if (!Number.isInteger(changeBody.party_size) || changeBody.party_size < 1)
-      validationErrors.party_size = 'There must be at least 1 guest.';
-    if (
-      slotsDate !== form.date ||
-      !slots.some(slot => getSlotId(slot) === changeBody.slot_id)
-    ) {
-      validationErrors.slot_id = 'Choose an open service time at least 48 hours from now.';
-    }
-    setFieldErrors(validationErrors);
-    if (Object.keys(validationErrors).length) return;
-
-    setSubmitting(true);
-    setError('');
-    try {
-      const updated = await apiRequest(
-        `/reservations/reference/${encodeURIComponent(target.booking_reference)}/change`,
-        {
-          method: 'PUT',
-          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.token}` },
-          body: JSON.stringify(changeBody),
-        }
-      );
-      setReservations(list =>
-        list
-          .map(item => (item.id === updated.id ? updated : item))
-          .sort(newestFirst)
-      );
-      closeModal();
-      notify('Booking updated. A confirmation email is on its way.', 'success');
-    } catch (requestError) {
-      setError(requestError.message);
-    } finally {
-      setSubmitting(false);
-    }
+    notify('Booking updated. A confirmation email is on its way.', 'success');
   }
 
   function beginCancel(reservation) {
@@ -364,128 +235,18 @@ function CustomerReservationHistoryPage() {
         )}
       </Modal>
 
-      {target && form && (
-        <Modal
+      {target && (
+        <ChangeBookingModal
+          booking={target}
           open={modalOpen}
-          title="Modify booking"
-          width={704}
-          onCancel={closeModal}
-          afterClose={() => {
-            setTarget(null);
-            setForm(null);
-          }}
-          footer={[
-            <Button key="cancel" htmlType="button" onClick={closeModal} disabled={submitting}>
-              Cancel
-            </Button>,
-            <Button
-              key="save"
-              type="primary"
-              htmlType="submit"
-              form="change-booking-form"
-              loading={submitting}
-              disabled={!dirty || slotsLoading}
-            >
-              Save changes
-            </Button>,
-          ]}
-        >
-          <div className="change-booking-summary">
-            <span>
-              <strong>Reference</strong>
-              {target.booking_reference}
-            </span>
-          </div>
-          <form id="change-booking-form" className="change-modal-form mh-form" onSubmit={handleChangeSubmit}>
-            <div className="change-fields">
-              <label className="form-field">
-                <span>
-                  Date{' '}
-                  <span className="required-mark" aria-hidden="true">
-                    *
-                  </span>
-                </span>
-                <DatePicker
-                  className="mh-control"
-                  format={DATE_INPUT_FORMATS}
-                  value={formDay}
-                  disabledDate={date => date.isBefore(dayjs(), 'day')}
-                  onChange={value => {
-                    setSlots([]);
-                    setSlotsDate('');
-                    setSlotsLoading(true);
-                    updateForm({ date: value?.format('YYYY-MM-DD') || '', slot_id: null });
-                  }}
-                  allowClear={false}
-                />
-              </label>
-              <label className="form-field">
-                <span>
-                  Service time{' '}
-                  <span className="required-mark" aria-hidden="true">
-                    *
-                  </span>
-                </span>
-                <Select
-                  className="mh-control"
-                  // only once the time is in the list: until then antd showed the bare number of the booked time
-                  value={slots.some(slot => getSlotId(slot) === Number(form.slot_id)) ? String(form.slot_id) : undefined}
-                  loading={slotsLoading}
-                  disabled={!form.date || slotsDate !== form.date || slots.length === 0}
-                  placeholder={slotPlaceholder(slotsLoading, slots.length > 0)}
-                  options={slots.map(slot => ({
-                    value: String(getSlotId(slot)),
-                    label: formatSlotLabel(slot),
-                  }))}
-                  onChange={value => updateForm({ slot_id: value })}
-                />
-                {fieldErrors.slot_id && (
-                  <small className="field-error">{fieldErrors.slot_id}</small>
-                )}
-              </label>
-              <label className="form-field party-size-field">
-                <span>
-                  Number of guests{' '}
-                  <span className="required-mark" aria-hidden="true">
-                    *
-                  </span>
-                </span>
-                <InputNumber
-                  className="mh-control"
-                  mode="spinner"
-                  min={1}
-                  step={1}
-                  precision={0}
-                  value={form.party_size}
-                  onChange={value => updateForm({ party_size: value ?? '' })}
-                  aria-invalid={Boolean(fieldErrors.party_size)}
-                />
-                {fieldErrors.party_size && (
-                  <small className="field-error">{fieldErrors.party_size}</small>
-                )}
-                <small className="field-hint change-capacity-hint">
-                  Changing party size will release current seats and re-assign tables. If capacity
-                  is insufficient, your original booking will remain unchanged.
-                </small>
-              </label>
-              <div className="form-field requirements-field change-requirements-field">
-                <div className="requirements-intro">
-                  <span>
-                    Allergies and diets
-                  </span>
-                </div>
-                <RequirementsEditor
-                  requirements={form.requirements}
-                  onChange={requirements => updateForm({ requirements })}
-                />
-              </div>
-            </div>
-          </form>
-          {/* a line kept for the error, next to the buttons, so nothing moves when it appears */}
-          <p className="field-error form-error change-window-error" role="alert">
-            {error && `${error} Your original booking remains unchanged.`}
-          </p>
-        </Modal>
+          token={session.token}
+          action="change"
+          windowMs={CHANGE_WINDOW_MS}
+          timeRule="at least 48 hours from now"
+          onClose={() => setModalOpen(false)}
+          afterClose={() => setTarget(null)}
+          onSaved={changeSaved}
+        />
       )}
     </main>
   );
