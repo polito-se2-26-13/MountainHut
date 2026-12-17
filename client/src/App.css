@@ -1879,14 +1879,18 @@ main.meal-times-page {
   height: 2.1rem;
 }
 
+/* the pages stay on the one row of the bar: where they do not fit they scroll sideways, so the bar never grows.
+   The 4px around them leave room for the focus ring, which the row would cut otherwise */
 .site-nav-links {
   display: flex;
   min-width: 0;
   flex: 1 1 auto;
-  flex-wrap: wrap;
   align-items: center;
-  gap: 0.25rem 1.25rem;
-  margin-left: 1rem;
+  gap: 1.25rem;
+  margin-left: calc(1rem - 4px);
+  padding: 4px;
+  overflow-x: auto;
+  scrollbar-width: none;
 }
 
 .site-nav-link {
@@ -1910,24 +1914,36 @@ main.meal-times-page {
   color: var(--mh-on-wood);
 }
 
+.site-nav-link:focus-visible {
+  border-radius: 0.3rem;
+  outline: 2px solid var(--mh-amber);
+  outline-offset: 2px;
+}
+
 .account-menu {
   position: relative;
   flex: 0 0 auto;
 }
 
+/* a plain icon of a person, in the colour of the name */
 .account-avatar {
   display: grid;
-  width: 2.8rem;
-  height: 2.8rem;
+  width: 2.75rem;
+  height: 2.75rem;
   place-items: center;
-  border: 1px solid rgb(246 241 234 / 35%);
-  border-radius: 50%;
-  background: var(--mh-primary);
-  color: #fff;
+  border-radius: 0.6rem;
+  color: var(--mh-on-wood);
   cursor: pointer;
-  font-size: 0.82rem;
-  font-weight: 750;
   list-style: none;
+}
+
+.account-avatar svg {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-width: 2;
 }
 
 .account-avatar::-webkit-details-marker {
@@ -1939,11 +1955,10 @@ main.meal-times-page {
 }
 
 .account-avatar:focus-visible {
-  outline: 3px solid rgb(122 75 42 / 35%);
-  outline-offset: 3px;
+  outline: 3px solid rgb(233 160 107 / 55%);
 }
 
-/* a little below the bar, with a point towards the initials, so it does not look stuck to the bar */
+/* a little below the bar, with a point towards the icon, so it does not look stuck to the bar */
 .account-dropdown {
   position: absolute;
   top: calc(100% + 1.3rem);
@@ -2331,10 +2346,9 @@ main.meal-times-page {
     display: none;
   }
 
-  /* the three links of the hiker stay on one row down to a 360px phone */
   .site-nav-links {
-    gap: 0.25rem 0.75rem;
-    margin-left: 0;
+    gap: 0.75rem;
+    margin-left: -4px;
   }
 
   .site-nav-link {
