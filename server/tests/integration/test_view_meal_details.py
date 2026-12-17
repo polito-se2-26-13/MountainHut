@@ -8,7 +8,7 @@ import pytest
 
 from server.models.DAO.time_slot import TimeSlotDAO
 from test_booking import add_slot
-from test_define_menus import add_dishes, save_menu
+from test_menu_shared_by_slots import add_dishes, save_menu
 from test_slots import login_as
 
 SLOTS = "/api/slots"
