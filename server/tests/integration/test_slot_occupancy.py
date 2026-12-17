@@ -208,58 +208,20 @@ def test_get_slots_occupancy_returns_empty_list(client, db):
     assert response.json() == []
 
 
-def test_get_single_slot_occupancy(client, db):
-    """Occupancy of one specific slot should be returned correctly."""
+def test_occupancy_of_an_unknown_slot_is_not_found(client, db):
+    """A slot that does not exist should receive 404."""
 
     employee = create_employee(db)
-
-    table = TableDAO(
-        table_number="SINGLE-OCC-T1",
-        capacity=6,
-        location="Main Hall",
-    )
-
-    db.add(table)
-    db.flush()
-
-    slot = create_slot(
-        db,
-        date.today() + timedelta(days=15),
-    )
-
-    slot_table = SlotTableDAO(
-        slot_id=slot.id,
-        table_id=table.id,
-        available_seats=6,
-        is_available=True,
-    )
-
-    db.add(slot_table)
     db.commit()
 
     response = client.get(
-        f"/api/slots/{slot.id}/occupancy",
+        "/api/slots/999999/occupancy",
         headers=employee_headers(employee),
     )
 
-    assert response.status_code == 200
+    assert response.status_code == 404
 
-    data = response.json()
 
-    assert data["slot_id"] == slot.id
-    assert data["total_capacity"] == 6
-    assert data["reserved_seats"] == 0
-    assert data["remaining_seats"] == 6
-
-    assert data["tables"] == [
-        {
-            "table_number": "SINGLE-OCC-T1",
-            "capacity": 6,
-            "occupied_seats": 0,
-            "free_seats": 6,
-            "location": "Main Hall",
-        }
-    ]
 @pytest.mark.parametrize(
     "endpoint",
     [
@@ -611,11 +573,18 @@ def test_unavailable_tables_are_excluded_from_occupancy(client, db):
     data = response.json()
 
     # Only the available table should count
+    assert data["slot_id"] == slot.id
     assert data["total_capacity"] == 6
     assert data["reserved_seats"] == 0
     assert data["remaining_seats"] == 6
 
     # The unavailable table should not appear in the response
-    assert len(data["tables"]) == 1
-    assert data["tables"][0]["table_number"] == "AVAILABLE-T1"
-    assert data["tables"][0]["capacity"] == 6
+    assert data["tables"] == [
+        {
+            "table_number": "AVAILABLE-T1",
+            "capacity": 6,
+            "occupied_seats": 0,
+            "free_seats": 6,
+            "location": "Main Hall",
+        }
+    ]

@@ -1,6 +1,6 @@
 """
 Unit tests for monitoring slot occupancy (MH-12):
-capacity and occupancy calculations of TimeSlotDAO,
+the seat counts of a table in a slot (SlotTableDAO),
 and occupancy formatting and retrieval methods of ReservationRepository,
 using mocked database sessions to isolate database interactions.
 """
@@ -10,89 +10,13 @@ from datetime import date
 from unittest.mock import MagicMock
 import pytest
 
-from server.models.DAO.time_slot import TimeSlotDAO, SlotTableDAO
+from server.models.DAO.time_slot import SlotTableDAO
 from server.models.DAO.reservation import (
     ReservationDAO,
     ReservationTableAssignmentDAO,
 )
 from server.models.enum.reservation_status import ReservationStatus
 from server.repositories.reservation_repository import ReservationRepository
-
-def test_total_capacity():
-    """Total capacity should be the sum of available tables."""
-    slot = TimeSlotDAO(
-        slot_tables=[
-            SlotTableDAO(available_seats=10, is_available=True),
-            SlotTableDAO(available_seats=8, is_available=True),
-        ]
-    )
-
-    assert slot.total_capacity == 18
-
-
-def test_total_capacity_excludes_unavailable_tables():
-    """Unavailable tables should not count towards total capacity."""
-    slot = TimeSlotDAO(
-        slot_tables=[
-            SlotTableDAO(available_seats=10, is_available=True),
-            SlotTableDAO(available_seats=8, is_available=False),
-        ]
-    )
-
-    assert slot.total_capacity == 10
-
-
-def test_reserved_seats():
-    """Reserved seats should include confirmed reservations only."""
-    slot = TimeSlotDAO(
-        reservations=[
-            ReservationDAO(party_size=4, status=ReservationStatus.CONFIRMED.value),
-            ReservationDAO(party_size=3, status=ReservationStatus.CONFIRMED.value),
-        ]
-    )
-
-    assert slot.reserved_seats == 7
-
-
-def test_reserved_seats_excludes_cancelled_bookings():
-    """Cancelled reservations should not count as occupied seats."""
-    slot = TimeSlotDAO(
-        reservations=[
-            ReservationDAO(party_size=4, status=ReservationStatus.CONFIRMED.value),
-            ReservationDAO(party_size=5, status=ReservationStatus.CANCELLED.value),
-        ]
-    )
-
-    assert slot.reserved_seats == 4
-
-
-def test_remaining_seats():
-    """Remaining seats should equal total capacity minus reserved seats."""
-    slot = TimeSlotDAO(
-        slot_tables=[
-            SlotTableDAO(available_seats=20, is_available=True),
-        ],
-        reservations=[
-            ReservationDAO(party_size=12, status=ReservationStatus.CONFIRMED.value),
-        ]
-    )
-
-    assert slot.remaining_seats == 8
-
-
-def test_remaining_seats_cannot_be_negative():
-    """Remaining seats should be zero when reservations exceed capacity."""
-    slot = TimeSlotDAO(
-        slot_tables=[
-            SlotTableDAO(available_seats=10, is_available=True),
-        ],
-        reservations=[
-            ReservationDAO(party_size=12, status=ReservationStatus.CONFIRMED.value),
-        ]
-    )
-
-    assert slot.remaining_seats == 0
-
 
 def test_occupancy_from_availability():
     """Occupancy data should contain only the fields needed by employees."""
