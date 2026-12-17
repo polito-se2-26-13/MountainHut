@@ -2,14 +2,6 @@ import { useEffect, useRef } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router'
 import { useAuth } from '../auth/AuthContext.jsx'
 
-function initialsForUser(user) {
-  const name = user?.fullName?.trim()
-  if (name) {
-    return name.split(/\s+/).slice(0, 2).map((part) => part[0]).join('').toUpperCase()
-  }
-  return user?.email?.[0]?.toUpperCase() || 'U'
-}
-
 function getAccountLinks(pathname, role) {
   if (pathname.startsWith('/home/')) return []
   if (role === 'Hiker') return [
@@ -32,6 +24,7 @@ function AccountMenu() {
   const location = useLocation()
   const navigate = useNavigate()
   const menuRef = useRef(null)
+  const linksRef = useRef(null)
 
   // a <details> stays open by itself: the menu closes when the page changes, on a click outside it and on Escape
   useEffect(() => {
@@ -57,6 +50,13 @@ function AccountMenu() {
     }
   }, [])
 
+  // where the pages do not fit they scroll sideways in the bar: the page open goes to the middle
+  useEffect(() => {
+    const row = linksRef.current
+    const active = row?.querySelector('[aria-current="page"]')
+    if (active) row.scrollLeft += active.getBoundingClientRect().left - row.getBoundingClientRect().left - (row.clientWidth - active.offsetWidth) / 2
+  }, [location.pathname])
+
   if (!session?.isAuthenticated || ['/login', '/register', '/forgot-password', '/set-password'].includes(location.pathname)) return null
 
   const role = session.userProfile.role
@@ -76,7 +76,7 @@ function AccountMenu() {
           <img src="/logo.svg" alt="" />
           <span>MountainHut</span>
         </Link>
-        <div className="site-nav-links">
+        <div className="site-nav-links" ref={linksRef}>
           {links.map((link) => (
             <Link
               className={location.pathname === link.to ? 'site-nav-link site-nav-link-active' : 'site-nav-link'}
@@ -90,7 +90,7 @@ function AccountMenu() {
         </div>
         <details className="account-menu" ref={menuRef}>
           <summary className="account-avatar" aria-label="Open account menu">
-            <span>{initialsForUser(session.userProfile)}</span>
+            <svg viewBox="0 0 22 22" aria-hidden="true"><circle cx="11" cy="7.5" r="3.75" /><path d="M4 19c1.1-3.4 3.7-5.2 7-5.2s5.9 1.8 7 5.2" /></svg>
           </summary>
           <div className="account-dropdown">
             <div className="account-identity">
