@@ -33,29 +33,18 @@ def seats_by_table(response):
 
 @pytest.mark.parametrize("role", ["Employee", "Warden"])
 def test_the_staff_changes_the_party_size(client, db, role):
+    # its own seats are given back first: 2 on the only table of 6, then 5
     staff = login_as(db, role)
     anna = add_hiker(db)
-    booking = book(client, anna, add_slot(db, [6], hours_ahead=72), 2).json()
+    slot = add_slot(db, [6], hours_ahead=72)
+    booking = book(client, anna, slot, 2).json()
 
     response = staff_change(client, staff, booking, party_size=5)
 
     assert response.status_code == 200
     assert response.json()["partySize"] == 5
-    assert sum(seats_by_table(response).values()) == 5
+    assert seats_by_table(response) == {f"{slot}-1": 5}
     assert db.get(ReservationDAO, booking["id"]).party_size == 5
-
-
-def test_new_people_join_the_party_on_its_own_table(client, db):
-    # its own seats are given back first: 3 on the only table of 6, then 6
-    staff = login_as(db, "Employee")
-    anna = add_hiker(db)
-    slot = add_slot(db, [6], hours_ahead=72)
-    booking = book(client, anna, slot, 3).json()
-
-    response = staff_change(client, staff, booking, party_size=6)
-
-    assert response.status_code == 200
-    assert seats_by_table(response) == {f"{slot}-1": 6}
 
 
 def test_people_are_rearranged_on_another_table_when_the_party_grows(client, db):
@@ -108,7 +97,7 @@ def test_a_booking_moved_to_another_slot_gives_its_seats_back(client, db):
 
 
 def test_the_staff_changes_a_booking_less_than_48_hours_before_its_slot(client, db):
-    # The 48 hours of MH-06 stop the hiker, not the hut staff: 
+    # The 48 hours of MH-06 stop the hiker, not the hut staff:
     # the staff can still change the booking until its slot starts
     staff = login_as(db, "Employee")
     anna = add_hiker(db)

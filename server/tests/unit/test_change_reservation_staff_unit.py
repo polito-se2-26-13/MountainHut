@@ -84,8 +84,8 @@ async def test_a_booking_whose_slot_has_started_cannot_change(staff):
     repo.transaction_update_reservation.assert_not_awaited()
 
 
-async def test_the_booking_is_changed_and_the_new_details_are_returned(staff):
-    controller, repo, _ = staff
+async def test_the_booking_is_changed_notified_and_returned(staff):
+    controller, repo, mail = staff
 
     result = await controller.update_reservation_staff(REFERENCE, a_change(party_size=4), None)
 
@@ -93,10 +93,16 @@ async def test_the_booking_is_changed_and_the_new_details_are_returned(staff):
     # the answer is the booking read back, so it shows the details as they are now
     assert result == "the booking as it is now"
     assert repo.searchReservation.await_args.args[0].bookingReference == REFERENCE
+    # confirm_by_mail(res, background_tasks, changed=True), and only once
+    mail.assert_called_once()
+    assert mail.call_args.kwargs["changed"] is True
 
 
-async def test_a_booking_moves_to_another_slot_and_checks_the_new_one(staff):
-    controller, repo, _ = staff
+async def test_a_booking_moves_to_another_slot_and_is_notified(staff):
+    controller, repo, mail = staff
+    # the new slot starts in one hour: too late for a hiker, not for the staff
+    soon = datetime.now(ZoneInfo("Europe/Rome")) + timedelta(hours=1)
+    repo.get_time_slot.return_value = a_slot(id=2, date=soon.date(), start_time=soon.time())
 
     await controller.update_reservation_staff(REFERENCE, a_change(slot_id=2), None)
 
@@ -104,6 +110,8 @@ async def test_a_booking_moves_to_another_slot_and_checks_the_new_one(staff):
     repo.get_time_slot.assert_awaited_once_with(2)
     repo.get_reservation_confirmed.assert_awaited_once_with(7, 2)
     repo.transaction_update_reservation.assert_awaited_once_with(1, 2, 2, [])
+    mail.assert_called_once()
+    assert mail.call_args.kwargs["changed"] is True
 
 
 async def test_a_booking_cannot_move_to_a_closed_slot(staff):
@@ -124,16 +132,6 @@ async def test_a_booking_on_a_closed_slot_cannot_change(staff):
     repo.transaction_update_reservation.assert_not_awaited()
 
 
-async def test_a_new_party_size_is_notified_by_email(staff):
-    controller, repo, mail = staff
-
-    await controller.update_reservation_staff(REFERENCE, a_change(party_size=4), None)
-
-    # confirm_by_mail(res, background_tasks, changed=True), and only once
-    mail.assert_called_once()
-    assert mail.call_args.kwargs["changed"] is True
-
-
 async def test_new_requirements_reach_the_repository_and_are_notified_by_email(staff):
     controller, repo, mail = staff
     repo.get_reservation_by_reference.return_value = (
@@ -145,15 +143,6 @@ async def test_new_requirements_reach_the_repository_and_are_notified_by_email(s
 
     # the whole list the page sent is the one the repository is asked to store, and the hiker is told about it
     repo.transaction_update_reservation.assert_awaited_once_with(1, 1, 2, change.special_requirements)
-    mail.assert_called_once()
-    assert mail.call_args.kwargs["changed"] is True
-
-
-async def test_a_change_of_the_slot_is_notified_by_email(staff):
-    controller, repo, mail = staff
-
-    await controller.update_reservation_staff(REFERENCE, a_change(slot_id=2), None)
-
     mail.assert_called_once()
     assert mail.call_args.kwargs["changed"] is True
 
