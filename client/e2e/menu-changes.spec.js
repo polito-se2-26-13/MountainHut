@@ -60,3 +60,50 @@ test('an employee changes a menu served on two days for the second day only, and
   await page.getByRole('button', { name: dayjs(daysFromToday(2)).format('ddd D MMM YYYY') }).click()
   await expect(page.getByRole('heading', { name: 'Alpine Sunday lunch', exact: true })).toBeVisible()
 })
+
+// MH-11: a visitor can find the service times and meals of a day without signing in, including dish details.
+test('a visitor sees meal times, a published menu, and dish details without signing in', async ({ page }) => {
+  await signIn(page, 'employee@mountainhut.com')
+  await expect(page).toHaveURL(/\/home\/employee/)
+  await page.goto('/employee/menus')
+
+  await page.getByRole('button', { name: '+ New dish' }).click()
+  const dishWindow = page.getByRole('dialog', { name: 'New dish' })
+  await dishWindow.getByLabel('Dish name').fill('Mountain trout')
+  await dishWindow.getByLabel('Ingredients').fill('trout, potatoes, lemon')
+  await dishWindow.getByLabel('Description').fill('Grilled trout with herbs.')
+  await dishWindow.locator('.allergene-picker').getByText('Fish', { exact: true }).click()
+  await dishWindow.getByLabel('Price in euro').fill('14')
+  await dishWindow.getByRole('button', { name: 'Save dish' }).click()
+  await expect(dishWindow).toBeHidden()
+
+  await page.getByLabel('Menu name').fill('Lakeside dinner')
+  await page.locator('.pricing-toggle').getByRole('switch').click()
+  await page.getByLabel('Price per person').fill('18.50')
+
+  const day = daysFromToday(3)
+  await typeInPicker(page, 'Date', day)
+  await page.locator('label.menu-slot-option', { hasText: '19:00 – 20:30' }).getByRole('checkbox').check()
+  await page.getByRole('button', { name: 'Save menu' }).click()
+  await expect(page.getByText('Menu saved.')).toBeVisible()
+
+  await page.getByLabel('Open account menu').click()
+  await page.getByRole('button', { name: 'Sign out' }).click()
+  await expect(page).toHaveURL(/\/login/)
+  await page.goto('/meals')
+  await page.getByRole('button', { name: dayjs(day).format('ddd D MMM YYYY') }).click()
+
+  const dinner = page.locator('.meal-slot-card').filter({
+    has: page.getByRole('heading', { name: 'Lakeside dinner', exact: true }),
+  })
+  await expect(dinner).toBeVisible()
+  await expect(dinner.getByText('19:00 – 20:30', { exact: true })).toBeVisible()
+  await expect(dinner.getByText(/EUR 18\.50/)).toBeVisible()
+  await expect(dinner.getByText('Fixed price menu', { exact: true })).toBeVisible()
+
+  await dinner.getByRole('button', { name: /Mountain trout/ }).click()
+  const dishDetail = page.getByRole('dialog')
+  await expect(dishDetail.getByRole('heading', { name: 'Mountain trout' })).toBeVisible()
+  await expect(dishDetail.getByText('trout, potatoes, lemon', { exact: true })).toBeVisible()
+  await expect(dishDetail.getByText('Fish', { exact: true })).toBeVisible()
+})
