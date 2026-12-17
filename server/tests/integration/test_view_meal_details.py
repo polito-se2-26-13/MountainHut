@@ -1,8 +1,10 @@
-"""MH-11 - View meal details (through the API): GET /api/slots, GET /api/menus,
-GET /api/menus/{id} and GET /api/slots/{id}/availability, with the same requests the pages send.
+"""MH-11 - View meal details (through the API): GET /api/slots/availability, GET /api/slots
+and GET /api/menus, with the same requests the pages send.
 
-A user sees the meal times of the hut and the menu of each meal, and checks that a meal suits
-the party.
+A user sees the meal times of the hut and the menu of each meal: a visitor on the Meal times
+& menus page, a hiker on the Book a table page. Reading one menu with its dishes, the slots
+listed as the pages read them, the party size and the login are tested in test_menu_shared_by_slots,
+test_define_menus, test_slots and test_booking.
 """
 import pytest
 
@@ -34,40 +36,27 @@ def a_meal_with_a_menu(client, db, *, fixed=False):
     return slot, dish_id, menu
 
 
-def test_a_hiker_sees_the_meal_times_of_a_day(client, db):
-    hiker = login_as(db, "Hiker")
-    slot = add_slot(db, [6], hours_ahead=72)
-    meal = db.get(TimeSlotDAO, slot)
+def test_a_visitor_sees_the_menu_of_each_meal_time(client, db):
+    slot, _, menu = a_meal_with_a_menu(client, db)
+    day = db.get(TimeSlotDAO, slot).date
 
-    response = client.get(f"{SLOTS}?date={meal.date}", headers=hiker)
+    # the request of the Meal times & menus page, which needs no account
+    response = client.get(f"{SLOTS}/availability", params={"date": day.isoformat()})
 
     assert response.status_code == 200
-    assert response.json() == [{
-        "slotId": slot,
-        "date": meal.date.isoformat(),
-        "startTime": meal.start_time.strftime("%H:%M"),
-        "endTime": meal.end_time.strftime("%H:%M"),
-        "mealType": "Lunch",
-        "fixedMenuId": None,
-        "alacarteMenuId": None,
-        "tables": [{"tableNumber": f"{slot}-1", "seats": 6}],
-    }]
+    assert [(meal["slot_id"], meal["fixed_menu_id"], meal["alacarte_menu_id"]) for meal in response.json()] == [
+        (slot, None, menu["id"])
+    ]
 
 
 def test_the_menu_of_a_meal_is_shown_with_the_meal_time(client, db):
     hiker = login_as(db, "Hiker")
-    slot, dish_id, menu = a_meal_with_a_menu(client, db)
+    slot, _, menu = a_meal_with_a_menu(client, db)
     day = db.get(TimeSlotDAO, slot).date
 
     listed = client.get(f"{SLOTS}?date={day}", headers=hiker).json()[0]
 
-    assert listed["alacarteMenuId"] == menu["id"]
-
-    # the menu the meal shows can then be opened with its dishes
-    detail = client.get(f"{MENUS}/{menu['id']}")
-    assert detail.status_code == 200
-    assert detail.json()["name"] == "Autumn menu"
-    assert [dish["id"] for dish in detail.json()["dishes"]] == [dish_id]
+    assert (listed["fixedMenuId"], listed["alacarteMenuId"]) == (None, menu["id"])
 
 
 def test_the_fixed_menu_of_a_meal_is_shown_as_the_fixed_menu(client, db):
@@ -88,21 +77,3 @@ def test_a_user_browses_the_menus_without_an_account(client, db):
     assert response.status_code == 200
     assert [item["id"] for item in response.json()] == [menu["id"]]
     assert response.json()[0]["name"] == "Autumn menu"
-
-
-def test_a_user_checks_that_a_meal_suits_the_party(client, db):
-    slot = add_slot(db, [6], hours_ahead=72)
-
-    fits = client.get(f"{SLOTS}/{slot}/availability", params={"party_size": 4})
-    too_big = client.get(f"{SLOTS}/{slot}/availability", params={"party_size": 8})
-
-    assert fits.status_code == 200
-    assert fits.json()["is_available"] is True
-    assert fits.json()["layout_summary"] == f"4 seat(s) at Table {slot}-1"
-    assert too_big.json()["is_available"] is False
-
-
-def test_the_meal_times_need_a_login(client, db):
-    add_slot(db, [6], hours_ahead=72)
-
-    assert client.get(SLOTS).status_code == 401
