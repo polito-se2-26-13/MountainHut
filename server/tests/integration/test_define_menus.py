@@ -9,6 +9,7 @@ import pytest
 
 from server.models.DAO.time_slot import TimeSlotDAO
 from test_booking import add_slot
+from test_menu_shared_by_slots import save_menu
 from test_slots import login_as
 
 MENUS = "/api/menus"
@@ -18,20 +19,6 @@ MENUS = "/api/menus"
 def no_menu_mail(monkeypatch):
     """A menu change warns the customers by mail: the tests must not wait for the mail server."""
     monkeypatch.setattr("server.service.email_service.send_with_retry", lambda *args, **kwargs: None)
-
-
-def add_dishes(client, staff, *names):
-    payload = [
-        {"name": name, "ingredients": name, "category": "MAIN_COURSE", "price": 12, "currency": "EUR"}
-        for name in names
-    ]
-    response = client.post(f"{MENUS}/dishes", json=payload, headers=staff)
-    assert response.status_code == 201
-    return [dish["id"] for dish in response.json()]
-
-
-def save_menu(client, staff, **menu):
-    return client.post(MENUS, json={"name": "Alpine menu", "isFixed": False, **menu}, headers=staff)
 
 
 def menu_of(db, slot_id):
@@ -58,19 +45,6 @@ def test_an_employee_writes_a_free_text_menu_that_keeps_its_formatting(client, d
     read = client.get(f"{MENUS}/{created['id']}")
     assert read.status_code == 200
     assert read.json()["notes"] == notes
-    assert created["id"] in [item["id"] for item in client.get(MENUS).json()]
-
-
-def test_an_employee_sees_the_menu_with_its_dishes(client, db):
-    staff = login_as(db, "Employee")
-    [polenta] = add_dishes(client, staff, "Polenta")
-    menu = save_menu(client, staff, name="Polenta menu",
-                     modifyDishes=[{"id": polenta, "action": "ADD"}]).json()
-
-    response = client.get(f"{MENUS}/{menu['id']}")
-
-    assert response.status_code == 200
-    assert [dish["id"] for dish in response.json()["dishes"]] == [polenta]
 
 
 def test_the_menu_of_an_unknown_id_is_not_found(client):

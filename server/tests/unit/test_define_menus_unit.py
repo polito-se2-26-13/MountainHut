@@ -109,10 +109,13 @@ async def create_menu(session, name="Original Menu", is_fixed=False):
 @pytest.mark.asyncio
 async def test_free_text_menu_keeps_the_basic_formatting():
     async with AsyncSessionLocal() as session:
-        result = await MenuRepository(session).insert_menu(
-            session, MenuRequest(name="Autumn menu", notes=FORMATTED_NOTES)
-        )
+        result = await MenuRepository(session).insert_menu(session, MenuRequest(
+            name="Autumn menu", isFixed=False, notes=FORMATTED_NOTES,
+            price=25.0, currency="EUR",
+        ))
 
+        assert result.id is not None
+        assert (result.name, result.isFixed, result.price) == ("Autumn menu", False, "25.0")
         assert result.notes == FORMATTED_NOTES
 
 
@@ -132,6 +135,7 @@ async def test_a_previous_menu_can_be_reused_and_changed_independently():
         assert reused_id != original_id
         assert reused.name == "Autumn menu"
         assert reused.notes == "Original notes"
+        assert (reused.isFixed, reused.price, reused.currency) == (original.is_fixed, original.price, original.currency)
         assert (await MenuRepository().get_menu(reused_id)).dishes[0].id == dish.id
 
         # changing the reused menu leaves the previous one as it was
@@ -309,21 +313,6 @@ async def test_a_change_leaves_the_menu_of_a_slot_that_has_started_untouched(cha
 
 
 @pytest.mark.asyncio
-async def test_insert_menu_creates_menu():
-    async with AsyncSessionLocal() as session:
-        result = await MenuRepository(session).insert_menu(session, MenuRequest(
-            name="Test Menu", isFixed=False, notes="Menu notes",
-            price=25.0, currency="EUR",
-        ))
-
-        assert result.id is not None
-        assert result.name == "Test Menu"
-        assert result.isFixed is False
-        assert result.notes == "Menu notes"
-        assert result.price == "25.0"
-
-
-@pytest.mark.asyncio
 async def test_insert_menu_adds_dish():
     async with AsyncSessionLocal() as session:
         dish = await create_dish(session)
@@ -402,29 +391,6 @@ async def test_update_menu_removes_dish():
         ))
 
         assert result.dishes == []
-
-
-@pytest.mark.asyncio
-async def test_clone_menu_copies_fields_and_dishes():
-    async with AsyncSessionLocal() as session:
-        menu = await create_menu(session)
-        dish = await create_dish(session)
-        session.add(MenuDishDAO(menu_id=menu.id, dish_id=dish.id))
-        await session.flush()
-
-        cloned = await MenuRepository.clone_menu(session, menu)
-
-        assert cloned.id != menu.id
-        assert cloned.name == menu.name
-        assert cloned.isFixed == menu.is_fixed
-        assert cloned.notes == menu.notes
-        assert cloned.price == menu.price
-        assert cloned.currency == menu.currency
-        rows = await session.execute(
-            select(MenuDishDAO).where(MenuDishDAO.menu_id == cloned.id)
-        )
-        links = rows.scalars().all()
-        assert [link.dish_id for link in links] == [dish.id]
 
 
 @pytest.mark.asyncio
