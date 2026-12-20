@@ -9,7 +9,7 @@ import pytest
 
 from server.models.DAO.time_slot import TimeSlotDAO
 from test_booking import add_slot
-from test_menu_shared_by_slots import save_menu
+from test_menu_shared_by_slots import KINDS, add_dishes, save_menu, served_with
 from test_slots import login_as
 
 MENUS = "/api/menus"
@@ -51,20 +51,21 @@ def test_the_menu_of_an_unknown_id_is_not_found(client):
     assert client.get(f"{MENUS}/999999").status_code == 404
 
 
-def test_a_previous_menu_can_be_reused_on_another_slot(client, db):
+@pytest.mark.parametrize("kind", KINDS)
+def test_a_previous_menu_can_be_reused_on_another_slot(client, db, kind):
     staff = login_as(db, "Employee")
     first = add_slot(db, [4], hours_ahead=72)
     second = add_slot(db, [4], hours_ahead=96)
-    menu = save_menu(client, staff, name="Reusable menu",
+    menu = save_menu(client, staff, name="Reusable menu", **KINDS[kind],
                      timeSlotId=[{"id": first, "action": "ADD"}]).json()
 
-    response = save_menu(client, staff, menuId=menu["id"], name=menu["name"],
+    response = save_menu(client, staff, menuId=menu["id"], name=menu["name"], **KINDS[kind],
                          timeSlotId=[{"id": second, "action": "ADD"}])
 
     assert response.status_code == 201
     assert response.json()["id"] == menu["id"]
-    assert menu_of(db, first) == (None, menu["id"])
-    assert menu_of(db, second) == (None, menu["id"])
+    assert menu_of(db, first) == served_with(menu["id"], kind)
+    assert menu_of(db, second) == served_with(menu["id"], kind)
 
 
 def test_a_menu_cannot_be_written_for_a_slot_that_has_started(client, db):
@@ -78,14 +79,15 @@ def test_a_menu_cannot_be_written_for_a_slot_that_has_started(client, db):
     assert menu_of(db, past) == (None, None)
 
 
-def test_a_menu_can_be_removed_from_a_future_slot(client, db):
+@pytest.mark.parametrize("kind", KINDS)
+def test_a_menu_can_be_removed_from_a_future_slot(client, db, kind):
     staff = login_as(db, "Employee")
     slot = add_slot(db, [4], hours_ahead=72)
-    menu = save_menu(client, staff, name="To be removed",
+    menu = save_menu(client, staff, name="To be removed", **KINDS[kind],
                      timeSlotId=[{"id": slot, "action": "ADD"}]).json()
-    assert menu_of(db, slot) == (None, menu["id"])
+    assert menu_of(db, slot) == served_with(menu["id"], kind)
 
-    response = save_menu(client, staff, menuId=menu["id"], name="To be removed",
+    response = save_menu(client, staff, menuId=menu["id"], name="To be removed", **KINDS[kind],
                          timeSlotId=[{"id": slot, "action": "CANCEL"}])
 
     assert response.status_code == 201
@@ -104,6 +106,30 @@ def test_a_menu_of_a_slot_that_has_started_is_not_removed(client, db):
 
     assert response.status_code == 409
     assert menu_of(db, past) == (None, menu["id"])
+
+
+def test_a_request_that_does_not_match_the_menus_is_refused_and_changes_nothing(client, db):
+    staff = login_as(db, "Employee")
+    slot = add_slot(db, [4], hours_ahead=72)
+    polenta, = add_dishes(client, staff, "Polenta")
+    menu = save_menu(client, staff, name="Autumn menu", modifyDishes=[{"id": polenta, "action": "ADD"}],
+                     timeSlotId=[{"id": slot, "action": "ADD"}]).json()["id"]
+
+    # a new menu has no slot to be removed from
+    refused = save_menu(client, staff, name="New menu", timeSlotId=[{"id": slot, "action": "CANCEL"}])
+    assert (refused.status_code, refused.json()["message"]) == (409, "you can not cancel menu when you create a new menu")
+    # the dish is in the menu already
+    refused = save_menu(client, staff, menuId=menu, name="Winter menu", modifyDishes=[{"id": polenta, "action": "ADD"}])
+    assert refused.status_code == 409
+    # a menu or a slot that is not there
+    assert save_menu(client, staff, menuId=999999, name="Ghost menu").status_code == 404
+    assert save_menu(client, staff, menuId=menu, name="Winter menu",
+                     timeSlotId=[{"id": 999999, "action": "ADD"}]).status_code == 404
+
+    assert menu_of(db, slot) == (None, menu)
+    kept = client.get(f"{MENUS}/{menu}").json()
+    assert kept["name"] == "Autumn menu" and [dish["id"] for dish in kept["dishes"]] == [polenta]
+    assert [item["name"] for item in client.get(MENUS).json()] == ["Autumn menu"]
 
 
 def test_only_the_staff_can_define_a_menu(client, db):
