@@ -55,6 +55,8 @@ def test_user_creation_and_password_hashing(db_session):
     assert user.full_name == "Marco Rossi"
     assert user.verify_password("GuideSecret123!") is True
     assert user.verify_password("WrongPassword") is False
+    # a hash saved in another format refuses the login instead of breaking it
+    assert UserDAO(password_hash="not-a-salted-hash").verify_password("GuideSecret123!") is False
     assert user.to_dict()["email"] == "guide@example.com"
 
 

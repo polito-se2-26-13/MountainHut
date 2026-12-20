@@ -56,7 +56,7 @@ async def test_an_accepted_photo_is_kept_on_the_disk_and_its_row_saved(images):
     assert (folder / Path(kept.imagePath).name).read_bytes() == photo
 
 
-@pytest.mark.parametrize("fmt", ["JPEG", "PNG", "WEBP"])
+@pytest.mark.parametrize("fmt", ["PNG", "WEBP"])  # JPEG is the photo above
 async def test_the_photo_is_kept_in_the_format_it_arrived_in(images, fmt):
     controller, repo, _ = images
 
@@ -97,7 +97,7 @@ async def test_a_photo_that_looks_like_a_bomb_is_refused(images, monkeypatch, bo
 async def test_a_photo_the_menu_pages_cannot_show_is_refused(images):
     controller, repo, _ = images
 
-    # a real image, but a GIF: the menu pages show JPEG, PNG and WEBP only
+    # a real image, but a GIF: the server keeps JPEG, PNG and WEBP only
     with pytest.raises(UnsupportedError, match="Invalid image file"):
         await controller.recive_images(an_upload(a_photo(fmt="GIF")))
     repo.save_image.assert_not_awaited()

@@ -120,6 +120,20 @@ def test_changing_a_dish_that_is_not_there_is_refused(client, db):
     assert response.json()["message"] == "dish not found"
 
 
+@pytest.mark.parametrize("new", [True, False], ids=["new dish", "changed dish"])
+def test_a_dish_with_an_allergen_that_is_not_there_is_refused(client, db, new):
+    staff = login_as(db, "Employee")
+    gluten, = add_allergenes(db, "Gluten")
+    polenta, = save_dishes(client, staff, a_dish("Polenta", allergenes=[gluten]))
+    dish = a_dish("Polenta", allergenes=[gluten, 999999], **({} if new else {"id": polenta}))
+
+    response = change(client, staff, dish)
+
+    assert response.status_code == 404
+    assert db.query(DishesDAO).count() == 1
+    assert [allergen["name"] for allergen in search(client, [polenta]).json()[0]["allergenes"]] == ["Gluten"]
+
+
 @pytest.mark.parametrize("role, status", [("Hiker", 403), (None, 401)])
 def test_only_the_staff_changes_a_dish(client, db, role, status):
     headers = login_as(db, role) if role else {}
@@ -165,6 +179,7 @@ def test_the_same_address_is_warned_once_with_both_meals(client, db, menu_mails)
     polenta, = save_dishes(client, staff, a_dish("Polenta"))
     save_menu(client, staff, name="Week menu", modifyDishes=[{"id": polenta, "action": "ADD"}],
               timeSlotId=[{"id": first, "action": "ADD"}, {"id": second, "action": "ADD"}])
+    # book() leaves anna@example.com as the contact of both bookings, also of the one in Marco's account
     assert book(client, add_hiker(db, "anna@example.com"), first, 2).status_code == 201
     assert book(client, add_hiker(db, "marco@example.com"), second, 2).status_code == 201
 

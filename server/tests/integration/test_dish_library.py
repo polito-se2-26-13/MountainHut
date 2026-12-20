@@ -34,9 +34,12 @@ def names(response):
     return [dish["name"] for dish in response.json()]
 
 
-def test_the_page_loads_the_whole_dish_library(client, db):
+def test_the_page_loads_the_whole_dish_library_of_the_dishes_in_use(client, db):
     staff = login_as(db, "Employee")
-    save_dishes(client, staff, a_dish("Polenta"), a_dish("Barley soup"))
+    _, _, retired = save_dishes(client, staff, a_dish("Polenta"), a_dish("Barley soup"), a_dish("Old dish"))
+    # the dish an edit replaced leaves the library, the same way the repository retires it
+    db.get(DishesDAO, retired).show = False
+    db.commit()
 
     # no account: the library is read on the pages of the guests as well
     response = search(client, [])
@@ -46,14 +49,20 @@ def test_the_page_loads_the_whole_dish_library(client, db):
     assert sorted(names(response)) == ["Barley soup", "Polenta"]
     assert all(dish["image"] is None for dish in dishes)
     assert all(dish["allergenes"] == [] for dish in dishes)
+    # the id is still read where it is used, so a menu of the past keeps showing it
+    assert names(search(client, [retired])) == ["Old dish"]
 
 
-def test_the_pages_load_only_the_dishes_of_the_menu_they_show(client, db):
+def test_the_pages_load_only_the_dishes_of_the_menu_they_show_with_their_allergens(client, db):
     staff = login_as(db, "Employee")
-    polenta, _soup = save_dishes(client, staff, a_dish("Polenta"), a_dish("Barley soup"))
+    gluten, milk = add_allergenes(db, "Gluten", "Milk")
+    polenta, _soup = save_dishes(client, staff, a_dish("Polenta", allergenes=[gluten, milk]), a_dish("Barley soup"))
 
     # the Meal times & menus page asks for the dishes of the menu of the meal it is showing
-    assert names(search(client, [polenta])) == ["Polenta"]
+    found = search(client, [polenta]).json()
+
+    assert [dish["name"] for dish in found] == ["Polenta"]
+    assert sorted(allergen["name"] for allergen in found[0]["allergenes"]) == ["Gluten", "Milk"]
 
 
 def test_an_id_of_a_dish_that_is_not_there_simply_returns_nothing(client, db):
@@ -64,16 +73,6 @@ def test_an_id_of_a_dish_that_is_not_there_simply_returns_nothing(client, db):
     assert response.json() == []
 
 
-def test_a_dish_is_shown_with_its_allergens(client, db):
-    staff = login_as(db, "Employee")
-    gluten, milk = add_allergenes(db, "Gluten", "Milk")
-    polenta, = save_dishes(client, staff, a_dish("Polenta", allergenes=[gluten, milk]))
-
-    found = search(client, [polenta]).json()[0]
-
-    assert sorted(allergen["name"] for allergen in found["allergenes"]) == ["Gluten", "Milk"]
-
-
 def test_the_page_loads_the_allergens_to_choose_from(client, db):
     add_allergenes(db, "Gluten", "Milk", "Eggs")
 
@@ -81,15 +80,3 @@ def test_the_page_loads_the_allergens_to_choose_from(client, db):
 
     assert response.status_code == 200
     assert sorted(item["name"] for item in response.json()) == ["Eggs", "Gluten", "Milk"]
-
-
-def test_the_library_shows_only_the_dishes_in_use(client, db):
-    staff = login_as(db, "Employee")
-    _, retired = save_dishes(client, staff, a_dish("Polenta"), a_dish("Old dish"))
-    # the dish an edit replaced leaves the library, the same way the repository retires it
-    db.get(DishesDAO, retired).show = False
-    db.commit()
-
-    assert names(search(client, [])) == ["Polenta"]
-    # the id is still read where it is used, so a menu of the past keeps showing it
-    assert names(search(client, [retired])) == ["Old dish"]

@@ -52,7 +52,8 @@ def test_the_hut_staff_uploads_the_photo_of_a_dish(client, db, uploads, role):
     assert (Path.cwd() / "uploads" / row.image_path).read_bytes() == photo
 
 
-@pytest.mark.parametrize("fmt, content_type", [("JPEG", "image/jpeg"), ("PNG", "image/png"), ("WEBP", "image/webp")])
+# JPEG is the upload above
+@pytest.mark.parametrize("fmt, content_type", [("PNG", "image/png"), ("WEBP", "image/webp")])
 def test_the_photo_keeps_the_format_it_arrived_in(client, db, uploads, fmt, content_type):
     photo = a_photo(fmt=fmt)
 
@@ -173,8 +174,10 @@ def test_the_menu_of_a_meal_is_shown_with_the_photo_of_its_dishes(client, db, up
 def test_a_dish_saved_with_a_photo_that_is_not_there_is_refused(client, db):
     response = client.post("/api/menus/dishes", json=[a_dish(999999)], headers=login_as(db, "Employee"))
 
+    # the database refuses the link to a photo that is not there, before the dish is saved
     assert response.status_code == 404
-    assert response.json()["message"] == "image not found"
+    assert response.json()["message"] == "image not uploaded yet"
+    assert db.query(DishesDAO).count() == 0
 
 
 def test_a_menu_saved_with_a_dish_photo_that_is_not_there_is_refused(client, db):

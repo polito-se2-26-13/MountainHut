@@ -91,6 +91,8 @@ def test_wrong_password_is_refused(client):
 
     assert response.status_code == 401
     assert "token" not in response.json()
+    # an empty password is not even checked
+    assert client.post("/api/auth/login", json={"username": ANNA["email"], "password": ""}).status_code == 400
 
 
 def test_unknown_user_is_refused(client):
