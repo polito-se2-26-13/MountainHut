@@ -8,6 +8,23 @@ from server.service.email_service import information_email, send_change_menu_ema
 from server.service.mapper_service import DishRecord_To_DishResponse, menuRecord_To_MenuResponse, menuRecord_toMenuItemResponce
 
 
+def same_dish(old:DishesRecord|None,dish:DishRequest)->bool:
+    """True when the staff saves a dish as it is, with what the Menus & dishes page sends"""
+    return old is not None and (
+        old.name,old.description or "",old.ingredients,old.category,old.imageId,float(old.price or 0),old.currency,
+        sorted(a.id for a in old.allergenes or [])
+    )==(dish.name,dish.description or "",dish.ingredients,dish.category,dish.imageId,dish.price,dish.currency,sorted(dish.allergenes or []))
+
+
+def changes_the_menu(old:MenusRecord|None,menu:MenuRequest)->bool:
+    """True when the guests would read another menu, the same check of the Menus & dishes page:
+    a save that only adds or removes times changes nothing for the times that keep the menu"""
+    if old is None or menu.modifyDishes:
+        return True
+    return (old.name!=menu.name or old.isFixed!=menu.isFixed or (old.notes or "")!=(menu.notes or "")
+            or (menu.isFixed and float(old.price or 0)!=float(menu.price or 0)))
+
+
 class MenuController():
     def __init__(self):
         self.repo=MenuRepository()
@@ -16,9 +33,14 @@ class MenuController():
         response=[]
         listDishesId=[]
         image_controller = ImageController()
-        result:list[DishesRecord]=await self.repo.upsert_dish(dish)
+        known=[d.id for d in dish if d.id is not None]
+        old={o.id:o for o in await self.repo.get_dishes(known)} if known else {}
+        # a dish saved as it is stays where it is: no copy for the past meals and nobody to warn
+        changed=[not same_dish(old.get(d.id),d) for d in dish]
+        saved=iter(await self.repo.upsert_dish([d for d,c in zip(dish,changed) if c]))
 
-        for r in result:
+        for d,c in zip(dish,changed):
+            r:DishesRecord=next(saved) if c else old[d.id]
             try:
                 if r.imageId !=None:
                     image= await image_controller.get_images_info(r.imageId)
@@ -29,7 +51,8 @@ class MenuController():
             response.append(
                 DishRecord_To_DishResponse(r,image)
             )
-            listDishesId.append(r.id)
+            if c:
+                listDishesId.append(r.id)
         advise= await self.repo.find_reservation_dish(listDishesId)
         for a in advise:
             information_email(send_change_menu_email,a,background_tasks)
@@ -38,6 +61,7 @@ class MenuController():
 
     async def upsert_menu(self,menu:MenuRequest,background_tasks:BackgroundTasks)->list[MenuResponse]:
         dishes=[]
+        old=await self.repo.get_menu(menu.menuId) if menu.menuId is not None else None
         result:MenusRecord=await self.repo.upsert_menu(menu)
         image_controller = ImageController()
         for r in result.dishes:
@@ -52,7 +76,8 @@ class MenuController():
             dishes.append(
                 DishRecord_To_DishResponse(r,image)
             )
-        advise:ReservationChangeMenuEmail= await self.repo.find_reservation_menu(result.id)
+        added_or_removed={req.id for req in menu.timeSlotId}
+        advise:ReservationChangeMenuEmail= await self.repo.find_reservation_menu(result.id,added_or_removed,changes_the_menu(old,menu))
         for a in advise:
             information_email(send_change_menu_email,a,background_tasks)
         response=menuRecord_To_MenuResponse(result,dishes)
