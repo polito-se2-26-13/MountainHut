@@ -2,7 +2,6 @@ import { useMemo, useState } from 'react'
 import { Button, Form, Input } from 'antd'
 import { Link, useNavigate, useSearchParams } from 'react-router'
 import { apiRequest } from '../api/api.js'
-import { useToast } from '../components/ToastProvider.jsx'
 
 function emailFromToken(token) {
   try {
@@ -14,7 +13,6 @@ function emailFromToken(token) {
 function ResetPasswordPage() {
   const [searchParams] = useSearchParams()
   const navigate = useNavigate()
-  const notify = useToast()
   const urlToken = searchParams.get('token') || ''
   const firstLoginToken = sessionStorage.getItem('tempResetToken') || ''
   const token = urlToken || firstLoginToken
@@ -40,8 +38,8 @@ function ResetPasswordPage() {
         body: JSON.stringify({ email, password }),
       })
       sessionStorage.removeItem('tempResetToken')
-      notify('Password updated successfully! Please log in with your new password.', 'success')
-      await navigate('/login', { replace: true })
+      // the login page says it next to Sign in
+      await navigate('/login', { replace: true, state: { done: 'Password updated. Sign in with your new password.' } })
     } catch (requestError) {
       if (requestError.status === 401 || requestError.status === 403) setExpired(true)
       else setError(requestError.message || 'Could not update your password.')

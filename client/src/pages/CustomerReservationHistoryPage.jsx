@@ -5,7 +5,6 @@ import { Navigate } from 'react-router';
 import { apiRequest } from '../api/api.js';
 import { useAuth } from '../auth/AuthContext.jsx';
 import ChangeBookingModal from '../components/ChangeBookingModal.jsx';
-import { useToast } from '../components/ToastProvider.jsx';
 import { formatDate, formatTimeRange, isAtLeast } from '../utils/slots.js';
 
 const CHANGE_WINDOW_MS = 48 * 60 * 60 * 1000;
@@ -31,7 +30,6 @@ function CustomerReservationHistoryPage() {
   const [cancelSubmitting, setCancelSubmitting] = useState(false);
   const [cancelError, setCancelError] = useState('');
   const [loadError, setLoadError] = useState('');
-  const notify = useToast();
 
   useEffect(() => {
     if (!session?.isAuthenticated || session.userProfile.role !== 'Hiker') return undefined;
@@ -64,11 +62,11 @@ function CustomerReservationHistoryPage() {
   function changeSaved(updated) {
     setReservations(list =>
       list
-        .map(item => (item.id === updated.id ? updated : item))
+        // the confirmation goes on the card that changed, and only there
+        .map(item => (item.id === updated.id ? { ...updated, done: 'Booking updated. A confirmation email is on its way.' } : { ...item, done: '' }))
         .sort(newestFirst)
     );
     setModalOpen(false);
-    notify('Booking updated. A confirmation email is on its way.', 'success');
   }
 
   function beginCancel(reservation) {
@@ -95,9 +93,10 @@ function CustomerReservationHistoryPage() {
       // the booking stays in the history as cancelled, as the server keeps it;
       // justCancelled keeps the space of its buttons until the page is reloaded, so the card does not change size
       setReservations(list => list.map(item => (
-        item.booking_reference === reference ? { ...item, status: 'CANCELLED', justCancelled: true } : item
+        item.booking_reference === reference
+          ? { ...item, status: 'CANCELLED', justCancelled: true, done: 'Booking cancelled. The seats are free again.' }
+          : { ...item, done: '' }
       )));
-      notify('Booking cancelled. The seats are free again.', 'success');
     } catch (requestError) {
       // e.g. the meal has started in the meantime: the server says so
       setCancelError(requestError.message || 'Could not cancel this booking.');
@@ -169,6 +168,7 @@ function CustomerReservationHistoryPage() {
                       Booked under {[reservation.contact_name, reservation.contact_email || reservation.contact_phone].filter(Boolean).join(', ')}
                     </span>
                   )}
+                  {reservation.done && <span className="form-done" role="alert">{reservation.done}</span>}
                 </div>
                 {withActions && (
                   // after a cancel the buttons fade out but keep their place, so the card does not change size

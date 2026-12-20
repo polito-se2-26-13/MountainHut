@@ -4,6 +4,7 @@ import { useLocation, useNavigate } from 'react-router'
 import { useAuth } from '../auth/AuthContext.jsx'
 import { apiRequest } from '../api/api.js'
 import { emailPattern } from '../utils/validation.js'
+import FormMessage from '../components/FormMessage.jsx'
 
 
 function routeForRole(role) {
@@ -31,8 +32,9 @@ function LoginPage({ onForgot }) {
   const [formError, setFormError] = useState('')
   const { signIn, signOut } = useAuth()
   const navigate = useNavigate()
-  // a guest who pressed "Sign in to book" goes on to the booking with the search already filled in
-  const availabilitySearch = useLocation().state?.availabilitySearch
+  // a guest who pressed "Sign in to book" goes on to the booking with the search already filled in;
+  // done is the confirmation of the page that sent here, as after a new password
+  const { availabilitySearch, done } = useLocation().state || {}
 
   const emailError = getEmailError(username)
   const passwordError = password ? '' : 'Password is required.'
@@ -138,7 +140,7 @@ function LoginPage({ onForgot }) {
         </div>
 
         {/* always there, empty without an error, so the button does not move when one appears */}
-        <p className="field-error form-error" role="alert">{formError}</p>
+        <FormMessage error={formError} done={done} />
         <Button className="submit-button" type="primary" htmlType="submit" loading={loading}>
           {loading ? 'Signing in…' : 'Sign in'}
         </Button>

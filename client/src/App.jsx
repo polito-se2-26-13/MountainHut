@@ -3,7 +3,6 @@ import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-route
 import { ConfigProvider } from 'antd'
 import { AuthProvider } from './auth/AuthContext.jsx'
 import AccountMenu from './components/AccountMenu.jsx'
-import ToastProvider from './components/ToastProvider.jsx'
 import './App.css'
 
 const HomePage = lazy(() => import('./pages/HomePage.jsx'))
@@ -89,12 +88,10 @@ function App() {
     >
       <BrowserRouter>
         <AuthProvider>
-          <ToastProvider>
-            <AccountMenu />
-            <Suspense fallback={<output className="route-loading late-note">Loading…</output>}>
-              <Pages />
-            </Suspense>
-          </ToastProvider>
+          <AccountMenu />
+          <Suspense fallback={<output className="route-loading late-note">Loading…</output>}>
+            <Pages />
+          </Suspense>
         </AuthProvider>
       </BrowserRouter>
     </ConfigProvider>

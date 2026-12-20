@@ -6,7 +6,7 @@ import 'dayjs/locale/en-gb';
 import { Navigate } from 'react-router';
 import { apiRequest } from '../api/api.js';
 import { useAuth } from '../auth/AuthContext.jsx';
-import { useToast } from '../components/ToastProvider.jsx';
+import FormMessage from '../components/FormMessage.jsx';
 import { DATE_INPUT_FORMATS, formatDate, formatSlotLabel, formatWeekRange, getSlotId, localDateString, mondayOfWeek, normalizeSlots } from '../utils/slots.js';
 
 const staffRoles = new Set(['Employee', 'Warden']);
@@ -35,7 +35,6 @@ function slotCount(count) {
 
 function EmployeeSlotConfigPage() {
   const { session } = useAuth();
-  const notify = useToast();
   const [slotDate, setSlotDate] = useState(localDateString());
   // the same object until the date changes: a new one at every render makes the picker drop what is being typed
   const slotDay = useMemo(() => (slotDate ? dayjs(slotDate) : null), [slotDate]);
@@ -58,10 +57,14 @@ function EmployeeSlotConfigPage() {
   const [copyConfirmOpen, setCopyConfirmOpen] = useState(false);
   const [isCopyingWeek, setIsCopyingWeek] = useState(false);
   const [copyWeekError, setCopyWeekError] = useState('');
+  // how the last copy went, next to Copy week until the weeks change
+  const [copyDone, setCopyDone] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   // the error of the slot form stays next to Save until something in the form changes
   const [formError, setFormError] = useState('');
+  // the confirmation next to Save, in the line of the errors
+  const [formDone, setFormDone] = useState('');
   const [newTimeOpen, setNewTimeOpen] = useState(false);
   const [newTableOpen, setNewTableOpen] = useState(false);
   const [newTimeForm] = Form.useForm();
@@ -189,6 +192,7 @@ function EmployeeSlotConfigPage() {
   const nextMonday = mondayOfWeek(localDateString()).add(7, 'day');
   function chooseSourceDay(day) {
     setSourceDay(day);
+    setCopyDone('');
     // a week is not copied onto itself
     if (day && mondayOfWeek(day).format('YYYY-MM-DD') === targetWeek) setTargetDay('');
   }
@@ -197,6 +201,7 @@ function EmployeeSlotConfigPage() {
 
   function copyWeeklySchedule() {
     setCopyWeekError('');
+    setCopyDone('');
     setCopyConfirmOpen(true);
   }
 
@@ -233,7 +238,7 @@ function EmployeeSlotConfigPage() {
         },
         body: JSON.stringify(buildCopyWeekPayload()),
       });
-      notify(`${response.slotAdded} service time${response.slotAdded === 1 ? '' : 's'} copied to ${formatWeekRange(targetWeek)}.`, 'success');
+      setCopyDone(`${response.slotAdded} service time${response.slotAdded === 1 ? '' : 's'} copied to ${formatWeekRange(targetWeek)}.`);
       setCopyConfirmOpen(false);
       setScheduleReloadKey(current => current + 1);
       // the copied slots can now give their tables to the next ones, as after a save
@@ -263,7 +268,7 @@ function EmployeeSlotConfigPage() {
     setSelectedTimeId(String(draftSlot.id));
     setNewTimeOpen(false);
     newTimeForm.resetFields();
-    notify('Service time added to this unsaved configuration.', 'success');
+    setFormError(''); setFormDone('Service time added, save to keep it.');
   }
 
   function createTable(values) {
@@ -285,12 +290,12 @@ function EmployeeSlotConfigPage() {
     setSelectedTableIds(current => [...current, String(draftTable.id)]);
     setNewTableOpen(false);
     newTableForm.resetFields();
-    notify('Table added to this unsaved configuration.', 'success');
+    setFormError(''); setFormDone('Table added, save to keep it.');
   }
 
   // a service time starts from the tables it had the last time it was saved, on any day: the employee only checks them
   function chooseTime(id) {
-    setFormError('');
+    setFormError(''); setFormDone('');
     setSelectedTimeId(id);
     const chosen = timeSlots.find(slot => String(slot.id) === String(id));
     const key = slot => `${slot.startTime}-${slot.endTime}-${slot.mealType ?? ''}`;
@@ -303,7 +308,7 @@ function EmployeeSlotConfigPage() {
   // the tables of a saved slot become the selection, by their exact saved name, never an unsaved table of this page
   async function applyTablesOf(source) {
     if (!source) return;
-    setFormError('');
+    setFormError(''); setFormDone('');
     setSelectedSourceSlotId(String(source.id));
     const auth = { headers: { Authorization: `Bearer ${session.token}` } };
     try {
@@ -323,7 +328,7 @@ function EmployeeSlotConfigPage() {
   }
 
   async function handleSubmit() {
-    setFormError('');
+    setFormError(''); setFormDone('');
     const selectedTime = timeSlots.find(slot => String(slot.id) === String(selectedTimeId));
     if (!selectedTime) { setFormError('Choose a defined service time first.'); return; }
     if (!selectedTables.length) { setFormError('Select at least one table for this service time.'); return; }
@@ -344,7 +349,7 @@ function EmployeeSlotConfigPage() {
           })),
         }),
       });
-      notify(`Saved for ${formatDate(slotDate)}.`, 'success');
+      setFormDone(`Saved for ${formatDate(slotDate)}.`);
       const savedForDate = normalizeSlots(await apiRequest(`/slots?date=${encodeURIComponent(slotDate)}`, { headers: { Authorization: `Bearer ${session.token}` } }));
       setCopySourceOptions(savedForDate);
       // the week to copy counts it too
@@ -381,7 +386,7 @@ function EmployeeSlotConfigPage() {
                 format={DATE_INPUT_FORMATS}
                 value={slotDay}
                 disabledDate={date => date.isBefore(dayjs(localDateString()), 'day')}
-                onChange={date => { setSlotDate(date ? date.format('YYYY-MM-DD') : ''); setFormError(''); }}
+                onChange={date => { setSlotDate(date ? date.format('YYYY-MM-DD') : ''); setFormError(''); setFormDone(''); }}
                 allowClear={false}
               />
             </label>
@@ -448,7 +453,7 @@ function EmployeeSlotConfigPage() {
                     type="button"
                     key={table.id}
                     aria-pressed={selected}
-                    onClick={() => { setSelectedTableIds(current => selected ? current.filter(other => other !== id) : [...current, id]); setFormError(''); }}
+                    onClick={() => { setSelectedTableIds(current => selected ? current.filter(other => other !== id) : [...current, id]); setFormError(''); setFormDone(''); }}
                   >
                     <span className="table-index">{table.tableNumber}</span>
                     <span>{table.capacity} seats</span>
@@ -465,7 +470,7 @@ function EmployeeSlotConfigPage() {
             <Button
               className="secondary-button clear-selection-button"
               htmlType="button"
-              onClick={() => { setSelectedTableIds([]); setFormError(''); }}
+              onClick={() => { setSelectedTableIds([]); setFormError(''); setFormDone(''); }}
               disabled={!selectedTableIds.length}
             >
               Clear selection
@@ -475,7 +480,7 @@ function EmployeeSlotConfigPage() {
           {/* Save at the bottom of its panel, like Copy week in the next one */}
           <footer className="slot-form-footer">
             {/* always there, empty without an error, so Save does not move when one appears */}
-            <p className="field-error form-error" role="alert">{formError}</p>
+            <FormMessage error={formError} done={formDone} />
             <Button className="submit-button save-slot-button" type="primary" htmlType="submit" loading={isSaving}>Save</Button>
           </footer>
         </section>
@@ -520,7 +525,7 @@ function EmployeeSlotConfigPage() {
               placeholder="Choose a week"
               // a week that has started cannot be replaced, and a week is not copied onto itself
               disabledDate={date => date.isBefore(nextMonday, 'day') || mondayOfWeek(date).format('YYYY-MM-DD') === sourceWeek}
-              onChange={date => setTargetDay(date ? date.format('YYYY-MM-DD') : '')}
+              onChange={date => { setTargetDay(date ? date.format('YYYY-MM-DD') : ''); setCopyDone(''); }}
             />
             <small className="field-hint">
               {targetWeek
@@ -530,7 +535,8 @@ function EmployeeSlotConfigPage() {
           </label>
         </div>
         <footer className="copy-week-footer">
-          <span>Every day goes to the same day of the other week, with its times and tables.</span>
+          {/* after a copy its result takes the place of the hint, next to the button */}
+          <span className={copyDone ? 'form-done' : undefined} role="status">{copyDone || 'Every day goes to the same day of the other week, with its times and tables.'}</span>
           <Button
             className="submit-button save-slot-button"
             type="primary"
