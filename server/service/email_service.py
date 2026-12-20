@@ -137,8 +137,8 @@ def format_change_menu_text(info: list[ReservationForAdvise]) -> str:
     reservations = ""
 
     for reservation in info:
-        # TODO: replace with the actual menu URL
-        menu_url = "#TODO"
+        # the page of the meal times shows the menu of every day
+        menu_url = f"{FRONTEND_URL}/meals"
 
         date = reservation.date.strftime("%d/%m/%Y")
         start_time = reservation.startTime.strftime("%H:%M")
@@ -211,8 +211,8 @@ def format_change_menu_html(info: list[ReservationForAdvise]) -> str:
     rows = ""
 
     for reservation in info:
-        # TODO: replace with the actual menu URL
-        menu_url = "#TODO"
+        # the page of the meal times shows the menu of every day
+        menu_url = f"{FRONTEND_URL}/meals"
 
         date = reservation.date.strftime("%d/%m/%Y")
         start_time = reservation.startTime.strftime("%H:%M")

@@ -113,6 +113,8 @@ def test_the_mail_of_a_menu_change_lists_every_booking_of_that_address(mock_smtp
     for content in (result["text_content"], result["html_content"]):
         for detail in ("MH-1", "28/12/2026", "12:00", "13:00", "MH-2", "29/12/2026", "19:00", "20:30"):
             assert detail in content
+        # the link opens the page of the meal times, where the new menu is
+        assert f"{FRONTEND_URL}/meals" in content
 
 
 def test_without_a_mail_server_the_mail_fails_and_nothing_breaks(reservation, monkeypatch):
