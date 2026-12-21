@@ -7,10 +7,11 @@ import smtplib
 from email.message import EmailMessage
 from dotenv import load_dotenv
 from fastapi import BackgroundTasks
+from server.models.DTO.menu_dto import ReservationChangeMenuEmail, ReservationForAdvise
 from server.models.DTO.reservation_dto import ReservationMailDTO
 from pathlib import Path
 from server.config.config import FRONTEND_URL
-
+from html import escape
 from server.models.DTO.user_dto import ChangePasswordEmail, UserCreateDTO
 
 BASE_DIR = Path(__file__).resolve().parents[1]
@@ -130,6 +131,30 @@ Mountain Hut
 --
 {FOOTER}"""
 
+def menu_change_sentences(info: list[ReservationForAdvise]) -> tuple[str, list[tuple[str, str]]]:
+    """First sentence and the bookings of the menu change mail, the same in the text and in the HTML (MH-10)"""
+    meals = "meal" if len(info) == 1 else "meals"
+    bookings = [(r.bookingRef, f"{r.date:%d/%m/%Y}, {r.startTime:%H:%M}-{r.endTime:%H:%M}") for r in info]
+    return f"The hut updated the menu of the {meals} you booked:", bookings
+
+def format_change_menu_text(info: list[ReservationForAdvise]) -> str:
+    """Plain text of the mail to the guests whose menu changed, with the page where they read the new one"""
+    intro, bookings = menu_change_sentences(info)
+    lines = "\n".join(f"{ref}: {when}" for ref, when in bookings)
+    return f"""Hello,
+
+{intro}
+
+{lines}
+
+See the new menu on the meal times page: {FRONTEND_URL}/meals
+
+See you at the hut.
+Mountain Hut
+
+--
+{FOOTER}"""
+
 def format_booking_email_html(reservation: ReservationMailDTO) -> str:
     """HTML of the booking mail, with the same content as the plain text (MH-03)"""
     heading, intro, closing = booking_sentences(reservation)
@@ -166,6 +191,22 @@ def format_change_password_request_html(content: ChangePasswordEmail) -> str:
     <p {MUTED}>The link works once and for 24 hours. If you did not ask for it, ignore this email and your password stays as it is.</p>"""
     return email_page("Reset your password", body)
 
+
+def format_change_menu_html(info: list[ReservationForAdvise]) -> str:
+    """HTML of the mail to the guests whose menu changed, with the same content as the plain text"""
+    intro, bookings = menu_change_sentences(info)
+    rows = "".join(email_row(ref, when) for ref, when in bookings)
+    body = f"""<p {P}>Hello,</p>
+    <p {P}>{intro}</p>
+    <div style="margin: 0 0 16px; background-color: #f7f4f0; border-radius: 8px; padding: 12px 16px;">
+    <table style="border-collapse: collapse; font-size: 15px;">
+      {rows}
+    </table>
+    </div>
+    <p {P}><a href="{FRONTEND_URL}/meals" {LINK}>See the new menu</a> on the meal times page.</p>
+    <p style="margin: 24px 0 0;">See you at the hut.</p>"""
+    return email_page("The menu has been updated", body)
+
 def email_subject(reservation: ReservationMailDTO) -> str:
   if reservation.cancelled:
     label = "Cancelled"
@@ -194,6 +235,13 @@ def send_reset_password_to_user_email(content:ChangePasswordEmail):
   to_email=content.email
   text_content= format_change_password_request_text(content)
   html_content= format_change_password_request_html(content)
+  return sender_email(subject,to_email,text_content,html_content)
+
+def send_change_menu_email(content:ReservationChangeMenuEmail):
+  subject=f"Mountain Hut Menu Updated [{', '.join(info.bookingRef for info in content.info)}]"
+  to_email=content.contactEmail
+  text_content= format_change_menu_text(content.info)
+  html_content= format_change_menu_html(content.info)
   return sender_email(subject,to_email,text_content,html_content)
 
 def sender_email(subject:str,to_email:str,text_content:str,html_content:str) -> Dict[str, Any]:

@@ -5,7 +5,7 @@ from server.models.enum.user_type import UserType
 from server.config.config import ROUTES
 from server.controllers.slot_controller import SlotController
 from server.models.DTO.slot_dto import SlotDetail
-from server.models.DTO.reservation_dto import SlotAvailabilityResponse
+from server.models.DTO.reservation_dto import SlotAvailabilityResponse, SlotOccupancyResponse
 from server.models.DTO.table_dto import TableResponse
 from server.models.DTO.time_dto import TimeResponse
 from datetime import date, time
@@ -47,17 +47,31 @@ async def getSlotAvailabilityByDateTime(
     """Check table availability by date, time, and party size without login (MH-04)."""
     return await controller.getSlotAvailabilityByDateTime(date, time, party_size)
 
+@router.get("/occupancy",
+            response_model=list[SlotOccupancyResponse],
+            status_code=status.HTTP_200_OK,
+            dependencies=[Depends(authenticate_user([UserType.EMPLOYEE, UserType.WARDEN]))])
+async def getSlotsOccupancy(date: Optional[date] = None):
+    """Monitor booked and free seats for every time slot, optionally filtered by date (MH-12)."""
+    return await controller.getSlotsOccupancy(date)
+
+@router.get("/{slot_id}/occupancy",
+            response_model=SlotOccupancyResponse,
+            status_code=status.HTTP_200_OK,
+            dependencies=[Depends(authenticate_user([UserType.EMPLOYEE, UserType.WARDEN]))])
+async def getSlotOccupancy(slot_id: int):
+    """Monitor booked and free seats for one time slot (MH-12)."""
+    return await controller.getSlotOccupancy(slot_id)
+
 @router.get("/{slot_id}/availability",
             response_model=SlotAvailabilityResponse,
             status_code=status.HTTP_200_OK)
 async def getSlotAvailability(
     slot_id: int,
     party_size: Optional[int] = Query(None, ge=1, description="Party size to check availability and table layout for"),
-    partySize: Optional[int] = Query(None, ge=1, description="Party size alias (camelCase)"),
 ):
     """Retrieve slot capacity, real-time availability, and table layout breakdown (MH-04)."""
-    p_size = party_size if party_size is not None else partySize
-    return await controller.getSlotAvailability(slot_id, p_size)
+    return await controller.getSlotAvailability(slot_id, party_size)
 
 @router.get("/times",
             response_model=list[TimeResponse],
@@ -70,5 +84,5 @@ async def get_list_time():
             response_model=list[TableResponse],
             status_code=status.HTTP_200_OK,
             dependencies=[Depends(authenticate_user([UserType.EMPLOYEE,UserType.WARDEN]))])
-async def get_list_time():
+async def get_list_table():
     return await controller.get_list_table()

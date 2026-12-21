@@ -32,7 +32,7 @@ test('a change that does not fit is refused and the booking stays as it was', as
   await dialog.getByRole('spinbutton', { name: 'Number of guests' }).fill('500')
   await dialog.getByRole('button', { name: 'Save changes' }).click()
 
-  await expect(dialog.getByText('Your original booking remains unchanged.')).toBeVisible()
+  await expect(dialog.getByText('The original booking remains unchanged.')).toBeVisible()
   await dialog.getByRole('button', { name: 'Cancel' }).click()
   await expect(booking).toContainText('2 guests')
   await expect(booking).toContainText('Confirmed')

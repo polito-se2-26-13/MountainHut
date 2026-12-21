@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test'
-import { signIn, daysFromToday, typeInPicker, choose } from './helpers.js'
+import { signIn, daysFromToday, typeInPicker } from './helpers.js'
 import { formatWeekRange, mondayOfWeek } from '../src/utils/slots.js'
 
 // MH-09: an employee copies the slots of a week onto a later week, where the hikers find them,
@@ -14,8 +14,10 @@ function week(day) {
 }
 
 async function copyWeek(page, from, to) {
-  await choose(page, 'Week to copy', week(from))
-  // any day of the week, here the same weekday as the one copied
+  // both weeks are chosen on a calendar, by any of their days (#79)
+  await typeInPicker(page, 'Week to copy', from)
+  await expect(page.getByText(`${week(from)}, `)).toBeVisible()
+  // here the same weekday as the one copied
   await typeInPicker(page, 'Into the week of', to)
   await expect(page.getByText(`${week(to)}, `)).toBeVisible()
   await page.getByRole('button', { name: 'Copy week' }).click()
@@ -29,7 +31,7 @@ test('an employee copies a week onto a later one, but not onto a week with booki
   await expect(page).toHaveURL(/\/home\/employee/)
   await page.goto('/employee/slots')
   // the saved weeks are loaded before one can be chosen
-  await expect(page.getByText('Any week with saved service times')).toBeVisible()
+  await expect(page.getByText('Any day of a week with saved service times')).toBeVisible()
 
   const copy = await copyWeek(page, SOURCE, DESTINATION)
 

@@ -19,11 +19,11 @@ function HomePage({ form = 'Sign in' }) {
   return (
     <main className={`home-page${opening ? ' home-page-opening' : ''}`}>
       <section className="home-hero-copy" aria-labelledby="home-title">
-        <p className="home-kicker">YOUR MOUNTAIN ESCAPE</p>
+        <p className="home-kicker">RIFUGIO ALPE GRANDE · 2,150 M</p>
         <h1 id="home-title">MountainHut</h1>
         <p className="home-welcome">
           Book your table before you set off,<br />
-          or <Link className="home-availability" to="/availability">check availability</Link> first.
+          or <><Link className="home-availability" to="/availability">check availability</Link> and <Link className="home-availability" to="/meals">explore our menus</Link></> first.
         </p>
       </section>
       <div className="register-card home-auth-card">

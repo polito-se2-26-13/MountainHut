@@ -37,6 +37,19 @@
   list-style: none;
 }
 
+.staff-reservation-search { padding: 1.5rem; }
+.staff-search-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 1rem; }
+.staff-search-actions { display: flex; justify-content: flex-end; align-items: center; gap: 1rem; margin-top: 1rem; }
+.staff-search-actions .field-error { flex: 1; margin: 0; }
+
+@media (max-width: 800px) {
+  .staff-search-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 520px) {
+  .staff-search-grid { grid-template-columns: 1fr; }
+  .staff-search-actions { align-items: stretch; flex-direction: column; }
+}
+
 /* one header for the pages of the hiker and of the staff, with the photo of this login, so they do not look like another site */
 .reservation-history-header,
 .booking-header,
@@ -175,8 +188,8 @@
 }
 
 .reservation-needs-allergy {
-  background: rgb(183 121 31 / 14%);
-  color: #7a4f12;
+  background: #f5e8d2;
+  color: #59340a;
 }
 
 .reservation-status-cancelled {
@@ -207,6 +220,225 @@
   visibility: hidden;
   opacity: 0;
   transition: opacity 300ms ease, visibility 0s 300ms;
+}
+
+/* the bookings found, under the date of their day: the hiker's card with the time in the tile, needs and status as plain text */
+.staff-management-results { display: grid; margin-top: 1.25rem; }
+.staff-management-results h2 { margin: 1.75rem 0 .65rem; font-size: 1.35rem; }
+.staff-management-results h2:first-child { margin-top: 0; }
+.staff-booking-list { gap: .75rem; margin: 0; }
+.staff-booking-list li { grid-template-columns: auto minmax(0, 1fr) auto; }
+.staff-booking-list .reservation-day { width: 5rem; }
+.staff-booking-list .reservation-day span { text-transform: none; letter-spacing: 0; }
+.staff-booking-list small, .staff-booking-needs { font-size: .875rem; }
+.staff-booking-needs b { color: #8a4b0b; white-space: nowrap; }
+.staff-booking-closed { font-weight: 700; }
+/* on a phone the button goes under the card, as in the hiker's history */
+@media (max-width: 760px) {
+  .staff-booking-list li { grid-template-columns: auto minmax(0, 1fr); align-items: start; }
+}
+
+/* Staff menu workbench */
+.menu-tabs { display:flex; gap:.45rem; margin-bottom:1.25rem; padding:.45rem; border:1px solid var(--mh-border); border-radius:999px; background:#fff; }
+.menu-tabs button { display:flex; align-items:center; gap:.6rem; padding:.7rem 1.15rem; border:0; border-radius:999px; background:transparent; color:var(--mh-muted); font:inherit; font-weight:700; cursor:pointer; }
+.menu-tabs button.active { background:var(--mh-wood); color:#fff; }
+.menu-tabs button span { min-width:1.4rem; padding:.05rem .35rem; border-radius:999px; background:#eee7df; color:var(--mh-text); font-size:.75rem; text-align:center; }
+.menu-tabs button.active span { background:#76583e; color:white; }
+.menu-builder-layout { display:grid; grid-template-columns:minmax(16rem, .78fr) minmax(0, 2fr); align-items:start; gap:1.25rem; }
+.menu-sidebar { position:sticky; top:1rem; }
+.menu-sidebar-heading,.dish-library-heading,.dish-card-title { display:flex; align-items:center; justify-content:space-between; gap:1rem; }
+.menu-sidebar-heading h2,.dish-library-heading h2 { margin:0; font-size:1.15rem; }
+.menu-sidebar-intro,.dish-library-heading p { margin:.5rem 0 1.1rem; color:var(--mh-muted); }
+.saved-menu-list { display:grid; gap:.6rem; }
+.saved-menu-card { display:grid; grid-template-columns:minmax(0,1fr); align-items:center; gap:.7rem; width:100%; padding:.85rem; border:1px solid #eee7df; border-radius:10px; background:#fffdfa; color:inherit; text-align:left; cursor:pointer; }
+.saved-menu-card:hover,.saved-menu-card.selected { border-color:#a57955; background:#f7f0e9; }
+.saved-menu-copy { display:grid; min-width:0; gap:.22rem; }
+.saved-menu-copy strong { overflow:hidden; color:var(--mh-text); text-overflow:ellipsis; white-space:nowrap; }
+.saved-menu-copy small { color:var(--mh-muted); font-size:.78rem; }
+.saved-menu-copy .saved-menu-notes { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.saved-menu-notes strong { color:inherit; }
+.menu-empty-hint { padding:1.25rem; border:1px dashed var(--mh-border); border-radius:10px; color:var(--mh-muted); text-align:center; }
+/* the three steps of the editor are panels one under the other, as on the times page */
+.menu-editor { display:grid; gap:1.25rem; min-width:0; }
+.menu-editor .section-heading h2 em { display:inline-grid; min-width:1.3rem; padding:0 .25rem; border-radius:999px; background:#eee7df; color:var(--mh-muted); font:700 .72rem system-ui; text-align:center; vertical-align:middle; }
+.menu-fields,.dish-form { display:grid; gap:.9rem; }
+.pricing-toggle { display:flex; align-items:center; gap:.8rem; padding:.85rem; border:1px solid #eee7df; border-radius:10px; background:#fcfaf7; }
+.pricing-toggle > div { display:grid; flex:1; gap:.18rem; }
+.pricing-toggle small { color:var(--mh-muted); }
+.price-fields { display:grid; grid-template-columns:1fr 1fr; gap:.8rem; }
+.dish-search { margin-bottom:.65rem; }
+.menu-dish-picker { display:grid; gap:.5rem; max-height:27rem; overflow:auto; padding:.1rem .2rem .1rem 0; }
+.menu-dish-option { display:grid; grid-template-columns:auto 3.25rem minmax(0,1fr) auto; align-items:center; gap:.75rem; padding:.65rem; border:1px solid #eee7df; border-radius:10px; cursor:pointer; }
+.menu-dish-option.checked { border-color:#b9906d; background:#fcf8f3; }
+.menu-dish-option > img,.dish-thumb-placeholder { width:3.25rem; height:3.25rem; border-radius:8px; object-fit:cover; }
+.dish-thumb-placeholder { display:grid; place-items:center; background:#f0e8df; color:#744a2c; font-size:1.4rem; }
+.dish-option-copy { display:grid; min-width:0; gap:.18rem; }
+.dish-option-copy > small { color:var(--mh-muted); text-transform:capitalize; }
+.dish-allergens { display:flex; flex-wrap:wrap; gap:.15rem; }
+.dish-allergens .ant-tag,.dish-card-allergens .ant-tag { margin:0; border:0; border-radius:99px; background:#f3eee8; color:#6b5140; font-size:.7rem; }
+.dish-price { color:#654328; font-weight:800; white-space:nowrap; }
+.slot-date-filter { max-width:15rem; margin-bottom:.7rem; }
+.menu-slot-list { display:grid; gap:.45rem; max-height:20rem; overflow:auto; }
+.menu-slot-option { display:grid; grid-template-columns:auto auto minmax(0,1fr); align-items:center; gap:.7rem; padding:.7rem; border:1px solid #eee7df; border-radius:9px; }
+.slot-date-chip { padding:.35rem .5rem; border-radius:7px; background:#efe3d8; color:#724a2c; font-size:.75rem; font-weight:800; white-space:nowrap; }
+.slot-time-copy { display:grid; gap:.12rem; }
+.slot-time-copy small { color:var(--mh-muted); }
+.dish-library-heading { align-items:flex-start; margin-bottom:1rem; }
+.dish-library-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:1rem; }
+.dish-library-card { overflow:hidden; border:1px solid #eee7df; border-radius:12px; background:#fffdfa; }
+.dish-card-image { position:relative; display:grid; height:10rem; place-items:center; overflow:hidden; background:#f1e9e0; color:#744a2c; font-size:2rem; }
+.dish-card-image img { width:100%; height:100%; object-fit:cover; }
+/* without a photo only the strip with the category is left */
+.dish-card-image:not(:has(img)) { height:2.75rem; }
+.dish-card-image .ant-tag { position:absolute; text-transform:capitalize; top:.6rem; left:.6rem; border:0; background:#fffdf9e8; color:#654328; font-size:.68rem; }
+.dish-card-body { display:grid; gap:.65rem; padding:1rem; }
+.dish-card-title { align-items:flex-start; }
+.dish-card-title h3 { margin:0; font-size:1.1rem; }
+.dish-card-title strong { color:#654328; white-space:nowrap; }
+.dish-card-body > p { min-height:2.7rem; margin:0; font-size:.9rem; }
+.dish-card-allergens { display:flex; flex-wrap:wrap; gap:.3rem; min-height:1.4rem; }
+.dish-card-allergens small { color:var(--mh-muted); }
+.dish-card-body .ant-btn { justify-self:start; }
+.dish-photo-row { display:flex; align-items:center; gap:1rem; padding:.8rem; border:1px solid #eee7df; border-radius:10px; background:#fcfaf7; }
+.dish-photo-preview { display:grid; width:5rem; height:5rem; flex:none; place-items:center; overflow:hidden; border-radius:9px; background:#f0e8df; color:#744a2c; font-size:1.7rem; }
+.dish-photo-preview img { width:100%; height:100%; object-fit:cover; }
+.dish-photo-row p { margin:.2rem 0 .55rem; color:var(--mh-muted); font-size:.85rem; }
+.allergene-picker { padding:1rem; border:1px solid #eee7df; border-radius:10px; }
+.allergene-picker > div:first-child { display:grid; gap:.2rem; margin-bottom:.75rem; }
+.allergene-picker small { color:var(--mh-muted); }
+.allergene-options { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.55rem; max-height:13rem; overflow:auto; }
+.dish-modal-actions { display:flex; justify-content:flex-end; gap:.6rem; margin-top:.4rem; }
+
+/* Public meal times and menu browsing */
+.meal-date-panel { display:flex; align-items:center; gap:.6rem; margin-bottom:2rem; padding:1rem 1.25rem; border:1px solid var(--mh-border); border-radius:12px; background:#fff; }
+/* the chosen day in wood like the chosen filter; the meals and the menu mark in small type under the date */
+.meal-week { display:grid; flex:1; min-width:0; grid-template-columns:repeat(7,minmax(0,1fr)); gap:.4rem; }
+.meal-week button { display:grid; justify-items:center; gap:.1rem; min-width:0; padding:.45rem .3rem; border:1px solid var(--mh-border); border-radius:12px; background:#fff; color:var(--mh-text); font:inherit; line-height:1.15; cursor:pointer; }
+.meal-week button:hover { border-color:#a57955; }
+.meal-week button.active { border-color:var(--mh-wood); background:var(--mh-wood); color:#fff; }
+.meal-week small { color:var(--mh-muted); font-size:.75rem; }
+.meal-week em { max-width:100%; overflow:hidden; color:var(--mh-muted); font-size:.72rem; font-style:normal; text-overflow:ellipsis; white-space:nowrap; }
+.meal-week button.active small,.meal-week button.active em { color:#eadfd4; }
+.meal-week i { margin-top:.15rem; padding:0 .4rem; border-radius:99px; background:#e7f0e8; color:#2f6b3a; font-size:.68rem; font-style:normal; font-weight:700; }
+.meal-week i.empty { visibility:hidden; }
+.meal-calendar-button { flex:none; }
+.meal-calendar { width:18rem; }
+.meal-results-heading { display:flex; align-items:flex-end; justify-content:space-between; margin-bottom:.7rem; }
+.meal-results-heading h2 { margin:.2rem 0 0; font-size:1.8rem; }
+.meal-filters { display:flex; flex-wrap:wrap; gap:.4rem; margin-bottom:1rem; }
+.meal-filters button { padding:.48rem .8rem; border:1px solid var(--mh-border); border-radius:999px; background:#fff; color:var(--mh-muted); font:inherit; font-size:.85rem; font-weight:700; cursor:pointer; }
+.meal-filters button.active { border-color:var(--mh-wood); background:var(--mh-wood); color:#fff; }
+.meal-filters button span { margin-left:.3rem; opacity:.7; font-size:.75rem; }
+.meal-slot-list { display:grid; gap:1rem; }
+.meal-slot-card { overflow:hidden; border:1px solid var(--mh-border); border-radius:13px; background:#fff; box-shadow:0 6px 22px rgb(52 35 21 / 4%); }
+.meal-slot-header { display:flex; align-items:center; justify-content:space-between; gap:1rem; padding:1rem 1.25rem; border-bottom:1px solid #eee7df; background:#fcfaf7; }
+.meal-time { display:flex; align-items:center; gap:.8rem; }
+.meal-time > div { display:grid; gap:.05rem; }
+.meal-time strong { font-family:var(--mh-font-title); font-size:1.35rem; }
+.meal-time > div > span { color:var(--mh-muted); font-size:.82rem; text-transform:capitalize; }
+.meal-slot-status { display:flex; flex-wrap:wrap; align-items:center; justify-content:flex-end; gap:.7rem; }
+.meal-slot-note { color:var(--mh-muted); font-size:.85rem; }
+.meal-slot-status .ant-tag { margin:0; border:0; border-radius:99px; font-size:.7rem; font-weight:800; letter-spacing:.06em; }
+.meal-slot-status .status-closed { background:#eeeae6; color:#61574d; }
+.meal-seats { color:#2f6b3a; font-size:.83rem; font-weight:700; }
+.meal-menu-columns { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.8rem; padding:1rem; }
+/* a menu on its own takes the whole width, with its courses side by side */
+.meal-menu-card:only-child { display:grid; grid-column:1/-1; grid-template-columns:repeat(2,minmax(0,1fr)); align-content:start; column-gap:2rem; }
+.meal-menu-card:only-child > :not(.meal-dish-group) { grid-column:1/-1; }
+.meal-menu-card { min-width:0; padding:1rem; border:1px solid #e8dfd5; border-radius:10px; background:#fffdfa; }
+.meal-menu-card.fixed { border-color:#d4b69c; background:linear-gradient(145deg,#fffdfa,#f9f1e9); }
+.meal-menu-card-head { display:flex; align-items:flex-start; justify-content:space-between; gap:.7rem; padding-bottom:.7rem; border-bottom:1px solid #eee7df; }
+.meal-menu-label { color:var(--mh-muted); font-size:.85rem; }
+.meal-menu-card-head h3 { margin:.2rem 0 0; font-size:1.18rem; }
+.fixed-price { color:#684424; font-family:var(--mh-font-title); font-size:1.45rem; white-space:nowrap; }
+.fixed-price small { font:700 .65rem system-ui; }
+.fixed-price span { display:block; color:var(--mh-muted); font:500 .68rem system-ui; text-align:right; }
+.meal-menu-notes { margin:.65rem 0; color:var(--mh-muted); font-size:.85rem; }
+.meal-dish-group { margin-top:.75rem; }
+.dish-category-label { display:block; color:var(--mh-muted); font-size:.8rem; font-weight:700; }
+.dish-category-label::first-letter { text-transform:uppercase; }
+.meal-dish-list { display:grid; }
+.meal-dish-row { display:grid; grid-template-columns:2.7rem minmax(0,1fr) auto; align-items:center; gap:.6rem; width:100%; padding:.55rem 0; border:0; border-bottom:1px solid #f0ebe6; background:transparent; color:inherit; font:inherit; text-align:left; cursor:pointer; }
+.meal-dish-row.no-photo { grid-template-columns:minmax(0,1fr) auto; }
+.meal-dish-row:last-child { border-bottom:0; }
+.meal-dish-row > img,.meal-dish-thumb-fallback { width:2.7rem; height:2.7rem; border-radius:7px; object-fit:cover; }
+.meal-dish-thumb-fallback { display:grid; place-items:center; background:#f0e8df; color:#744a2c; }
+.meal-dish-copy { display:grid; min-width:0; gap:.22rem; }
+.meal-dish-copy > strong { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.meal-dish-tags { display:flex; flex-wrap:wrap; align-items:center; gap:.18rem; }
+.meal-dish-tags .ant-tag { margin:0; padding-inline:.35rem; border:0; border-radius:99px; background:#f3eee8; color:#70543e; font-size:.62rem; line-height:1.4rem; }
+.meal-dish-tags small { color:var(--mh-muted); font-size:.65rem; }
+.meal-dish-price { color:#654328; font-size:.8rem; white-space:nowrap; }
+.menu-dishes-unavailable { margin:.8rem 0 0; color:var(--mh-muted); font-size:.85rem; }
+.meal-not-published { display:flex; grid-column:1/-1; margin:0; align-items:center; gap:.8rem; padding:1.2rem; border:1px dashed #d9d2ca; border-radius:9px; background:#f8f6f3; color:var(--mh-muted); }
+.meal-error { display:flex; align-items:center; justify-content:space-between; gap:1rem; padding:1rem; border:1px solid #ecc7c2; border-radius:9px; background:#fff3f1; color:#8d2a20; }
+.dish-detail-content { margin:-1.5rem; }
+.dish-detail-photo { height:16rem; overflow:hidden; background:#efe7de; }
+.dish-detail-photo img { width:100%; height:100%; object-fit:cover; }
+.dish-detail-body { display:grid; gap:.85rem; padding:1.4rem 1.6rem 1.6rem; }
+/* room on the right for the close button, which sits on the title when the dish has no photo */
+.dish-detail-title { display:flex; align-items:flex-start; justify-content:space-between; gap:1rem; padding-right:2rem; }
+.dish-detail-title h2 { margin:.15rem 0 .4rem; font-size:1.7rem; }
+.dish-detail-title .ant-tag { border:0; text-transform:capitalize; background:#efe3d8; color:#724a2c; font-size:.7rem; }
+.dish-detail-title > strong { color:#654328; font-family:var(--mh-font-title); font-size:1.35rem; white-space:nowrap; }
+.dish-detail-description { margin:0; color:var(--mh-muted); line-height:1.55; }
+/* the menu texts with bold, italic and lists (MH-10), see FormattedText.jsx */
+.formatted-text > * { margin:0; }
+.formatted-text > * + * { margin-top:.3rem; }
+.formatted-text ul { margin:0; padding-left:1.2rem; }
+/* the page loads no italic font and index.css turns the drawn one off, so here it is back on */
+.formatted-text em,.saved-menu-notes em { font-synthesis:style; }
+/* the buttons, the text and what guests see in one box, with the border and focus of the other fields */
+.formatting-field { display:flex; flex-direction:column; overflow:hidden; border:1px solid #c9bdaf; border-radius:12px; background:#fff; transition:border-color .2s,box-shadow .2s; }
+.formatting-field:hover { border-color:#876244; }
+.formatting-field:focus-within { border-color:var(--mh-primary); box-shadow:0 0 0 2px rgb(39 24 5 / 32%); }
+/* the box already shows the focus, a second line around the text was too much */
+.formatting-field textarea.ant-input { outline:none; }
+.formatting-toolbar { display:flex; flex-wrap:wrap; gap:.15rem; padding:.3rem .45rem; border-bottom:1px solid #eee7df; background:#fcfaf7; }
+.formatting-preview { display:grid; gap:.2rem; padding:.55rem .8rem; border-top:1px dashed var(--mh-border); background:#fcfaf7; color:var(--mh-muted); font-weight:400; }
+.dish-detail-section { padding-top:.75rem; border-top:1px solid #eee7df; }
+.dish-detail-section p { margin:.3rem 0 0; color:var(--mh-muted); line-height:1.5; }
+.dish-allergen-warning { padding:1rem; border:1px solid #e5c794; border-radius:9px; background:#fff8e9; }
+.dish-detail-allergens { display:flex; flex-wrap:wrap; gap:.35rem; margin-top:.7rem; }
+.dish-detail-allergens .ant-tag { margin:0; border:1px solid #e7c889; border-radius:99px; background:#ffedc5; color:#704915; font-weight:700; }
+.dish-detail-allergens > span { color:#785e3c; font-size:.9rem; }
+
+@media (max-width: 900px) {
+  .menu-builder-layout { grid-template-columns:1fr; }
+  .menu-sidebar { position:static; }
+  .saved-menu-list { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .dish-library-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .meal-menu-columns,.meal-menu-card:only-child { grid-template-columns:1fr; }
+}
+@media (max-width: 600px) {
+  .menu-tabs { border-radius:12px; }
+  .menu-tabs button { flex:1; justify-content:center; padding:.65rem .45rem; font-size:.82rem; }
+  .menu-builder-layout { gap:.8rem; }
+  .saved-menu-list,.dish-library-grid { grid-template-columns:1fr; }
+  .menu-dish-option { grid-template-columns:auto 2.8rem minmax(0,1fr); gap:.5rem; }
+  .menu-dish-option > img,.dish-thumb-placeholder { width:2.8rem; height:2.8rem; }
+  .dish-price { grid-column:3; }
+  .menu-slot-option { grid-template-columns:auto minmax(0,1fr); }
+  .slot-date-chip { grid-column:2; justify-self:start; grid-row:1; }
+  .slot-time-copy { grid-column:2; grid-row:2; }
+  .allergene-options,.price-fields { grid-template-columns:1fr; }
+  /* on a phone a day shows its weekday and number, and a dot when a menu is out */
+  .meal-date-panel { gap:.4rem; padding:.75rem; }
+  .meal-week { gap:.25rem; }
+  .meal-week button { padding:.4rem .1rem; }
+  .meal-week small { font-size:.66rem; }
+  .meal-week strong span,.meal-week em { display:none; }
+  .meal-week i { width:7px; height:7px; padding:0; border-radius:50%; background:#2f6b3a; font-size:0; }
+  .meal-week button.active i { background:#a8d5b0; }
+  .meal-slot-header { align-items:flex-start; flex-direction:column; }
+  .meal-menu-columns { padding:.65rem; }
+  .meal-menu-card { padding:.8rem; }
+  .meal-slot-status { width:100%; justify-content:flex-start; }
+  .meal-slot-status .ant-btn { width:100%; }
+  .meal-results-heading { align-items:flex-start; flex-direction:column; gap:.6rem; }
+  .dish-detail-content { margin:-1rem; }
+  .dish-detail-photo { height:12rem; }
+  .dish-detail-body { padding:1rem; }
 }
 
 @media (max-width: 760px) {
@@ -291,10 +523,6 @@
   grid-column: 1 / -1;
 }
 
-.change-error-banner {
-  margin: 1rem 0;
-}
-
 @media (max-width: 600px) {
   .change-booking-summary {
     grid-template-columns: 1fr;
@@ -324,7 +552,7 @@
   /* the dark at the bottom of the photo, which goes on under it when the page is longer than the screen */
   background-color: #140e0a;
   /* the height of the registration in the card, so Sign in and Create account sit on the same line */
-  --home-card-height: 42.0625rem;
+  --home-card-height: 43.1875rem;
 }
 
 /* the photo fills the first screen and keeps its size when the page gets longer, so it does not grow while the form changes */
@@ -367,6 +595,11 @@
   }
 
   .login-section .submit-button {
+    margin-top: auto;
+  }
+
+  /* with the line of the error the two go down together, the error just above the button */
+  .login-section .form-error {
     margin-top: auto;
   }
 }
@@ -547,7 +780,41 @@
   line-height: 1.45;
 }
 
+/* on a computer the four cards stand in one row, the title on one line, so the whole home is seen without scrolling */
+@media (min-width: 1000px) {
+  .role-home-content {
+    width: min(100%, 72rem);
+  }
 
+  .role-home-content h1 {
+    max-width: none;
+  }
+
+  .role-home-actions {
+    width: 100%;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  /* the five of the staff in three and two: in one row they got too narrow, four and one made the page scroll */
+  .role-home-actions:has(> :nth-child(5)) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  /* and with less room above the title, so the two rows fit a laptop screen without scrolling */
+  .role-home-page:has(.role-home-actions > :nth-child(5)) {
+    padding-top: clamp(2.5rem, 5vh, 8rem);
+  }
+
+  .role-home-page:has(.role-home-actions > :nth-child(5)) .role-home-actions {
+    margin-top: 1.5rem;
+  }
+
+  .role-home-card {
+    min-height: 0;
+    grid-template-columns: 1fr;
+    align-content: start;
+  }
+}
 
 @media (max-width: 600px) {
   .role-home-page {
@@ -760,11 +1027,26 @@
   text-align: right;
 }
 
-/* the line of an error of the whole form, kept also when empty and as tall as the text in it */
+/* the room of an error of the whole form, kept also when empty: two lines, enough for the longest
+   message on a phone too, so nothing moves when one appears. The text sits on the button below it. */
 .form-error {
-  min-height: 1.35em;
+  display: flex;
+  align-items: flex-end;
+  min-height: calc(2 * 1.35em);
   margin: 0;
   line-height: 1.35;
+}
+
+/* in the change window the message also says the booking is unchanged, three lines on a phone */
+@media (max-width: 480px) {
+  .form-error.change-window-error {
+    min-height: calc(3 * 1.35em);
+  }
+}
+
+/* an error stays next to the button that gave it */
+.form-error + .submit-button {
+  margin-top: 0.5rem;
 }
 
 .required-mark,
@@ -782,6 +1064,19 @@
 .field-error {
   font-size: 0.875rem;
   font-weight: 500;
+}
+
+/* a confirmation goes in the same line as the errors, in green with its check */
+.form-done {
+  color: var(--mh-success);
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
+.form-done:not(:empty)::before {
+  margin-right: 0.35em;
+  content: '✓';
+  content: '✓' / '';
 }
 
 .submit-button {
@@ -805,87 +1100,6 @@
   color: #a39a90;
 }
 
-
-.toast-region {
-  position: fixed;
-  z-index: 3000;
-  bottom: max(1rem, env(safe-area-inset-bottom));
-  left: 50%;
-  display: grid;
-  width: min(30rem, calc(100vw - 2rem));
-  gap: 0.65rem;
-  translate: -50% 0;
-  pointer-events: none;
-}
-
-.toast {
-  display: grid;
-  grid-template-columns: 1.6rem minmax(0, 1fr) 2.75rem;
-  align-items: center;
-  gap: 0.65rem;
-  padding: 0.6rem 0.6rem 0.6rem 1.15rem;
-  border: 2px solid var(--mh-border);
-  border-radius: 1rem;
-  background: #fff;
-  box-shadow: 0 1.25rem 3rem rgb(43 33 26 / 28%);
-  color: var(--mh-text);
-  font-size: 1rem;
-  pointer-events: auto;
-  animation: toast-enter 180ms ease-out both;
-}
-
-.toast-error {
-  border-color: var(--mh-error);
-}
-
-.toast-success {
-  border-color: var(--mh-success);
-}
-
-.toast-icon {
-  display: grid;
-  width: 1.45rem;
-  height: 1.45rem;
-  place-items: center;
-  border-radius: 50%;
-  background: #fee2e2;
-  color: var(--mh-error);
-  font-size: 0.82rem;
-  font-weight: 800;
-}
-
-.toast-success .toast-icon {
-  background: #dcfce7;
-  color: var(--mh-success);
-}
-
-.toast-message {
-  line-height: 1.4;
-}
-
-/* 44px, big enough for a thumb */
-.toast-dismiss {
-  display: grid;
-  width: 2.75rem;
-  height: 2.75rem;
-  place-items: center;
-  border: 0;
-  border-radius: 50%;
-  background: transparent;
-  color: var(--mh-muted);
-  cursor: pointer;
-  font-size: 1.2rem;
-}
-
-.toast-dismiss:hover {
-  background: var(--mh-stone);
-  color: var(--mh-text);
-}
-
-@keyframes toast-enter {
-  from { opacity: 0; transform: translateY(0.5rem) scale(0.98); }
-  to { opacity: 1; transform: translateY(0) scale(1); }
-}
 
 .success-modal-backdrop {
   position: fixed;
@@ -956,7 +1170,9 @@
 main.slot-page,
 main.booking-page,
 main.reservation-history-page,
-main.availability-page {
+main.availability-page,
+main.menu-management-page,
+main.meal-times-page {
   padding-top: 1.75rem;
 }
 
@@ -1181,14 +1397,19 @@ main.availability-page {
   align-items: center;
   justify-content: flex-end;
   gap: 1rem;
-  padding: 0 0.3rem;
+  margin-top: 1.25rem;
 }
 
-/* on a computer the total is on the line of the Tables title, so only the phone shows it here */
-.slot-form-footer > span {
-  display: none;
-  color: var(--mh-muted);
-  font-size: 0.9rem;
+/* next to Save the error fills the line up to it, in the middle of its height */
+.slot-form-footer > .form-error {
+  flex: 1;
+  align-items: center;
+  justify-content: flex-end;
+  text-align: right;
+}
+
+.slot-form-footer > .form-error + .submit-button {
+  margin-top: 0;
 }
 
 .save-slot-button {
@@ -1221,6 +1442,37 @@ main.availability-page {
   color: var(--mh-muted);
   font-size: 0.9rem;
   line-height: 1.5;
+}
+
+.copy-week-footer > .form-done {
+  color: var(--mh-success);
+}
+
+/* in the calendars of a week, the week under the mouse and the week chosen are cream instead of the brown of antd */
+.ant-picker-dropdown .ant-picker-week-panel .ant-picker-week-panel-row-hover td.ant-picker-cell::before,
+.ant-picker-dropdown .ant-picker-week-panel .ant-picker-week-panel-row-selected td.ant-picker-cell::before {
+  background: var(--mh-primary-soft);
+}
+
+.ant-picker-dropdown .ant-picker-week-panel .ant-picker-week-panel-row-hover td.ant-picker-cell .ant-picker-cell-inner,
+.ant-picker-dropdown .ant-picker-week-panel .ant-picker-week-panel-row-selected td.ant-picker-cell .ant-picker-cell-inner {
+  color: var(--mh-text);
+}
+
+/* the days of the next or the last month stay light, as in the other rows */
+.ant-picker-dropdown .ant-picker-week-panel .ant-picker-week-panel-row-hover td.ant-picker-cell:not(.ant-picker-cell-in-view) .ant-picker-cell-inner,
+.ant-picker-dropdown .ant-picker-week-panel .ant-picker-week-panel-row-selected td.ant-picker-cell:not(.ant-picker-cell-in-view) .ant-picker-cell-inner {
+  color: var(--ant-color-text-disabled);
+}
+
+/* and their day is brown: the one under the mouse, or the chosen one while the mouse is on no day.
+   The first selector is as long as the rule of antd it replaces, which has many :not() */
+.ant-picker-dropdown .ant-picker-week-panel .ant-picker-week-panel-row
+  td.ant-picker-cell:hover:not(.ant-picker-cell-selected):not(.ant-picker-cell-disabled) .ant-picker-cell-inner,
+.ant-picker-dropdown .ant-picker-week-panel
+  .ant-picker-content:not(:has(td.ant-picker-cell:hover:not(.ant-picker-cell-disabled))) .week-chosen-day {
+  background: var(--mh-primary);
+  color: #fff;
 }
 
 @media (max-width: 760px) {
@@ -1259,6 +1511,36 @@ main.availability-page {
   display: grid;
   gap: 1.1rem;
 }
+
+.booking-side-column {
+  display: grid;
+  align-content: start;
+  gap: 1rem;
+  position: sticky;
+  top: calc(4.25rem + 1.5rem);
+}
+
+.booking-side-column .booking-summary { position: static; }
+.booking-menu-preview { padding: 1.15rem; }
+.booking-menu-placeholder { margin:.35rem 0 0; padding:.75rem; border:1px dashed var(--mh-border); border-radius:8px; background:#faf8f5; color:var(--mh-muted); font-size:.84rem; line-height:1.45; }
+.booking-menu-cards { display:grid; gap:.6rem; }
+.booking-compact-menu { overflow:hidden; border:1px solid #e8dfd5; border-radius:9px; background:#fffdfa; }
+.booking-compact-menu-heading { display:flex; align-items:flex-start; justify-content:space-between; gap:.5rem; padding:.65rem .75rem; background:#f8f2eb; }
+.booking-compact-menu-heading > div { display:grid; min-width:0; gap:.12rem; }
+.booking-compact-menu-heading span { color:var(--mh-muted); font-size:.8rem; }
+.booking-compact-menu-heading strong { color:var(--mh-text); font-size:.9rem; line-height:1.25; }
+.booking-compact-menu-heading b { color:#654328; font-size:.78rem; white-space:nowrap; }
+.booking-compact-menu-notes { margin:0; padding:.45rem .75rem 0; color:var(--mh-muted); font-size:.77rem; }
+.booking-compact-dish { display:flex; width:100%; align-items:center; justify-content:space-between; gap:.5rem; padding:.55rem .75rem; border:0; border-top:1px solid #f0ebe6; background:transparent; color:inherit; font:inherit; text-align:left; cursor:pointer; }
+.booking-compact-dish:hover,.booking-compact-dish:focus-visible { background:#f8f2eb; }
+.booking-compact-dish-copy { display:grid; min-width:0; gap:.16rem; }
+.booking-compact-dish-copy strong { overflow:hidden; color:var(--mh-text); font-size:.82rem; text-overflow:ellipsis; white-space:nowrap; }
+.booking-compact-dish-copy > span { overflow:hidden; color:#5f4935; font-size:.68rem; text-overflow:ellipsis; white-space:nowrap; }
+.booking-compact-dish-copy .booking-allergen-list { display:flex; flex-wrap:wrap; gap:.2rem; overflow:visible; }
+.booking-allergen-tag { padding:.08rem .36rem; border-radius:999px; background:#f3e7d2; color:#59340a; font-size:.62rem; line-height:1.35; }
+.booking-allergen-list small { color:var(--mh-muted); font-size:.66rem; }
+.booking-compact-dish > b { color:#654328; font-size:.72rem; white-space:nowrap; }
+.booking-compact-menu > .booking-menu-placeholder { margin:.45rem; }
 
 /* one flat white panel on the stone background, for the hiker and the staff */
 .booking-panel,
@@ -1477,6 +1759,12 @@ main.availability-page {
   margin-top: 0.3rem;
 }
 
+/* under its button the text starts at the top of its room */
+.booking-error {
+  align-items: flex-start;
+  margin-top: 0.5rem;
+}
+
 /* what opens after a click (a requirement, the other email) grows in, instead of pushing the page down at once */
 @keyframes mh-open {
   from { max-height: 0; overflow: hidden; opacity: 0; }
@@ -1527,14 +1815,18 @@ main.availability-page {
   height: 2.1rem;
 }
 
+/* the pages stay on the one row of the bar: where they do not fit they scroll sideways, so the bar never grows.
+   The 4px around them leave room for the focus ring, which the row would cut otherwise */
 .site-nav-links {
   display: flex;
   min-width: 0;
   flex: 1 1 auto;
-  flex-wrap: wrap;
   align-items: center;
-  gap: 0.25rem 1.25rem;
-  margin-left: 1rem;
+  gap: 1.25rem;
+  margin-left: calc(1rem - 4px);
+  padding: 4px;
+  overflow-x: auto;
+  scrollbar-width: none;
 }
 
 .site-nav-link {
@@ -1558,24 +1850,36 @@ main.availability-page {
   color: var(--mh-on-wood);
 }
 
+.site-nav-link:focus-visible {
+  border-radius: 0.3rem;
+  outline: 2px solid var(--mh-amber);
+  outline-offset: 2px;
+}
+
 .account-menu {
   position: relative;
   flex: 0 0 auto;
 }
 
+/* a plain icon of a person, in the colour of the name */
 .account-avatar {
   display: grid;
-  width: 2.8rem;
-  height: 2.8rem;
+  width: 2.75rem;
+  height: 2.75rem;
   place-items: center;
-  border: 1px solid rgb(246 241 234 / 35%);
-  border-radius: 50%;
-  background: var(--mh-primary);
-  color: #fff;
+  border-radius: 0.6rem;
+  color: var(--mh-on-wood);
   cursor: pointer;
-  font-size: 0.82rem;
-  font-weight: 750;
   list-style: none;
+}
+
+.account-avatar svg {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-width: 2;
 }
 
 .account-avatar::-webkit-details-marker {
@@ -1587,11 +1891,10 @@ main.availability-page {
 }
 
 .account-avatar:focus-visible {
-  outline: 3px solid rgb(122 75 42 / 35%);
-  outline-offset: 3px;
+  outline: 3px solid rgb(233 160 107 / 55%);
 }
 
-/* a little below the bar, with a point towards the initials, so it does not look stuck to the bar */
+/* a little below the bar, with a point towards the icon, so it does not look stuck to the bar */
 .account-dropdown {
   position: absolute;
   top: calc(100% + 1.3rem);
@@ -1825,6 +2128,11 @@ main.availability-page {
     flex-direction: column;
   }
 
+  /* the same room between the error and its button as in the other forms */
+  .slot-form-footer {
+    gap: 0.5rem;
+  }
+
   /* side by side the service time was cut to "Choose a servi…" */
   .slot-form-grid {
     grid-template-columns: minmax(0, 1fr);
@@ -1834,12 +2142,11 @@ main.availability-page {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .tables-chosen {
-    display: none;
-  }
-
-  .slot-form-footer > span {
-    display: block;
+  /* on a phone the error is above Save, as in the other forms */
+  .slot-form-footer > .form-error {
+    align-items: flex-end;
+    justify-content: flex-start;
+    text-align: left;
   }
 
   /* the empty label only lined the button up with the fields of the same row */
@@ -1849,17 +2156,6 @@ main.availability-page {
 
   .define-slot-button {
     width: 100%;
-  }
-
-  /* Save stays in reach while the employee scrolls the tables */
-  .slot-form-footer {
-    position: sticky;
-    z-index: 5;
-    bottom: 0;
-    margin: 0 -0.625rem;
-    padding: 0.75rem 0.625rem max(0.75rem, env(safe-area-inset-bottom));
-    border-top: 1px solid var(--mh-border);
-    background: var(--mh-stone);
   }
 
   .save-slot-button {
@@ -1909,13 +2205,22 @@ main.availability-page {
   }
 }
 
+@media (max-width: 900px) {
+  .booking-layout { grid-template-columns: minmax(0, 1fr); }
+  .booking-side-column { position:static; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .hiker-mode-switched .staff-hiker-fields,
+  .staff-hiker-results-updating,
+  .requirement-card-added,
   .requirement-card,
   .alternative-email-field,
   .role-home-welcome .role-home-content,
   .role-home-card,
-  .toast,
+  .availability-slot,
+  .late-note,
+  .availability-updating,
   .success-modal {
     animation: none;
     transition: none;
@@ -1976,10 +2281,9 @@ main.availability-page {
     display: none;
   }
 
-  /* the three links of the hiker stay on one row down to a 360px phone */
   .site-nav-links {
-    gap: 0.25rem 0.75rem;
-    margin-left: 0;
+    gap: 0.75rem;
+    margin-left: -4px;
   }
 
   .site-nav-link {
@@ -2019,6 +2323,212 @@ main.availability-page {
 
 .staff-reservation-page {
   max-width: 78rem;
+}
+
+.occupancy-page {
+  max-width: 78rem;
+}
+
+.occupancy-toolbar {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1.25rem;
+}
+
+.occupancy-toolbar .form-field {
+  width: min(20rem, 100%);
+  display: grid;
+  gap: .45rem;
+}
+
+.occupancy-toolbar .form-field > span {
+  color: var(--mh-text);
+  font-size: .86rem;
+  font-weight: 650;
+}
+
+.occupancy-actions {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 1rem;
+}
+
+/* two lines kept for the longest message, so the toolbar never grows */
+.occupancy-error {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  min-height: calc(2 * 1.35em);
+  margin: 0;
+  line-height: 1.35;
+  text-align: right;
+}
+
+.occupancy-summary {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1rem;
+  margin-bottom: 1.25rem;
+}
+
+.occupancy-summary > div {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: baseline;
+  gap: .15rem .75rem;
+  padding: 1.25rem;
+  border: 1px solid var(--mh-border);
+  border-radius: .9rem;
+  background: #fff;
+}
+
+.occupancy-summary span {
+  grid-column: 1 / -1;
+  color: var(--mh-muted);
+  font-size: .86rem;
+  font-weight: 650;
+}
+
+.occupancy-summary strong {
+  color: var(--mh-text);
+  font-family: var(--mh-font-title);
+  font-size: 2rem;
+  line-height: 1;
+}
+
+.occupancy-summary small {
+  color: var(--mh-muted);
+}
+
+.occupancy-empty {
+  display: block;
+  padding: 2.2rem 1rem;
+  border: 1px dashed var(--mh-border);
+  border-radius: .8rem;
+  background: #fff;
+  color: var(--mh-muted);
+  text-align: center;
+}
+
+.occupancy-list {
+  display: grid;
+  gap: 1.25rem;
+}
+
+.occupancy-slot {
+  min-width: 0;
+}
+
+.occupancy-slot-header {
+  display: flex;
+  align-items: start;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
+.occupancy-slot-header h2 {
+  margin: 0;
+  color: var(--mh-text);
+  font-size: 1.25rem;
+}
+
+.occupancy-slot-header p {
+  margin: .15rem 0 0;
+  color: var(--mh-muted);
+}
+
+.occupancy-status {
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: var(--mh-stone);
+  color: var(--mh-muted);
+  font-size: .82rem;
+  font-weight: 700;
+}
+
+.occupancy-status.is-open {
+  background: #e3efe4;
+  color: var(--mh-success);
+}
+
+.occupancy-numbers {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: .75rem;
+  margin-bottom: 1rem;
+}
+
+.occupancy-numbers div {
+  display: grid;
+  gap: .15rem;
+  padding: .75rem;
+  border-radius: .55rem;
+  background: var(--mh-stone);
+}
+
+.occupancy-numbers span {
+  color: var(--mh-muted);
+  font-size: .82rem;
+}
+
+.occupancy-numbers strong {
+  color: var(--mh-text);
+  font-size: 1.25rem;
+}
+
+.occupancy-progress {
+  height: .5rem;
+  margin-bottom: 1rem;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--mh-stone);
+}
+
+.occupancy-progress span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--mh-primary);
+}
+
+.occupancy-table-wrap {
+  overflow-x: auto;
+}
+
+.occupancy-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.occupancy-table th,
+.occupancy-table td {
+  padding: .7rem .75rem;
+  border-bottom: 1px solid var(--mh-border);
+  text-align: left;
+}
+
+.occupancy-table th {
+  color: var(--mh-muted);
+  font-size: .82rem;
+}
+
+.occupancy-table td {
+  color: var(--mh-text);
+}
+
+.occupancy-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.occupancy-table th:nth-last-child(-n+3),
+.occupancy-table td:nth-last-child(-n+3) {
+  text-align: right;
 }
 
 .slot-form,
@@ -2294,6 +2804,33 @@ main.availability-page {
   .staff-fields-grid,
   .staff-hiker-fields {
     grid-template-columns: 1fr;
+  }
+  .occupancy-toolbar,
+  .occupancy-summary,
+  .occupancy-numbers {
+    grid-template-columns: 1fr;
+  }
+  .occupancy-toolbar {
+    display: grid;
+  }
+  .occupancy-toolbar .form-field {
+    width: 100%;
+  }
+  .occupancy-actions {
+    display: grid;
+    justify-content: stretch;
+    gap: .5rem;
+  }
+  /* under the button, as under Confirm booking */
+  .occupancy-error {
+    order: 1;
+    align-items: flex-start;
+    justify-content: flex-start;
+    text-align: left;
+  }
+  .occupancy-table th,
+  .occupancy-table td {
+    padding: .65rem .45rem;
   }
   .staff-fields-grid .staff-requirements,
   .staff-hiker-fields > p {

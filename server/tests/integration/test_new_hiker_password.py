@@ -4,6 +4,7 @@ POST /api/reservations/for-hiker and its random password (PO #46), the password 
 from datetime import datetime, timedelta, timezone
 
 import jwt
+import pytest
 
 from server.config.config import ALGORITHM, SECRET_KEY
 from server.models.DAO.reservation import ReservationDAO
@@ -18,13 +19,13 @@ ALICE = {"email": "alice@example.com", "firstName": "Alice", "lastName": "Walker
 NEW_PASSWORD = "Edelweiss-2026"
 
 
-def book_for_a_new_hiker(client, db, slot):
+def book_for_a_new_hiker(client, db, slot, hiker=ALICE):
     return client.post("/api/reservations/for-hiker", json={
         "slot_id": slot,
         "party_size": 2,
         "hiker_type": "New",
         "contact_name": "Alice Walker",
-        "user_info": ALICE,
+        "user_info": hiker,
     }, headers=login_as(db, "Employee"))
 
 
@@ -67,6 +68,16 @@ def test_a_new_hiker_gets_an_account_with_a_random_password_sent_by_email(client
     assert hiker.first_login
     assert [(account.email, account.password) for account in sent] == [("alice@example.com", password)]
     assert db.get(ReservationDAO, booking["id"]).user_id == hiker.id
+
+
+@pytest.mark.parametrize("missing", ["email", "firstName", "lastName", "phone"])
+def test_a_new_hiker_gives_what_a_registration_asks(client, db, missing):
+    # PO #22: without one of these details nothing is saved, neither the account nor the booking
+    response = book_for_a_new_hiker(client, db, add_slot(db, [6]), {**ALICE, missing: None})
+
+    assert response.status_code == 422
+    assert db.query(UserDAO).filter_by(role="Hiker").count() == 0
+    assert db.query(ReservationDAO).count() == 0
 
 
 def test_the_new_account_is_deleted_when_the_booking_is_refused(client, db):
@@ -112,9 +123,18 @@ def test_the_password_changes_only_with_a_valid_token_of_that_email(client, db):
     expired = jwt.encode({"sub": ALICE["email"], "purpose": SET_PASSWORD,
                           "exp": datetime.now(timezone.utc) - timedelta(minutes=1)}, SECRET_KEY, algorithm=ALGORITHM)
 
-    # the token of Alice for the account of Anna, an expired token, the token of a normal login
+    nobody = jwt.encode({"sub": "nobody@example.com", "purpose": SET_PASSWORD,
+                         "exp": datetime.now(timezone.utc) + timedelta(minutes=10)}, SECRET_KEY, algorithm=ALGORITHM)
+
+    # the token of Alice for the account of Anna or for an email without account, an expired token, a token of an
+    # email without account, a text that is not a token, no token at all, the token of a normal login
     assert set_password(client, token, ANNA["email"]).status_code == 401
+    assert set_password(client, token, "nobody@example.com").status_code == 401
     assert set_password(client, expired, ALICE["email"]).status_code == 401
+    assert set_password(client, nobody, "nobody@example.com").status_code == 401
+    assert set_password(client, "not-a-token", ALICE["email"]).status_code == 401
+    assert client.post("/api/auth/recovery-password/setPassword",
+                       json={"email": ALICE["email"], "password": NEW_PASSWORD}).status_code == 401
     normal = login(client, ANNA["email"], ANNA["password"]).json()["token"]
     assert set_password(client, normal, ANNA["email"]).status_code == 401
     assert login(client, ALICE["email"], password).status_code == 200

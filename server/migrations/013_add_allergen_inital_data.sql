@@ -1,0 +1,15 @@
+INSERT INTO allergenes (name) VALUES
+    ('Gluten-containing cereals'),
+    ('Crustaceans'),
+    ('Eggs'),
+    ('Fish'),
+    ('Peanuts'),
+    ('Soybeans'),
+    ('Milk'),
+    ('Nuts'),
+    ('Celery'),
+    ('Mustard'),
+    ('Sesame seeds'),
+    ('Sulphur dioxide and sulphites'),
+    ('Lupin'),
+    ('Molluscs');

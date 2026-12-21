@@ -13,3 +13,6 @@ pydantic-extra-types
 phonenumbers
 python-dotenv
 tzdata
+Pillow
+python-multipart
+aiofiles

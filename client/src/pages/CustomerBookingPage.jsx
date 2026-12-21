@@ -4,8 +4,10 @@ import dayjs from 'dayjs'
 import { Navigate, useLocation } from 'react-router'
 import { apiRequest } from '../api/api.js'
 import { useAuth } from '../auth/AuthContext.jsx'
-import { useToast } from '../components/ToastProvider.jsx'
+import DishDetailModal from '../components/DishDetailModal.jsx'
+import FormattedText from '../components/FormattedText.jsx'
 import RequirementsEditor, { requirementsBody } from '../components/RequirementsEditor.jsx'
+import { courseRank } from '../utils/courses.js'
 import { DATE_INPUT_FORMATS, formatDate, formatSlotLabel, formatTimeRange, getSlotEnd, getSlotId, getSlotStart, isAtLeast, localDateString, normalizeSlots } from '../utils/slots.js'
 import { emailPattern } from '../utils/validation.js'
 
@@ -19,6 +21,22 @@ function initialSlotId(availabilitySearch) {
 function findSelectedSlot(slotOptions, slotOptionsDate, slotDate, slotId) {
   if (slotOptionsDate !== slotDate) return undefined
   return slotOptions.find((slot) => String(getSlotId(slot)) === String(slotId))
+}
+
+function menuReference(slot, fixed) {
+  const values = fixed
+    ? [slot.fixedMenu, slot.fixed_menu, slot.fixedMenuId, slot.fixed_menu_id]
+    : [slot.alacarteMenu, slot.aLaCarteMenu, slot.alacarte_menu, slot.alacarteMenuId, slot.aLaCarteMenuId, slot.alacarte_menu_id]
+  const reference = values.find((value) => value != null)
+  return typeof reference === 'object' ? reference.id : reference
+}
+
+function menuDishId(dish) {
+  return Number(typeof dish === 'object' ? dish.id ?? dish.dishId : dish)
+}
+
+function menuDishes(menu, dishesById) {
+  return (menu?.dishes || []).map((dish) => dishesById[String(menuDishId(dish))] || (typeof dish === 'object' ? dish : null)).filter(Boolean)
 }
 
 function getServiceTimePlaceholder(isLoadingSlots, slotCount) {
@@ -129,6 +147,9 @@ function CustomerBookingPage() {
   const [slotOptionsDate, setSlotOptionsDate] = useState('')
   const [slotId, setSlotId] = useState(() => initialSlotId(availabilitySearch))
   const [availability, setAvailability] = useState(null)
+  const [menuPreview, setMenuPreview] = useState({ slotId: '', hasMenus: false, menusById: {}, dishesById: {}, failed: false })
+  const [selectedDish, setSelectedDish] = useState(null)
+  const [dishContext, setDishContext] = useState('ALACARTE')
   const [partySize, setPartySize] = useState(availabilitySearch?.partySize ?? 2)
   const [contactName, setContactName] = useState(session?.userProfile?.fullName || '')
   const accountEmail = session?.userProfile?.email || ''
@@ -142,8 +163,9 @@ function CustomerBookingPage() {
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [bookingSuccessData, setBookingSuccessData] = useState(null)
   const [touched, setTouched] = useState({})
-  const notify = useToast()
+  const [formError, setFormError] = useState('')
   const selectedSlot = findSelectedSlot(slotOptions, slotOptionsDate, slotDate, slotId)
+  const selectedSlotId = selectedSlot ? String(getSlotId(selectedSlot)) : ''
 
   useEffect(() => {
     if (!session?.isAuthenticated || session.userProfile.role !== 'Hiker') return undefined
@@ -162,14 +184,54 @@ function CustomerBookingPage() {
         return upcomingSlots
       })
       .catch((error) => {
-        if (active) notify(error.message || 'Could not load service times for this date.')
+        if (active) setFormError(error.message || 'Could not load service times for this date.')
         return []
       })
       .finally(() => {
         if (active) setIsLoadingSlots(false)
       })
     return () => { active = false }
-  }, [slotDate, session, notify])
+  }, [slotDate, session])
+
+  useEffect(() => {
+    if (!selectedSlot) return undefined
+    let active = true
+    async function loadMenuPreview() {
+      try {
+        const ids = [...new Set([menuReference(selectedSlot, true), menuReference(selectedSlot, false)]
+          .filter((id) => id != null).map(Number))]
+        if (ids.length === 0) {
+          if (active) setMenuPreview({ slotId: selectedSlotId, hasMenus: false, menusById: {}, dishesById: {}, failed: false })
+          return
+        }
+        const headers = { Authorization: `Bearer ${session.token}` }
+        const menus = await Promise.all(ids.map(async (id) => {
+          try { return await apiRequest(`/menus/${encodeURIComponent(id)}`, { headers }) }
+          catch { return { id, unavailable: true } }
+        }))
+        const dishIds = [...new Set(menus.flatMap((menu) => (menu.dishes || []).map(menuDishId)).filter(Number.isFinite))]
+        let dishes = []
+        if (dishIds.length) {
+          const response = await apiRequest('/menus/dishes/search', {
+            method: 'POST', headers: { ...headers, 'Content-Type': 'application/json' }, body: JSON.stringify(dishIds),
+          })
+          dishes = Array.isArray(response) ? response : response?.dishes || response?.items || []
+        }
+        if (active) setMenuPreview({
+          slotId: selectedSlotId,
+          hasMenus: true,
+          menusById: Object.fromEntries(menus.map((menu) => [String(menu.id), menu])),
+          dishesById: Object.fromEntries(dishes.map((dish) => [String(dish.id), dish])),
+          failed: menus.every((menu) => menu.unavailable),
+        })
+      } catch {
+        // the menu is only there to read: when it fails, the booking goes on
+        if (active) setMenuPreview({ slotId: selectedSlotId, hasMenus: true, menusById: {}, dishesById: {}, failed: true })
+      }
+    }
+    void loadMenuPreview()
+    return () => { active = false }
+  }, [selectedSlot, selectedSlotId, session?.token])
 
   useEffect(() => {
     // after sign out the session is gone and the page is leaving, so nothing to ask
@@ -182,13 +244,13 @@ function CustomerBookingPage() {
         if (active) setAvailability(result)
       })
       .catch((error) => {
-        if (active) notify(error.message || 'Could not check remaining seats for this time.')
+        if (active) setFormError(error.message || 'Could not check remaining seats for this time.')
       })
       .finally(() => {
         if (active) setIsCheckingAvailability(false)
       })
     return () => { active = false }
-  }, [selectedSlot, session, notify])
+  }, [selectedSlot, session])
 
   const remainingSeats = availability?.remaining_seats ?? 0
   const isSlotOpen = availability?.status === 'OPEN'
@@ -214,15 +276,19 @@ function CustomerBookingPage() {
     setIsCheckingAvailability(false)
     setSlotDate(value)
     setBookingSuccessData(null)
+    setFormError('')
   }
 
+  // any change of the form also clears the error of the last attempt
   function clearBookingConfirmation() {
     setBookingSuccessData(null)
+    setFormError('')
   }
 
   async function handleSubmit() {
     setTouched({ partySize: true, contactName: true, contactEmail: true })
     setBookingSuccessData(null)
+    setFormError('')
 
     const userId = Number(session.userProfile.id)
     const validationError = getBookingValidationError({
@@ -237,7 +303,7 @@ function CustomerBookingPage() {
       userId,
     })
     if (validationError) {
-      notify(validationError)
+      setFormError(validationError)
       return
     }
 
@@ -273,10 +339,15 @@ function CustomerBookingPage() {
       setPartySize(2)
       setSpecialRequirements([])
     } catch (error) {
-      notify(error.message || 'Your booking could not be completed. Please try again.')
+      setFormError(error.message || 'Your booking could not be completed. Please try again.')
     } finally {
       setIsSubmitting(false)
     }
+  }
+
+  function showDishDetails(dish, context) {
+    setSelectedDish(dish)
+    setDishContext(context)
   }
 
   return (
@@ -398,20 +469,68 @@ function CustomerBookingPage() {
           </section>
         </div>
 
-        <aside className="booking-summary" aria-label="Booking summary">
-          <h2>Your booking</h2>
-          <div className="summary-divider" />
-          <div className="summary-line"><span>Date</span><strong>{slotDate ? formatDate(slotDate) : 'Choose a date'}</strong></div>
-          <div className="summary-line"><span>Time</span><strong>{selectedSlot ? formatTimeRange(getSlotStart(selectedSlot), getSlotEnd(selectedSlot)) : 'Choose a time'}</strong></div>
-          <div className="summary-line"><span>Guests</span><strong>{partySize || 0}</strong></div>
-          <div className="summary-line"><span>Seats left</span><strong>{availability ? remainingSeats : '–'}</strong></div>
-          <Button className="submit-button booking-submit" type="primary" htmlType="submit" disabled={!canSubmit || isSubmitting} loading={isSubmitting}>
-            {isSubmitting ? 'Confirming booking…' : 'Confirm booking'}
-          </Button>
+        <aside className="booking-side-column" aria-label="Menu and booking summary">
+          <section className="booking-summary" aria-label="Booking summary">
+            <h2>Your booking</h2>
+            <div className="summary-divider" />
+            <div className="summary-line"><span>Date</span><strong>{slotDate ? formatDate(slotDate) : 'Choose a date'}</strong></div>
+            <div className="summary-line"><span>Time</span><strong>{selectedSlot ? formatTimeRange(getSlotStart(selectedSlot), getSlotEnd(selectedSlot)) : 'Choose a time'}</strong></div>
+            <div className="summary-line"><span>Guests</span><strong>{partySize || 0}</strong></div>
+            <div className="summary-line"><span>Seats left</span><strong>{availability ? remainingSeats : '–'}</strong></div>
+            <Button className="submit-button booking-submit" type="primary" htmlType="submit" disabled={!canSubmit || isSubmitting} loading={isSubmitting}>
+              {isSubmitting ? 'Confirming booking…' : 'Confirm booking'}
+            </Button>
+            {/* under the button, always there: the column is narrow, and an error of two lines moves nothing */}
+            <p className="field-error form-error booking-error" role="alert">{formError}</p>
+          </section>
+          {/* under the summary, so the button does not move when a menu of another height arrives */}
+          <MenuSlotPreview
+            selectedSlot={selectedSlot}
+            loading={Boolean(selectedSlotId) && menuPreview.slotId !== selectedSlotId}
+            preview={menuPreview}
+            onDishClick={showDishDetails}
+          />
         </aside>
       </Form>
+      <DishDetailModal open={Boolean(selectedDish)} dish={selectedDish} context={dishContext} onClose={() => setSelectedDish(null)} />
     </main>
   )
+}
+
+function MenuSlotPreview({ selectedSlot, loading, preview, onDishClick }) {
+  const isReady = selectedSlot && preview.slotId === String(getSlotId(selectedSlot))
+  const fixedId = selectedSlot ? menuReference(selectedSlot, true) : null
+  const alaCarteId = selectedSlot ? menuReference(selectedSlot, false) : null
+  const fixedMenu = isReady && fixedId != null ? preview.menusById[String(fixedId)] : null
+  const alaCarteMenu = isReady && alaCarteId != null ? preview.menusById[String(alaCarteId)] : null
+  const hasMenus = fixedId != null || alaCarteId != null
+
+  return <section className="booking-menu-preview booking-panel" aria-labelledby="booking-menu-title">
+    <div className="booking-panel-heading"><div><h2 id="booking-menu-title">Menu</h2></div></div>
+    {!selectedSlot && <p className="booking-menu-placeholder">Choose a time to see its menu and allergens.</p>}
+    {selectedSlot && loading && <p className="booking-menu-placeholder" role="status">Loading the menu…</p>}
+    {selectedSlot && !loading && !hasMenus && <p className="booking-menu-placeholder">The menu of this time is not out yet.</p>}
+    {selectedSlot && !loading && hasMenus && preview.failed && <p className="booking-menu-placeholder">The menu could not be loaded. You can still book.</p>}
+    {selectedSlot && !loading && hasMenus && !preview.failed && <div className="booking-menu-cards">
+      {fixedMenu && <CompactMenu menu={fixedMenu} fixed onDishClick={onDishClick} dishesById={preview.dishesById} />}
+      {alaCarteMenu && <CompactMenu menu={alaCarteMenu} onDishClick={onDishClick} dishesById={preview.dishesById} />}
+      {!fixedMenu && !alaCarteMenu && <p className="booking-menu-placeholder">The menu of this time is not out yet.</p>}
+    </div>}
+  </section>
+}
+
+function CompactMenu({ menu, fixed = false, dishesById, onDishClick }) {
+  const dishes = menuDishes(menu, dishesById).sort((a, b) => courseRank(a.category) - courseRank(b.category))
+  const type = fixed ? 'FIXED' : 'ALACARTE'
+  return <section className="booking-compact-menu">
+    <div className="booking-compact-menu-heading"><div><strong>{menu.name}</strong><span>{fixed ? 'Fixed price menu' : 'À la carte'}</span></div>{fixed && <b>{menu.currency || 'EUR'} {Number(menu.price || 0).toFixed(2)}</b>}</div>
+    {menu.notes && <FormattedText className="booking-compact-menu-notes" text={menu.notes} />}
+    {dishes.length === 0 && <p className="booking-menu-placeholder">The dishes of this menu are not out yet.</p>}
+    {dishes.map((dish) => <button className="booking-compact-dish" type="button" key={dish.id} onClick={() => onDishClick(dish, type)}>
+      <span className="booking-compact-dish-copy"><strong>{dish.name}</strong><span className="booking-allergen-list">{(dish.allergenes || []).length ? dish.allergenes.map((item) => <span className="booking-allergen-tag" key={item.id}>{item.name}</span>) : <small>No allergens</small>}</span></span>
+      {!fixed && <b>{dish.currency || 'EUR'} {Number(dish.price || 0).toFixed(2)}</b>}
+    </button>)}
+  </section>
 }
 
 export default CustomerBookingPage

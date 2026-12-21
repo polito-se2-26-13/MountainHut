@@ -5,6 +5,7 @@ __pycache__/
 venv/
 .pytest_cache/
 .coverage
+coverage.xml
 htmlcov/
 
 # Database files created at runtime
@@ -37,3 +38,6 @@ npm-debug.log*
 # Playwright
 test-results/
 playwright-report/
+
+# uploadfile
+uploads/images

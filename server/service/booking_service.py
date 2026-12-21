@@ -2,7 +2,9 @@
 from datetime import datetime, timedelta, timezone
 from typing import List, Optional, Tuple
 from zoneinfo import ZoneInfo
+from server.models.DAO.reservation import SpecialRequirementDAO
 from server.models.DAO.time_slot import TimeSlotDAO, SlotTableDAO
+from server.models.DTO.reservation_dto import SpecialRequirementDTOStaff
 from server.models.error.conflict_error import ConflictError
 
 def validate_two_hour_rule(
@@ -31,6 +33,14 @@ def validate_change_deadline(slot: TimeSlotDAO, current_time: Optional[datetime]
     deadline = datetime.combine(slot.date, slot.start_time, tzinfo=italy_tz).astimezone(timezone.utc) - timedelta(hours=48)
     if now.astimezone(timezone.utc) >= deadline:
         raise ConflictError("Bookings can only be changed at least 48 hours before the slot.")
+
+def validate_change_staff_deadline(slot: TimeSlotDAO, current_time: Optional[datetime] = None) -> None:
+    italy_tz = ZoneInfo("Europe/Rome")
+    now = current_time or datetime.now(italy_tz)
+    deadline = datetime.combine(slot.date, slot.start_time, tzinfo=italy_tz).astimezone(timezone.utc) 
+    if now.astimezone(timezone.utc) >= deadline:
+        raise ConflictError("Bookings can only be changed before the start of the slot.")
+
 
 def assign_tables_for_party(
     slot: TimeSlotDAO, party_size: int
@@ -102,3 +112,25 @@ def check_time_employee_reservation(slot:TimeSlotDAO)->bool:
     """MH-07: the employee books until the slot starts, without the 2 hours of the hikers (PO #35)"""
     italy_tz = ZoneInfo("Europe/Rome")
     return datetime.now(italy_tz) < datetime.combine(slot.date, slot.start_time, tzinfo=italy_tz)
+
+def check_time_employee_changeMenu(slot:TimeSlotDAO)->bool:
+    italy_tz = ZoneInfo("Europe/Rome")
+    return datetime.now(italy_tz) < datetime.combine(slot.date, slot.start_time, tzinfo=italy_tz)
+
+def special_requirment_equal_DAO_DTO_list(
+    DAO: list[SpecialRequirementDAO],
+    DTO: list[SpecialRequirementDTOStaff]
+) -> bool:
+
+    if len(DAO) != len(DTO):
+        return False
+
+    dao_sorted = sorted(DAO, key=lambda x: x.description)
+    dto_sorted = sorted(DTO, key=lambda x: x.description)
+   
+    return all(
+        dao.description == dto.description
+        and dao.has_allergy == dto.has_allergy
+        for dao, dto in zip(dao_sorted, dto_sorted)
+    )
+    

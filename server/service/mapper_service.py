@@ -1,11 +1,13 @@
 from server.models.DAO.table import TableDAO
 from server.models.DAO.time_slot import TimeSlotDAO
 from server.models.DTO.error_dto import ErrorDTO
+from server.models.DTO.image_dto import ImageRecord, ImageResponse
+from server.models.DTO.menu_dto import DishResponse, DishesRecord, MenuItemResponce, MenuResponse, MenusRecord
 from server.models.DTO.user_dto import UserCreateDTO, UserDetailReservationDTO, UserResponseDTO,UserLoginResponse,UserDTO, UserDetailDTO, UserSearchResponse
 from server.models.DAO.user import UserDAO
 from server.models.DTO.reservation_dto import ReservationCreate, ReservationHikerCreate, ReservationResponse, AssignedTableInfo,ReservationMailDTO,SpecialRequirementDTO
 from server.models.DAO.reservation import ReservationDAO,ReservationTableAssignmentDAO,SpecialRequirementDAO
-from server.models.DTO.slot_dto import SlotResponse,Table,SlotDetail
+from server.models.DTO.slot_dto import SlotForMenu, SlotResponse,Table,SlotDetail
 from server.models.DTO.table_dto import TableResponse
 from server.models.DTO.time_dto import TimeResponse
 from typing import List
@@ -80,6 +82,8 @@ def slots_details_to_response(slots:list[tuple[TimeSlotDAO, list[Table]]])->list
             startTime=slot.start_time.strftime("%H:%M"),
             endTime=slot.end_time.strftime("%H:%M"),
             mealType=slot.meal_type,
+            fixedMenuId=slot.menu_set,
+            alacarteMenuId=slot.menu_carte,
             tables=tables
         ))
     return results
@@ -163,4 +167,44 @@ def reservationHikerCreate_to_reservationCreate(reservation:ReservationHikerCrea
         contact_email=reservation.contact_email or (reservation.user_info.email if reservation.user_info else None),
         contact_phone=reservation.contact_phone,
         special_requirements=reservation.special_requirements
+    )
+
+def DishRecord_To_DishResponse(dish:DishesRecord, img:ImageResponse)->DishResponse:
+    return DishResponse(
+        id=dish.id,
+        name=dish.name,
+        description=dish.description,
+        ingredients=dish.ingredients,
+        category=dish.category,
+        price=dish.price,
+        currency=dish.currency,
+        image=img,
+        allergenes=dish.allergenes
+    )
+def menuRecord_To_MenuResponse(menu:MenusRecord,dishesList:list[DishResponse]):
+    return MenuResponse(
+        id=menu.id,
+        name=menu.name,
+        isFixed=menu.isFixed,
+        price=menu.price,
+        currency=menu.currency,
+        notes=menu.notes,
+        dishes=dishesList,
+        timeSlot=menu.timeslots,
+    )
+
+def ImageRecord_to_ImageResponse(image:ImageRecord)->ImageResponse:
+    return ImageResponse(
+        id=image.id,
+        contentType=image.contentType,
+        fileSize=image.fileSize
+    )
+def menuRecord_toMenuItemResponce(menu:MenusRecord)->MenuItemResponce:
+    return MenuItemResponce(
+        id=menu.id,
+        isFixed=menu.isFixed,
+        name=menu.name,
+        currency=menu.currency,
+        price=menu.price,
+        notes=menu.notes
     )
