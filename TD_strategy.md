@@ -26,10 +26,19 @@ Project on SonarCloud: https://sonarcloud.io/project/overview?id=polito-se2-26-1
 - Every pull request merged into `dev` in this sprint had the quality gate passed, except #65, where the analysis did not run.
 - Time: 3h 30m estimated at the planning, 2h for the fixes (MH-94) and 1h 30m for this strategy (MH-102). The fixes took 1h.
 
+## Sprint 4
+
+- At the start of the sprint `main` had no open issues and A ratings, so we used the debt time on the tests.
+- SonarCloud now runs together with our backend tests and shows how much of the server code they cover (MH-142). MH-143 added tests where the coverage was low, and the server coverage went from 86% to 96%.
+- The new code of the sprint brought 9 issues. We fixed 7 of them before the release, three slow regular expressions in the menu editor and four vulnerabilities in the workflow that runs the E2E tests (#101). The other 2 are in a database migration that updates every row on purpose, so we marked them as accepted.
+- From now on the reviews read every migration line by line before the merge, because once a migration has run on our databases we do not change it anymore.
+- After the release `main` has no open issues and A ratings.
+- Time: 3h 30m estimated at the planning and 3h 30m spent, 1h 30m for SonarCloud, the coverage and this report (MH-142) and 2h for the new tests (MH-143).
+
 ## Proposals for the next sprints
 
-These are not decided yet, we will talk about them at the next sprint planning.
+These come from what we saw in sprint 4.
 
-- Estimate the task from the effort SonarCloud shows for each issue, plus the time to test and review the fix.
-- Write the numbers of SonarCloud before and after the sprint in each retrospective, ratings and open issues.
-- When an issue is not a real problem, mark it in SonarCloud as false positive or accepted, with the reason written, and let the reviewer check it.
+- Approve a pull request only after SonarCloud has analysed it. In this sprint the analysis did not run on two pull requests, and the four vulnerabilities of one of them came out only on the release.
+- Push the tests on the branch of the code, so the quality gate is green on the pull requests to `dev` too. Three of them had the gate red in this sprint, only because their tests came one or two days later.
+- Fix the quick code smells in the pull request where they appear, as we already do for bugs and vulnerabilities. The slow regular expressions of the menu editor were a small change, but we fixed them only before the release.
