@@ -5,7 +5,7 @@ import { Navigate } from 'react-router'
 import { apiRequest } from '../api/api.js'
 import { useAuth } from '../auth/AuthContext.jsx'
 import { FirstLine, FormattingTextArea, PlainText } from '../components/FormattedText.jsx'
-import { useToast } from '../components/ToastProvider.jsx'
+import FormMessage from '../components/FormMessage.jsx'
 import { DATE_INPUT_FORMATS, formatDate, getSlotEnd, getSlotId, getSlotStart, isAtLeast, localDateString, normalizeSlots } from '../utils/slots.js'
 
 const staffRoles = new Set(['Employee', 'Warden'])
@@ -23,13 +23,14 @@ const authHeaders = (token) => ({ Authorization: `Bearer ${token}` })
 
 function StaffMenuManagementPage() {
   const { session } = useAuth()
-  const notify = useToast()
   const token = session?.token
   const [activeTab, setActiveTab] = useState('MENU_BUILDER')
   // true only until the first answer: a reload keeps the page on screen instead of a blank wait
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
+  // the confirmation of the last save, in the same line as the errors
+  const [done, setDone] = useState('')
   const [allergenes, setAllergenes] = useState([])
   const [dishes, setDishes] = useState([])
   const [menus, setMenus] = useState([])
@@ -74,7 +75,7 @@ function StaffMenuManagementPage() {
   const visibleSlots = useMemo(() => slots.filter((slot) => isAtLeast(slotDate(slot), getSlotStart(slot), 0) && (!filterDate || slotDate(slot) === filterDate))
     .slice().sort((a, b) => `${slotDate(a)}${getSlotStart(a)}`.localeCompare(`${slotDate(b)}${getSlotStart(b)}`)), [slots, filterDate])
 
-  function startNewMenu() { setEditor(blankMenu()) }
+  function startNewMenu() { setEditor(blankMenu()); setDone('') }
 
   async function editMenu(menu) {
     try {
@@ -87,7 +88,7 @@ function StaffMenuManagementPage() {
         selectedDishIds: dishIds(menuDishes), selectedSlotIds: menuSlots.map((slot) => Number(idOf(slot))).filter(Number.isFinite),
         initialSnapshot: { dishIds: dishIds(menuDishes), slotIds: menuSlots.map((slot) => Number(idOf(slot))).filter(Number.isFinite) },
       })
-      setError('')
+      setError(''); setDone('')
     } catch (requestError) { setError(requestError.message || 'Menu could not be opened.') }
   }
 
@@ -109,7 +110,7 @@ function StaffMenuManagementPage() {
     if (!forTimeSlots && sharedIds.length > 1 && changesContent) {
       return setSlotChoice({ ids: sharedIds, chosen: [], addsTimes: editor.selectedSlotIds.some((id) => !baseline.slotIds.includes(id)) })
     }
-    setSaving(true); setError('')
+    setSaving(true); setError(''); setDone('')
     try {
       const saved = await apiRequest('/menus', {
         method: 'POST', headers: { ...authHeaders(token), 'Content-Type': 'application/json' },
@@ -133,7 +134,7 @@ function StaffMenuManagementPage() {
         })
       }
       await loadData()
-      notify('Menu saved.', 'success')
+      setDone('Menu saved.')
     } catch (requestError) { setError(requestError.message || 'Menu could not be saved.') }
     finally { setSaving(false) }
   }
@@ -146,7 +147,7 @@ function StaffMenuManagementPage() {
 
   async function saveDish() {
     if (!dishModal?.name.trim()) return setDishModal({ ...dishModal, error: 'Enter a dish name.' })
-    setDishSaving(true); setDishModal({ ...dishModal, error: '' })
+    setDishSaving(true); setDishModal({ ...dishModal, error: '' }); setDone('')
     try {
       const payload = [{ ...(dishModal.id ? { id: dishModal.id } : {}), name: dishModal.name.trim(), description: dishModal.description.trim(),
         ingredients: dishModal.ingredients.trim(), category: dishModal.category, imageId: dishModal.imageId,
@@ -156,7 +157,7 @@ function StaffMenuManagementPage() {
       setDishModal(null)
       await loadData()
       if (savedDishes[0]?.id) setEditor((current) => ({ ...current, selectedDishIds: [...new Set([...current.selectedDishIds, Number(savedDishes[0].id)])] }))
-      notify('Dish saved.', 'success')
+      setDone('Dish saved and added to this menu.')
     } catch (requestError) { setDishModal((current) => ({ ...current, error: requestError.message || 'Dish could not be saved.' })) }
     finally { setDishSaving(false) }
   }
@@ -175,10 +176,10 @@ function StaffMenuManagementPage() {
 
   if (!session?.isAuthenticated || !staffRoles.has(session.userProfile.role)) return <Navigate to="/login" replace />
 
-  return <MenuManagementView {...{ activeTab, setActiveTab, loading, menus, dishes, slots, startNewMenu, editMenu, editor, setEditor, visibleDishes, openDish, query, setQuery, visibleSlots, filterDate, setFilterDate, error, saving, saveMenu, dishModal, setDishModal, dishSaving, uploadImage, allergenes, saveDish, slotChoice, setSlotChoice }} />
+  return <MenuManagementView {...{ activeTab, setActiveTab, loading, menus, dishes, slots, startNewMenu, editMenu, editor, setEditor, visibleDishes, openDish, query, setQuery, visibleSlots, filterDate, setFilterDate, error, done, saving, saveMenu, dishModal, setDishModal, dishSaving, uploadImage, allergenes, saveDish, slotChoice, setSlotChoice }} />
 }
 
-function MenuManagementView({ activeTab, setActiveTab, loading, menus, dishes, slots, startNewMenu, editMenu, editor, setEditor, visibleDishes, openDish, query, setQuery, visibleSlots, filterDate, setFilterDate, error, saving, saveMenu, dishModal, setDishModal, dishSaving, uploadImage, allergenes, saveDish, slotChoice, setSlotChoice }) {
+function MenuManagementView({ activeTab, setActiveTab, loading, menus, dishes, slots, startNewMenu, editMenu, editor, setEditor, visibleDishes, openDish, query, setQuery, visibleSlots, filterDate, setFilterDate, error, done, saving, saveMenu, dishModal, setDishModal, dishSaving, uploadImage, allergenes, saveDish, slotChoice, setSlotChoice }) {
   return <main className="page menu-management-page">
     <header className="slot-page-header">
       <div><h1>Menus &amp; dishes</h1><p className="form-intro">Put the dishes of the hut into menus and choose the service times that serve them.</p></div>
@@ -223,7 +224,7 @@ function MenuManagementView({ activeTab, setActiveTab, loading, menus, dishes, s
             return <label key={id} className="menu-slot-option"><Checkbox disabled={!canSelect} checked={checked} onChange={(e) => setEditor({ ...editor, selectedSlotIds: e.target.checked ? [...new Set([...editor.selectedSlotIds, id])] : editor.selectedSlotIds.filter((value) => value !== id) })} />
               <span className="slot-date-chip">{slotDate(slot) ? formatDate(slotDate(slot)) : 'Service'}</span><span className="slot-time-copy"><strong>{getSlotStart(slot)} – {getSlotEnd(slot)}</strong><small>{menuAssignmentLabel(boundId, editor.menuId)}</small></span></label>
           })}{visibleSlots.length === 0 && <p className="menu-empty-hint">No service times{filterDate ? ' on this date' : ' found'}.</p>}</div>
-          <footer className="slot-form-footer"><p className="field-error form-error" role="alert">{error}</p><Button className="submit-button save-slot-button" type="primary" loading={saving} onClick={() => void saveMenu()}>Save menu</Button></footer>
+          <footer className="slot-form-footer"><FormMessage error={error} done={done} /><Button className="submit-button save-slot-button" type="primary" loading={saving} onClick={() => void saveMenu()}>Save menu</Button></footer>
         </section>
       </div>
     </div>}

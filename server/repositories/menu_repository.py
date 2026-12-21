@@ -496,14 +496,18 @@ class MenuRepository:
             result=await session.execute(select(AllergenesDAO))
             return result.scalars().all()
 
-    async def find_reservation_menu(self, menuId:int)->list[ReservationChangeMenuEmail]:
+    async def find_reservation_menu(self, menuId:int, slotIds:set[int], changed:bool)->list[ReservationChangeMenuEmail]:
+        """The bookings to warn: the ones of the time slots that got or lost the menu,
+        and, when the menu itself changed, the ones of every time slot served with it"""
+        reached=[TimeSlotDAO.id.in_(slotIds)]
+        if changed:
+            reached.append(or_(menuId==TimeSlotDAO.menu_carte, menuId==TimeSlotDAO.menu_set))
         async with await self._get_session() as session:
             query=select(ReservationDAO.id,
             ReservationDAO.contact_email,
             ReservationDAO.booking_reference, TimeSlotDAO.date,
             TimeSlotDAO.start_time,TimeSlotDAO.end_time).where(
-                or_(menuId==TimeSlotDAO.menu_carte,
-                    menuId==TimeSlotDAO.menu_set),
+                or_(*reached),
                 TimeSlotDAO.id==ReservationDAO.slot_id,
                 ReservationDAO.status==ReservationStatus.CONFIRMED.value,
                 TimeSlotDAO.status==SlotStatus.OPEN.value,

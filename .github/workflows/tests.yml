@@ -42,7 +42,8 @@ jobs:
           cache-dependency-path: client/package-lock.json
       - run: npm ci --ignore-scripts
         working-directory: client
-      - run: npx playwright install --with-deps chromium
+      # the playwright installed by npm ci, because npx could download another one
+      - run: ./node_modules/.bin/playwright install --with-deps chromium
         working-directory: client
-      - run: npx playwright test
+      - run: npm run e2e
         working-directory: client

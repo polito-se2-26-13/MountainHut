@@ -1066,6 +1066,19 @@
   font-weight: 500;
 }
 
+/* a confirmation goes in the same line as the errors, in green with its check */
+.form-done {
+  color: var(--mh-success);
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
+.form-done:not(:empty)::before {
+  margin-right: 0.35em;
+  content: '✓';
+  content: '✓' / '';
+}
+
 .submit-button {
   width: 100%;
   min-height: 3rem;
@@ -1087,87 +1100,6 @@
   color: #a39a90;
 }
 
-
-.toast-region {
-  position: fixed;
-  z-index: 3000;
-  bottom: max(1rem, env(safe-area-inset-bottom));
-  left: 50%;
-  display: grid;
-  width: min(30rem, calc(100vw - 2rem));
-  gap: 0.65rem;
-  translate: -50% 0;
-  pointer-events: none;
-}
-
-.toast {
-  display: grid;
-  grid-template-columns: 1.6rem minmax(0, 1fr) 2.75rem;
-  align-items: center;
-  gap: 0.65rem;
-  padding: 0.6rem 0.6rem 0.6rem 1.15rem;
-  border: 2px solid var(--mh-border);
-  border-radius: 1rem;
-  background: #fff;
-  box-shadow: 0 1.25rem 3rem rgb(43 33 26 / 28%);
-  color: var(--mh-text);
-  font-size: 1rem;
-  pointer-events: auto;
-  animation: toast-enter 180ms ease-out both;
-}
-
-.toast-error {
-  border-color: var(--mh-error);
-}
-
-.toast-success {
-  border-color: var(--mh-success);
-}
-
-.toast-icon {
-  display: grid;
-  width: 1.45rem;
-  height: 1.45rem;
-  place-items: center;
-  border-radius: 50%;
-  background: #fee2e2;
-  color: var(--mh-error);
-  font-size: 0.82rem;
-  font-weight: 800;
-}
-
-.toast-success .toast-icon {
-  background: #dcfce7;
-  color: var(--mh-success);
-}
-
-.toast-message {
-  line-height: 1.4;
-}
-
-/* 44px, big enough for a thumb */
-.toast-dismiss {
-  display: grid;
-  width: 2.75rem;
-  height: 2.75rem;
-  place-items: center;
-  border: 0;
-  border-radius: 50%;
-  background: transparent;
-  color: var(--mh-muted);
-  cursor: pointer;
-  font-size: 1.2rem;
-}
-
-.toast-dismiss:hover {
-  background: var(--mh-stone);
-  color: var(--mh-text);
-}
-
-@keyframes toast-enter {
-  from { opacity: 0; transform: translateY(0.5rem) scale(0.98); }
-  to { opacity: 1; transform: translateY(0) scale(1); }
-}
 
 .success-modal-backdrop {
   position: fixed;
@@ -1510,6 +1442,10 @@ main.meal-times-page {
   color: var(--mh-muted);
   font-size: 0.9rem;
   line-height: 1.5;
+}
+
+.copy-week-footer > .form-done {
+  color: var(--mh-success);
 }
 
 /* in the calendars of a week, the week under the mouse and the week chosen are cream instead of the brown of antd */
@@ -2285,7 +2221,6 @@ main.meal-times-page {
   .availability-slot,
   .late-note,
   .availability-updating,
-  .toast,
   .success-modal {
     animation: none;
     transition: none;

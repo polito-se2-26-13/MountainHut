@@ -35,7 +35,14 @@ function FormattedText({ text, className = '' }) {
 
 // one line without the marks, for the short previews of the staff pages
 export function PlainText({ text }) {
-  return text.replaceAll('*', '').replace(/^\s*- /gm, '')
+  return text.replaceAll('*', '').replace(/^[ \t]*- /gm, '')
+}
+
+// how many stars the text ends with, counted one by one because /\**$/ gets slow on long texts
+function endStars(text) {
+  let count = 0
+  while (text[text.length - 1 - count] === '*') count++
+  return count
 }
 
 // only the first line, with its bold and italic, for the saved menus of the staff page
@@ -61,10 +68,11 @@ export function FormattingTextArea({ value, onChange, ...props }) {
     while (value[from - 1] === '*') from--
     while (value[to] === '*') to++
     const selected = value.slice(from, to)
-    const lead = selected.match(/^\**/)[0].length, trail = selected.match(/\**$/)[0].length
+    const lead = selected.match(/^\**/)[0].length, trail = endStars(selected)
     // stars on one side only belong to other words
     if (!lead || !trail) { from = start; to = end }
-    const words = value.slice(from, to).replace(/^\*+|\*+$/g, '') || 'text'
+    const marked = value.slice(from, to), head = marked.match(/^\**/)[0].length
+    const words = marked.slice(head, Math.max(head, marked.length - endStars(marked))) || 'text'
     // 1 star is italic, 2 bold, 3 both; more than 3 is a slip, read as bold
     const stars = !lead || !trail ? 0 : Math.min(lead, trail) > 3 ? 2 : Math.min(lead, trail)
     const has = size === 2 ? stars >= 2 : stars % 2 === 1

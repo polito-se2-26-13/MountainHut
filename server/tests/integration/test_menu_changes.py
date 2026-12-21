@@ -66,6 +66,8 @@ def test_the_meal_of_last_week_keeps_the_dish_it_was_served_with(client, db):
     past = add_slot(db, [6], hours_ahead=-72)
     db.get(TimeSlotDAO, past).menu_carte = menu["id"]
     db.commit()
+    # saved as it is, the dish stays the same and is not copied
+    assert change(client, staff, a_dish("Polenta", id=polenta)).json()[0]["id"] == polenta
 
     response = change(client, staff, a_dish("Polenta with mushrooms", id=polenta))
 
@@ -161,6 +163,10 @@ def test_the_guests_who_booked_the_dish_are_warned_by_mail(client, db, menu_mail
     assert [(mail.contactEmail, mail.info[0].bookingRef) for mail in menu_mails] == [
         ("anna@example.com", booking["booking_reference"])
     ]
+    # saved again as it is, the dish changes for nobody
+    menu_mails.clear()
+    assert change(client, staff, a_dish("Polenta with mushrooms", id=polenta)).status_code == 201
+    assert menu_mails == []
 
 
 def test_a_booking_without_an_address_warns_nobody(client, db, menu_mails):
@@ -200,3 +206,23 @@ def test_a_change_of_the_menu_warns_the_guests_who_booked_it(client, db, menu_ma
     assert [(mail.contactEmail, mail.info[0].bookingRef) for mail in menu_mails] == [
         ("anna@example.com", booking["booking_reference"])
     ]
+
+
+def test_only_the_guests_of_the_times_that_get_or_lose_the_menu_are_warned(client, db, menu_mails):
+    staff = login_as(db, "Employee")
+    monday, tuesday, wednesday = (add_slot(db, [6], hours_ahead=hours) for hours in (72, 96, 120))
+    menu = save_menu(client, staff, name="Week menu", timeSlotId=[{"id": monday, "action": "ADD"},
+                                                                  {"id": tuesday, "action": "ADD"}]).json()["id"]
+    on_tuesday, on_wednesday = (book(client, add_hiker(db, email), slot, 2).json()["booking_reference"]
+                                for email, slot in (("marco@example.com", tuesday), ("sara@example.com", wednesday)))
+    assert book(client, add_hiker(db, "anna@example.com"), monday, 2).status_code == 201
+
+    # the menu leaves Tuesday and reaches Wednesday, Monday keeps it as it was
+    save_menu(client, staff, menuId=menu, name="Week menu", timeSlotId=[{"id": tuesday, "action": "CANCEL"},
+                                                                        {"id": wednesday, "action": "ADD"}])
+
+    assert sorted(info.bookingRef for mail in menu_mails for info in mail.info) == sorted([on_tuesday, on_wednesday])
+    # saved again as it is, the menu changes for nobody
+    menu_mails.clear()
+    assert save_menu(client, staff, menuId=menu, name="Week menu").status_code == 201
+    assert menu_mails == []

@@ -5,7 +5,6 @@ import { Navigate } from 'react-router'
 import { apiRequest } from '../api/api.js'
 import { useAuth } from '../auth/AuthContext.jsx'
 import ChangeBookingModal from '../components/ChangeBookingModal.jsx'
-import { useToast } from '../components/ToastProvider.jsx'
 import { DATE_INPUT_FORMATS, formatDate, isAtLeast, localDateString } from '../utils/slots.js'
 
 const staffRoles = new Set(['Employee', 'Warden'])
@@ -58,7 +57,6 @@ function soonestFirst(a, b) {
 
 function StaffReservationManagementPage() {
   const { session } = useAuth()
-  const notify = useToast()
   const [filters, setFilters] = useState(defaultFilters)
   const [reservations, setReservations] = useState([])
   const [searched, setSearched] = useState(false)
@@ -102,10 +100,10 @@ function StaffReservationManagementPage() {
   }
 
   function changeSaved(updated) {
-    const booking = toBooking(updated)
-    setReservations(list => list.map(item => item.id === booking.id ? booking : item).sort(soonestFirst))
+    const booking = { ...toBooking(updated), done: 'Booking updated. A confirmation email is on its way to the hiker.' }
+    // the confirmation goes on the card that changed, and only there
+    setReservations(list => list.map(item => item.id === booking.id ? booking : { ...item, done: '' }).sort(soonestFirst))
     setModalOpen(false)
-    notify('Booking updated. A confirmation email is on its way to the hiker.', 'success')
   }
 
   return <main className="page slot-page">
@@ -141,6 +139,7 @@ function StaffReservationManagementPage() {
                   {requirement.has_allergy ? <b><span aria-hidden="true">⚠️ </span><span className="sr-only">Allergy: </span>{requirement.description}</b> : requirement.description}
                 </Fragment>)}</span>}
                 <small>{booking.booking_reference}</small>
+                {booking.done && <span className="form-done" role="alert">{booking.done}</span>}
               </div>
               <div className="booking-change-action">
                 {canChange

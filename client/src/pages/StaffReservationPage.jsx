@@ -4,7 +4,7 @@ import dayjs from 'dayjs'
 import { Navigate } from 'react-router'
 import { apiRequest } from '../api/api.js'
 import { useAuth } from '../auth/AuthContext.jsx'
-import { useToast } from '../components/ToastProvider.jsx'
+import FormMessage from '../components/FormMessage.jsx'
 import RequirementsEditor, { requirementsBody } from '../components/RequirementsEditor.jsx'
 import { DATE_INPUT_FORMATS, formatDate, formatSlotLabel, formatTimeRange, getSlotEnd, getSlotId, getSlotStart, localDateString, normalizeSlots } from '../utils/slots.js'
 import { emailPattern } from '../utils/validation.js'
@@ -317,7 +317,6 @@ function NewHikerFields({ full, setFull }) {
 
 function StaffReservationPage() {
   const { session } = useAuth()
-  const notify = useToast()
   const [date, setDate] = useState(localDateString())
   const [slots, setSlots] = useState([])
   const [slotId, setSlotId] = useState('')
@@ -339,6 +338,7 @@ function StaffReservationPage() {
   const [confirmation, setConfirmation] = useState(null)
   const [formError, setFormError] = useState('')
   const [copyError, setCopyError] = useState('')
+  const [copyDone, setCopyDone] = useState('')
   const selectedSlot = slots.find((slot) => String(getSlotId(slot)) === String(slotId))
   const remaining = availability?.remaining_seats ?? 0
   const selectedHiker = hikers.find((hiker) => String(hiker.id) === String(selectedHikerId))
@@ -443,11 +443,11 @@ function StaffReservationPage() {
   }
 
   async function copyGeneratedPassword() {
-    setCopyError('')
+    setCopyError(''); setCopyDone('')
     try {
       if (!navigator.clipboard?.writeText) throw new Error('Clipboard is unavailable.')
       await navigator.clipboard.writeText(confirmation.generated_password)
-      notify('Temporary password copied.', 'success')
+      setCopyDone('Temporary password copied.')
     } catch { setCopyError('Could not copy the password, write it down instead.') }
   }
 
@@ -516,7 +516,7 @@ function StaffReservationPage() {
             <span>Please share this temporary password with the hiker. They must change it on first login.</span>
             <strong>{confirmation.generated_password}</strong>
             <Button onClick={copyGeneratedPassword}>Copy password</Button>
-            <p className="field-error form-error" role="alert">{copyError}</p>
+            <FormMessage error={copyError} done={copyDone} />
           </div>}
         </div>}
       </Modal>

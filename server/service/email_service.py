@@ -131,37 +131,25 @@ Mountain Hut
 --
 {FOOTER}"""
 
+def menu_change_sentences(info: list[ReservationForAdvise]) -> tuple[str, list[tuple[str, str]]]:
+    """First sentence and the bookings of the menu change mail, the same in the text and in the HTML (MH-10)"""
+    meals = "meal" if len(info) == 1 else "meals"
+    bookings = [(r.bookingRef, f"{r.date:%d/%m/%Y}, {r.startTime:%H:%M}-{r.endTime:%H:%M}") for r in info]
+    return f"The hut updated the menu of the {meals} you booked:", bookings
+
 def format_change_menu_text(info: list[ReservationForAdvise]) -> str:
-    """Plain text of the email notifying customers about menu changes."""
+    """Plain text of the mail to the guests whose menu changed, with the page where they read the new one"""
+    intro, bookings = menu_change_sentences(info)
+    lines = "\n".join(f"{ref}: {when}" for ref, when in bookings)
+    return f"""Hello,
 
-    reservations = ""
+{intro}
 
-    for reservation in info:
-        # TODO: replace with the actual menu URL
-        menu_url = "#TODO"
+{lines}
 
-        date = reservation.date.strftime("%d/%m/%Y")
-        start_time = reservation.startTime.strftime("%H:%M")
-        end_time = reservation.endTime.strftime("%H:%M")
+See the new menu on the meal times page: {FRONTEND_URL}/meals
 
-        reservations += f"""
-            Booking reference: {reservation.bookingRef}
-            Date: {date}
-            Start time: {start_time}
-            End time: {end_time}
-            Menu: {menu_url}
-
-            """
-
-    return f"""Dear customer,
-
-We would like to inform you that some menus associated with your reservations have changed.
-
-Below you can find the affected reservations. Open the corresponding link to view the updated menu.
-
-{reservations}
-Thank you for your attention.
-
+See you at the hut.
 Mountain Hut
 
 --
@@ -205,88 +193,19 @@ def format_change_password_request_html(content: ChangePasswordEmail) -> str:
 
 
 def format_change_menu_html(info: list[ReservationForAdvise]) -> str:
-    """HTML email notifying the customer about menu changes."""
-
-    heading = "Change menu in your reservation(s)"
-    rows = ""
-
-    for reservation in info:
-        # TODO: replace with the actual menu URL
-        menu_url = "#TODO"
-
-        date = reservation.date.strftime("%d/%m/%Y")
-        start_time = reservation.startTime.strftime("%H:%M")
-        end_time = reservation.endTime.strftime("%H:%M")
-
-        rows += f"""
-        <tr>
-            <td style="padding: 0;">
-                <a href="{escape(menu_url, quote=True)}"
-                style="display: block; padding: 10px; text-decoration: none; color: #2563eb;">
-                    {escape(reservation.bookingRef)}
-                </a>
-            </td>
-            <td style="padding: 0;">
-                <a href="{escape(menu_url, quote=True)}"
-                style="display: block; padding: 10px; text-decoration: none; color: #2563eb;">
-                    {date}
-                </a>
-            </td>
-            <td style="padding: 0;">
-                <a href="{escape(menu_url, quote=True)}"
-                style="display: block; padding: 10px; text-decoration: none; color: #2563eb;">
-                    {start_time}
-                </a>
-            </td>
-            <td style="padding: 0;">
-                <a href="{escape(menu_url, quote=True)}"
-                style="display: block; padding: 10px; text-decoration: none; color: #2563eb;">
-                    {end_time}
-                </a>
-            </td>
-        </tr>
-        """
-
-    body = f"""
-    <p {P}>Dear customer,</p>
-
-    <p {P}>
-        We would like to inform you that some menus associated
-        with your reservations have changed.
-        Below you can find the affected reservations.
-        Click on a row to view the updated menu.
-    </p>
-
-    <div style="background-color: #f7f4f0; border-radius: 8px; padding: 12px 16px;">
-        <table style="border-collapse: collapse; width: 100%; font-size: 15px;">
-            <thead>
-                <tr>
-                    <th style="text-align: left; padding: 10px;">
-                        Booking reference
-                    </th>
-                    <th style="text-align: left; padding: 10px;">
-                        Date
-                    </th>
-                    <th style="text-align: left; padding: 10px;">
-                        Start time
-                    </th>
-                    <th style="text-align: left; padding: 10px;">
-                        End time
-                    </th>
-                </tr>
-            </thead>
-            <tbody>
-                {rows}
-            </tbody>
-        </table>
+    """HTML of the mail to the guests whose menu changed, with the same content as the plain text"""
+    intro, bookings = menu_change_sentences(info)
+    rows = "".join(email_row(ref, when) for ref, when in bookings)
+    body = f"""<p {P}>Hello,</p>
+    <p {P}>{intro}</p>
+    <div style="margin: 0 0 16px; background-color: #f7f4f0; border-radius: 8px; padding: 12px 16px;">
+    <table style="border-collapse: collapse; font-size: 15px;">
+      {rows}
+    </table>
     </div>
-
-    <p style="margin: 24px 0 0;">
-        Thank you for your attention.
-    </p>
-    """
-
-    return email_page(heading, body)
+    <p {P}><a href="{FRONTEND_URL}/meals" {LINK}>See the new menu</a> on the meal times page.</p>
+    <p style="margin: 24px 0 0;">See you at the hut.</p>"""
+    return email_page("The menu has been updated", body)
 
 def email_subject(reservation: ReservationMailDTO) -> str:
   if reservation.cancelled:
@@ -319,7 +238,7 @@ def send_reset_password_to_user_email(content:ChangePasswordEmail):
   return sender_email(subject,to_email,text_content,html_content)
 
 def send_change_menu_email(content:ReservationChangeMenuEmail):
-  subject="Change menu in your reservation(s)"
+  subject=f"Mountain Hut Menu Updated [{', '.join(info.bookingRef for info in content.info)}]"
   to_email=content.contactEmail
   text_content= format_change_menu_text(content.info)
   html_content= format_change_menu_html(content.info)
